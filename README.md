@@ -21,7 +21,7 @@ pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data
 
 TODO
 ```bash
-python src/scm.py --arg1 arg
+python src/main.py --function_family nn --number_of_data_points 200 --query_type CATE
 ```
 
 

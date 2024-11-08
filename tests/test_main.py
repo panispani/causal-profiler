@@ -1,68 +1,149 @@
-import json
 import unittest
-from unittest.mock import patch
-from main import load_args, Args
-import tempfile
+import subprocess
+import json
+import os
 
 
-class TestArgsLoader(unittest.TestCase):
-    def setUp(self):
-        self.default_args = Args(arg1="default_value1", arg2=0, arg3=False)
+class TestCreateSpaceOfInterestScript(unittest.TestCase):
+    SCRIPT_PATH = "src/main.py"  # Hack: path to the script
 
-    def create_config_file(self, config_data):
-        # Create a temporary JSON config file in text mode
-        temp_config = tempfile.NamedTemporaryFile(
-            delete=False, mode="w+", suffix=".json"
+    def run_script(self, args):
+        """Helper function to run the script with arguments and return parsed JSON output."""
+        process = subprocess.run(
+            ["python", self.SCRIPT_PATH] + args,
+            capture_output=True,
+            text=True,
+            check=True,
         )
-        json.dump(config_data, temp_config)
-        temp_config.seek(0)  # Go back to the start for reading if needed
-        return temp_config
+        return json.loads(process.stdout)
 
-    def test_load_args_from_config_file(self):
-        config_data = {"arg1": "config_value1", "arg2": 42, "arg3": True}
-        with self.create_config_file(config_data) as config_file:
-            with patch(
-                "sys.argv", ["test_args_loader.py", f"--config={config_file.name}"]
-            ):
-                args = load_args()
-        self.assertEqual(args.arg1, "config_value1")
-        self.assertEqual(args.arg2, 42)
-        self.assertTrue(args.arg3)
+    def test_default_arguments(self):
+        """Test running the script with no arguments (all defaults)."""
+        result = self.run_script([])
+        self.assertEqual(result["number_of_nodes"], [5, 15])
+        self.assertEqual(result["variable_dimensionality"], 1)
+        self.assertEqual(result["function_family"], "linear")
+        self.assertEqual(result["mechanism_args"], ["FF", 4])
+        self.assertEqual(result["expected_degree"], "")
+        self.assertEqual(result["noise_type"], "uniform")
+        self.assertEqual(result["noise_args"], [-1, 1])
+        self.assertEqual(result["variable_type"], "continuous")
+        self.assertFalse(result["markovian"])
+        self.assertFalse(result["semi_markovian"])
+        self.assertIsNone(result["causal_graph"])
+        self.assertFalse(result["control_positivity"])
+        self.assertEqual(result["number_of_queries"], 1)
+        self.assertEqual(result["query_type"], "conditional")
+        self.assertIsNone(result["specific_query"])
+        self.assertEqual(result["number_of_data_points"], 100)
 
-    def test_load_args_from_command_line(self):
-        with patch(
-            "sys.argv",
-            ["test_args_loader.py", "--arg1=cli_value", "--arg2=99", "--arg3"],
-        ):
-            args = load_args()
-        self.assertEqual(args.arg1, "cli_value")
-        self.assertEqual(args.arg2, 99)
-        self.assertTrue(args.arg3)
+    def test_valid_custom_arguments(self):
+        """Test running the script with valid custom arguments."""
+        result = self.run_script(
+            [
+                "--number_of_nodes",
+                "10",
+                "20",
+                "--variable_dimensionality",
+                "3",
+                "--function_family",
+                "nn",
+                "--mechanism_args",
+                "RNN,8",
+                "--expected_degree",
+                "log(N)",
+                "--noise_type",
+                "gaussian",
+                "--noise_args",
+                "0,1",
+                "--variable_type",
+                "discrete",
+                "--markovian",
+                "--control_positivity",
+                "--causal_graph",
+                "graph_file.txt",
+                "--number_of_queries",
+                "2",
+                "--query_type",
+                "CATE",
+                "--specific_query",
+                "example_query",
+                "--number_of_data_points",
+                "500",
+            ]
+        )
 
-    def test_load_args_with_config_override(self):
-        config_data = {"arg1": "config_value1", "arg2": 42, "arg3": True}
-        with self.create_config_file(config_data) as config_file:
-            with patch(
-                "sys.argv",
-                [
-                    "test_args_loader.py",
-                    f"--config={config_file.name}",
-                    "--arg1=override_value",
-                ],
-            ):
-                args = load_args()
-        self.assertEqual(
-            args.arg1, "override_value"
-        )  # Command line should override config
-        self.assertEqual(args.arg2, 42)  # From config file
-        self.assertTrue(args.arg3)  # From config file
+        self.assertEqual(result["number_of_nodes"], [10, 20])
+        self.assertEqual(result["variable_dimensionality"], 3)
+        self.assertEqual(result["function_family"], "nn")
+        self.assertEqual(result["mechanism_args"], ["RNN", 8])
+        self.assertEqual(result["expected_degree"], "log(N)")
+        self.assertEqual(result["noise_type"], "gaussian")
+        self.assertEqual(result["noise_args"], [0, 1])
+        self.assertEqual(result["variable_type"], "discrete")
+        self.assertTrue(result["markovian"])
+        self.assertFalse(result["semi_markovian"])
+        self.assertEqual(result["causal_graph"], "graph_file.txt")
+        self.assertTrue(result["control_positivity"])
+        self.assertEqual(result["number_of_queries"], 2)
+        self.assertEqual(result["query_type"], "CATE")
+        self.assertEqual(result["specific_query"], "example_query")
+        self.assertEqual(result["number_of_data_points"], 500)
 
-    def test_load_args_no_config(self):
-        with patch("sys.argv", ["test_args_loader.py"]):
-            args = load_args()
-        self.assertEqual(args.arg1, self.default_args.arg1)
-        self.assertEqual(args.arg2, self.default_args.arg2)
-        self.assertEqual(args.arg3, self.default_args.arg3)
+    def test_invalid_function_family(self):
+        """Test running the script with an invalid function_family argument."""
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_script(["--function_family", "unsupported"])
+
+    def test_invalid_noise_type(self):
+        """Test running the script with an invalid noise_type argument."""
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_script(["--noise_type", "unsupported"])
+
+    def test_invalid_query_type(self):
+        """Test running the script with an invalid query_type argument."""
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_script(["--query_type", "invalid_query"])
+
+    # TODO: Unimplemented
+    # def test_case_insensitivity(self):
+    #     """Test that function_family, noise_type, variable_type, and query_type are case-insensitive."""
+    #     result = self.run_script(
+    #         [
+    #             "--function_family",
+    #             "NN",
+    #             "--noise_type",
+    #             "Gaussian",
+    #             "--variable_type",
+    #             "DISCRETE",
+    #             "--query_type",
+    #             "ate",
+    #         ]
+    #     )
+    #     self.assertEqual(result["function_family"], "nn")
+    #     self.assertEqual(result["noise_type"], "gaussian")
+    #     self.assertEqual(result["variable_type"], "discrete")
+    #     self.assertEqual(result["query_type"], "ate")
+
+    def test_minimum_required_number_of_nodes(self):
+        """Test that number_of_nodes enforces minimum size >= 1."""
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_script(["--number_of_nodes", "(0, 10)"])
+
+    def test_nonexistent_file_for_causal_graph(self):
+        """Test that a non-existent file path for causal_graph raises no error as it's only a string."""
+        result = self.run_script(["--causal_graph", "nonexistent_file.txt"])
+        self.assertEqual(result["causal_graph"], "nonexistent_file.txt")
+
+    def test_invalid_number_of_data_points(self):
+        """Test running the script with an invalid number_of_data_points argument."""
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_script(["--number_of_data_points", "-1"])
+
+    def test_mechanism_args_with_values(self):
+        """Test mechanism_args with specified values."""
+        result = self.run_script(["--mechanism_args", "FF,4"])
+        self.assertEqual(result["mechanism_args"], ["FF", 4])
 
 
 if __name__ == "__main__":
