@@ -1,0 +1,24 @@
+{
+    "number_of_nodes": [
+        5,
+        15
+    ],
+    "variable_dimensionality": 1,
+    "function_family": "linear",
+    "mechanism_args": [],
+    "expected_degree": "",
+    "noise_type": "uniform",
+    "noise_args": [
+        -1,
+        1
+    ],
+    "variable_type": "continuous",
+    "markovian": true,
+    "semi_markovian": false,
+    "causal_graph": null,
+    "control_positivity": false,
+    "number_of_queries": 1,
+    "query_type": "conditional",
+    "specific_query": null,
+    "number_of_data_points": 100
+}

@@ -1,0 +1,194 @@
+import json
+
+
+class SpaceOfInterest:
+    def __init__(
+        self,
+        number_of_nodes=(5, 15),
+        variable_dimensionality=1,
+        function_family="linear",
+        mechanism_args=None,
+        expected_degree="",
+        noise_type="uniform",
+        noise_args=[-1, 1],
+        variable_type="continuous",
+        markovian=True,
+        semi_markovian=False,
+        causal_graph=None,
+        control_positivity=False,
+        number_of_queries=1,
+        query_type="conditional",
+        specific_query=None,
+        number_of_data_points=100,
+    ):
+        # Validate
+        assert (
+            isinstance(number_of_nodes, tuple)
+            and len(number_of_nodes) == 2
+            and number_of_nodes[0] >= 1
+            and number_of_nodes[1] >= 1
+        ), "number_of_nodes must be a tuple with values >= 1"
+        assert variable_dimensionality >= 1, "variable_dimensionality must be >= 1"
+        assert function_family in [
+            "nn",
+            "linear",
+        ], "function_family must be either 'nn' or 'linear'"
+        if mechanism_args is not None:
+            assert isinstance(mechanism_args, list), "mechanism_args must be a list"
+        assert isinstance(
+            expected_degree, str
+        ), "expected_degree must be a string e.g. '2' or math.log(N)"
+        assert noise_type in [
+            "uniform",
+            "gaussian",
+            "gaussian-mixture",
+        ], "noise_type must be one of ['uniform', 'gaussian', 'gaussian-mixture']"
+        assert (
+            isinstance(noise_args, list) and len(noise_args) == 2
+        ), "noise_args must be a list of two elements"
+        assert variable_type in [
+            "continuous",
+            "discrete",
+        ], "variable_type must be either 'continuous' or 'discrete'"
+        assert isinstance(markovian, bool), "markovian must be a boolean"
+        assert isinstance(semi_markovian, bool), "semi_markovian must be a boolean"
+        assert not (
+            markovian and semi_markovian
+        ), "markovian and semi_markovian cannot both be True"
+        assert isinstance(
+            causal_graph, (str, type(None))
+        ), "causal_graph must be a string (filename) or None"
+        assert isinstance(
+            control_positivity, bool
+        ), "control_positivity must be a boolean"
+        assert number_of_queries > 0, "number_of_queries must be > 0"
+        assert query_type in [
+            "conditional",
+            "CATE",
+            "ATE",
+            "ITE",
+            "Ctf-DE",
+            "Ctf-IE",
+            "Ctf-SE",
+        ], "query_type must be one of ['conditional', 'CATE', 'ATE', 'ITE', 'Ctf-DE', 'Ctf-IE', 'Ctf-SE']"
+        assert isinstance(
+            specific_query, (str, type(None))
+        ), "specific_query must be a string or None"
+        assert number_of_data_points > 0, "number_of_data_points must be > 0"
+
+        self.number_of_nodes = number_of_nodes
+        self.variable_dimensionality = variable_dimensionality
+        self.function_family = function_family
+        self.mechanism_args = mechanism_args or []
+        self.expected_degree = expected_degree
+        self.noise_type = noise_type
+        self.noise_args = noise_args
+        self.variable_type = variable_type
+        self.markovian = markovian
+        self.semi_markovian = semi_markovian
+        self.causal_graph = causal_graph
+        self.control_positivity = control_positivity
+        self.number_of_queries = number_of_queries
+        self.query_type = query_type
+        self.specific_query = specific_query
+        self.number_of_data_points = number_of_data_points
+
+    def to_dict(self):
+        return {
+            "number_of_nodes": self.number_of_nodes,
+            "variable_dimensionality": self.variable_dimensionality,
+            "function_family": self.function_family,
+            "mechanism_args": self.mechanism_args,
+            "expected_degree": self.expected_degree,
+            "noise_type": self.noise_type,
+            "noise_args": self.noise_args,
+            "variable_type": self.variable_type,
+            "markovian": self.markovian,
+            "semi_markovian": self.semi_markovian,
+            "causal_graph": self.causal_graph,
+            "control_positivity": self.control_positivity,
+            "number_of_queries": self.number_of_queries,
+            "query_type": self.query_type,
+            "specific_query": self.specific_query,
+            "number_of_data_points": self.number_of_data_points,
+        }
+
+    def save_to_file(self, filename):
+        with open(filename, "w") as f:
+            json.dump(self.to_dict(), f, indent=4)
+
+    @classmethod
+    def load_from_file(cls, filename):
+        with open(filename, "r") as f:
+            data = json.load(f)
+        return cls(
+            number_of_nodes=tuple(data["number_of_nodes"]),
+            variable_dimensionality=data["variable_dimensionality"],
+            function_family=data["function_family"],
+            mechanism_args=data.get("mechanism_args"),
+            expected_degree=data["expected_degree"],
+            noise_type=data["noise_type"],
+            noise_args=data["noise_args"],
+            variable_type=data["variable_type"],
+            markovian=data["markovian"],
+            semi_markovian=data["semi_markovian"],
+            causal_graph=data.get("causal_graph"),
+            control_positivity=data["control_positivity"],
+            number_of_queries=data["number_of_queries"],
+            query_type=data["query_type"],
+            specific_query=data.get("specific_query"),
+            number_of_data_points=data["number_of_data_points"],
+        )
+
+    def __str__(self):
+        return (
+            f"SpaceOfInterest(\n"
+            f"  number_of_nodes={self.number_of_nodes},\n"
+            f"  variable_dimensionality={self.variable_dimensionality},\n"
+            f"  function_family='{self.function_family}',\n"
+            f"  mechanism_args={self.mechanism_args},\n"
+            f"  expected_degree='{self.expected_degree}',\n"
+            f"  noise_type='{self.noise_type}',\n"
+            f"  noise_args={self.noise_args},\n"
+            f"  variable_type='{self.variable_type}',\n"
+            f"  markovian={self.markovian},\n"
+            f"  semi_markovian={self.semi_markovian},\n"
+            f"  causal_graph='{self.causal_graph}',\n"
+            f"  control_positivity={self.control_positivity},\n"
+            f"  number_of_queries={self.number_of_queries},\n"
+            f"  query_type='{self.query_type}',\n"
+            f"  specific_query='{self.specific_query}',\n"
+            f"  number_of_data_points={self.number_of_data_points}\n"
+            f")"
+        )
+
+    def __eq__(self, other):
+        if not isinstance(other, SpaceOfInterest):
+            return NotImplemented
+        return (
+            self.number_of_nodes == other.number_of_nodes
+            and self.variable_dimensionality == other.variable_dimensionality
+            and self.function_family == other.function_family
+            and self.mechanism_args == other.mechanism_args
+            and self.expected_degree == other.expected_degree
+            and self.noise_type == other.noise_type
+            and self.noise_args == other.noise_args
+            and self.variable_type == other.variable_type
+            and self.markovian == other.markovian
+            and self.semi_markovian == other.semi_markovian
+            and self.causal_graph == other.causal_graph
+            and self.control_positivity == other.control_positivity
+            and self.number_of_queries == other.number_of_queries
+            and self.query_type == other.query_type
+            and self.specific_query == other.specific_query
+            and self.number_of_data_points == other.number_of_data_points
+        )
+
+
+if __name__ == "__main__":
+    space = SpaceOfInterest()
+    space.save_to_file("space_config.json")
+    loaded_space = SpaceOfInterest.load_from_file("space_config.json")
+    print(space)
+    print(loaded_space)
+    assert space == loaded_space
