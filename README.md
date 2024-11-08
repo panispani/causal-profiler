@@ -12,9 +12,9 @@ The `tests` directory mirrors the structure of `src` and hosts all tests. Add th
 
 ```bash
 pytest # Run all tests
-pytest tests/envs/test_noisy_1d_grid.py # Runs all tests in test_noisy1dgrid.py
-pytest tests/envs/test_noisy_1d_grid.py::test_environment_initialization # Runs a specific test function
-pytest tests/envs/test_noisy_maze.py::TestNoisyMaze::test_reset
+pytest tests/test_space_of_interest.py # Runs all tests in test_space_of_interest.py
+pytest tests/test_space_of_interest.py::test_number_of_data_points # Runs a specific test function
+pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points
 ```
 
 # Examples
