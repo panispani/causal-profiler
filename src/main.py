@@ -7,6 +7,7 @@ from typing import Tuple, Optional
 
 @dataclass
 class Config:
+    # SCM space
     number_of_nodes: Tuple[int, int] = (5, 15)
     """>= 1, range as a tuple"""
     variable_dimensionality: int = 1
@@ -31,12 +32,14 @@ class Config:
     """Binary"""
     causal_graph: Optional[str] = None
     """Filename string or None"""
+    # Query Space
     number_of_queries: int = 1
     """> 0"""
     query_type: str = "conditional"
     """'conditional', 'CATE', 'ATE', 'ITE', 'Ctf-DE', 'Ctf-IE', 'Ctf-SE'"""
     specific_query: Optional[str] = None
     """Specific query string or None"""
+    # Data space
     number_of_data_points: int = 100
     """> 0"""
 

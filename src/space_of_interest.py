@@ -4,6 +4,7 @@ import json
 class SpaceOfInterest:
     def __init__(
         self,
+        # SCM space
         number_of_nodes=(5, 15),
         variable_dimensionality=1,
         function_family="linear",
@@ -16,9 +17,11 @@ class SpaceOfInterest:
         semi_markovian=False,
         causal_graph=None,
         control_positivity=False,
+        # Query Space
         number_of_queries=1,
         query_type="conditional",
         specific_query=None,
+        # Data space
         number_of_data_points=100,
     ):
         # Validate
