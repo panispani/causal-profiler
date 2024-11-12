@@ -3,6 +3,7 @@ import json
 from space_of_interest import SpaceOfInterest
 from dataclasses import dataclass
 from typing import Tuple, Optional
+import numpy as np
 
 
 @dataclass
@@ -44,10 +45,13 @@ class Config:
     # Data space
     number_of_data_points: int = 100
     """> 0"""
+    # Seed
+    seed: int = 42
 
 
 def main():
     args = tyro.cli(Config)
+    np.random.seed(args.seed)
 
     # Convert mechanism_args and noise_args from comma-separated strings to lists
     def _try_cast(value):

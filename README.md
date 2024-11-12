@@ -15,6 +15,8 @@ pytest # Run all tests
 pytest tests/test_space_of_interest.py # Runs all tests in test_space_of_interest.py
 pytest tests/test_space_of_interest.py::test_number_of_data_points # Runs a specific test function
 pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points
+# To see stdout
+pytest -s tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points
 ```
 
 # Examples
