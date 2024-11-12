@@ -121,15 +121,15 @@ class TestSCM(unittest.TestCase):
 
     def test_tabular_function(self):
         # Test setting a tabular mechanism
+        A = Variable(name="A", variable_type="discrete", noise_regions=[1.0])
+        B = Variable(name="B", variable_type="discrete", noise_regions=[1.0])
+        C = Variable(name="C", variable_type="discrete", noise_regions=[1.0])
         self.scm = SCM(
-            variables=self.variables,
+            variables=[A, B, C],
             noise_distribution="uniform",
             noise_mode="additive",
             noise_args=[0, 1],
         )
-        A = Variable(name="A", variable_type="discrete", noise_regions=[1.0])
-        B = Variable(name="B", variable_type="discrete", noise_regions=[1.0])
-        C = Variable(name="C", variable_type="discrete", noise_regions=[1.0])
         self.scm.add_variable(A)
         self.scm.add_variable(B)
         self.scm.add_variable(C)
@@ -141,10 +141,10 @@ class TestSCM(unittest.TestCase):
             ([(1, 1, 0)], 3),
         ]
         self.scm.set_function(C, "tabular", mechanism_args=mechanism_args)
+        self.scm.sample_noise_variables()
         # Intervention
         A.value = 1
         B.value = 0
-        self.scm.sample_noise_variables()
         self.scm.compute_variable(C)
         self.assertEqual(C.value, 2)
 
