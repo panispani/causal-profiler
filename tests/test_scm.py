@@ -1,0 +1,180 @@
+import unittest
+import numpy as np
+from scm import SCM
+from variable import Variable
+
+
+class TestSCM(unittest.TestCase):
+    def setUp(self):
+        # Set up variables and SCM instance for tests
+        self.X = Variable(name="X", dimensionality=1, variable_type="continuous")
+        self.Y = Variable(name="Y", dimensionality=1, variable_type="continuous")
+        self.Z = Variable(name="Z", dimensionality=1, variable_type="continuous")
+        self.variables = [self.X, self.Y, self.Z]
+        self.scm = SCM(
+            variables=self.variables,
+            noise_distribution="gaussian",
+            noise_mode="additive",
+            noise_args=[0, 1],
+        )
+
+    def test_variables_initialization(self):
+        # Test that variables and noise variables are initialized correctly
+        self.assertEqual(len(self.scm.variables), 6)  # 3 variables + 3 noise variables
+        self.assertEqual(len(self.scm.noise_variables), 3)
+        for var in self.variables:
+            noise_var = self.scm.parents[var][0]
+            self.assertTrue(noise_var.exogenous)
+            self.assertEqual(noise_var.name, f"U_{var.name}")
+            self.assertIn(var, self.scm.children[noise_var])
+
+    def test_add_edge(self):
+        # Test adding a single edge
+        self.scm.add_edge(self.X, self.Y)
+        self.assertIn(self.X, self.scm.parents[self.Y])
+        self.assertIn(self.Y, self.scm.children[self.X])
+
+    def test_add_edges(self):
+        # Test adding multiple edges
+        edges = [(self.X, self.Y), (self.Y, self.Z)]
+        self.scm.add_edges(edges)
+        self.assertIn(self.X, self.scm.parents[self.Y])
+        self.assertIn(self.Y, self.scm.parents[self.Z])
+
+    def test_set_function_linear(self):
+        # Test setting a linear mechanism
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.Y, "linear")
+        self.assertIn(self.Y, self.scm.mechanisms)
+        self.assertTrue(callable(self.scm.mechanisms[self.Y]))
+
+    def test_set_function_nn(self):
+        # Test setting a neural network mechanism
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.Y, "nn", mechanism_args=["FF", 10, 5])
+        self.assertIn(self.Y, self.scm.mechanisms)
+        self.assertTrue(callable(self.scm.mechanisms[self.Y]))
+
+    def test_set_function_tabular(self):
+        # Test setting a tabuluar mechanism
+        # Note that this setting isn't really valid for a tabular mechanism but here
+        # we only test that we are able to set the function
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.Y, "tabular", mechanism_args=[([(0, 0)], 1)])
+        self.assertIn(self.Y, self.scm.mechanisms)
+        self.assertTrue(callable(self.scm.mechanisms[self.Y]))
+
+    def test_sample_noise_variables(self):
+        # Test sampling noise variables
+        self.scm.sample_noise_variables()
+        for noise_var in self.scm.noise_variables:
+            self.assertIsNotNone(noise_var.value)
+
+    def test_compute_variable_linear(self):
+        # Test computing a variable with a linear mechanism
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.X, "linear")
+        self.scm.set_function(self.Y, "linear")
+        self.scm.sample_noise_variables()
+        self.scm.compute_variable(self.Y)
+        self.assertIsNotNone(self.X.value)
+        self.assertIsNotNone(self.Y.value)
+
+    def test_compute_variable_nn(self):
+        # Test computing a variable with a neural network mechanism
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.X, "linear")
+        self.scm.set_function(self.Y, "nn", mechanism_args=["FF", 10, 5])
+        self.scm.sample_noise_variables()
+        self.scm.compute_variable(self.Y)
+        self.assertIsNotNone(self.Y.value)
+
+    def test_noise_modes(self):
+        # Test additive and multiplicative noise modes
+        self.scm.noise_mode = "additive"
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.X, "linear")
+        self.scm.set_function(self.Y, "linear")
+        self.scm.sample_noise_variables()
+        self.scm.compute_variable(self.Y)
+        value_additive = self.Y.value
+
+        self.scm.reset_values()
+        self.scm.noise_mode = "multiplicative"
+        self.scm.sample_noise_variables()
+        self.scm.set_function(self.X, "linear")
+        self.scm.compute_variable(self.Y)
+        value_multiplicative = self.Y.value
+
+        self.assertNotEqual(value_additive.tolist(), value_multiplicative.tolist())
+
+    def test_discrete_variable(self):
+        # Test handling of discrete variables
+        D = Variable(
+            name="D", dimensionality=1, variable_type="discrete", noise_regions=[0]
+        )
+        self.scm.add_variable(D)
+        self.scm.set_function(D, "tabular", mechanism_args=[])
+        self.scm.sample_noise_variables()
+        noise_var = self.scm.parents[D][0]
+        self.assertIn(noise_var.value, [0, 1])
+
+    def test_tabular_function(self):
+        # Test setting a tabular mechanism
+        self.scm = SCM(
+            variables=self.variables,
+            noise_distribution="uniform",
+            noise_mode="additive",
+            noise_args=[0, 1],
+        )
+        A = Variable(name="A", variable_type="discrete", noise_regions=[1.0])
+        B = Variable(name="B", variable_type="discrete", noise_regions=[1.0])
+        C = Variable(name="C", variable_type="discrete", noise_regions=[1.0])
+        self.scm.add_variable(A)
+        self.scm.add_variable(B)
+        self.scm.add_variable(C)
+        self.scm.add_edges([(A, C), (B, C)])
+        # Incomplete mechanisms but you know that U_C will be 0 because of the noise region
+        mechanism_args = [
+            ([(0, 0, 0)], 1),
+            ([(0, 1, 0), (1, 0, 0)], 2),
+            ([(1, 1, 0)], 3),
+        ]
+        self.scm.set_function(C, "tabular", mechanism_args=mechanism_args)
+        # Intervention
+        A.value = 1
+        B.value = 0
+        self.scm.sample_noise_variables()
+        self.scm.compute_variable(C)
+        self.assertEqual(C.value, 2)
+
+    def test_reset_values(self):
+        # Test resetting variable values
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.X, "linear")
+        self.scm.set_function(self.Y, "linear")
+        self.scm.sample_noise_variables()
+        self.scm.compute_variable(self.Y)
+        self.scm.reset_values()
+        self.assertIsNone(self.X.value)
+        self.assertIsNone(self.Y.value)
+        for noise_var in self.scm.noise_variables:
+            self.assertIsNone(noise_var.value)
+
+    def test_invalid_function_family(self):
+        # Test setting an invalid function family
+        with self.assertRaises(ValueError):
+            self.scm.set_function(self.X, "invalid_family")
+
+    def test_invalid_noise_mode(self):
+        # Test setting an invalid noise mode
+        self.scm.noise_mode = "invalid_mode"
+        self.scm.add_edge(self.X, self.Y)
+        self.scm.set_function(self.Y, "linear")
+        self.scm.sample_noise_variables()
+        with self.assertRaises(ValueError):
+            self.scm.compute_variable(self.Y)
+
+
+if __name__ == "__main__":
+    unittest.main()
