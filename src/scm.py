@@ -7,17 +7,6 @@ from variable import Variable
 import operator
 
 
-# Decorator to extract `.value` from Variable objects to pass to mechanisms
-# def call_function_on_variable_values(func):
-#     @wraps(func)
-#     def wrapper(arg_list, *args, **kwargs):
-#         print(arg_list)
-#         new_arg_list = [getattr(item, "value", item) for item in arg_list]
-#         return func(*new_arg_list, *args, **kwargs)
-
-#     return wrapper
-
-
 class SCM:
     def __init__(
         self,
@@ -101,7 +90,6 @@ class SCM:
         """
 
         def add_additive_or_multiplicative_noise(dotproduct, exogenous_inputs):
-            print(f"exogenous: {exogenous_inputs}")
             if dotproduct == None:
                 if self.noise_mode == "additive":
                     dotproduct = 0
@@ -147,7 +135,6 @@ class SCM:
                     dotproduct, exogenous_inputs
                 )
 
-            # wrapped_function = call_function_on_variable_values(linear_function)
             self.mechanisms[variable] = linear_function
 
         elif function_family == "nn":
@@ -171,6 +158,8 @@ class SCM:
 
                 def nn_function():
                     return add_additive_or_multiplicative_noise(None, exogenous_inputs)
+
+                self.mechanisms[variable] = nn_function
 
             elif network_type == "FF":
 
@@ -204,8 +193,6 @@ class SCM:
                         output.numpy(), exogenous_inputs
                     )
 
-                # Wrap & store the function
-                # wrapped_function = call_function_on_variable_values(nn_function)
                 self.mechanisms[variable] = nn_function
 
             else:
@@ -222,7 +209,6 @@ class SCM:
                     getattr(item, "value", item)
                     for item in endogenous_inputs + exogenous_inputs
                 ]
-                print(f"mech: {mechanism_args} {input_combo}")
                 input_combo = tuple(input_combo)
                 for combinations, output_value in mechanism_args:
                     if input_combo in combinations:
@@ -232,9 +218,6 @@ class SCM:
                 (set(tuples), value) for tuples, value in mechanism_args
             ]
             self.mechanisms[variable] = tabular_function
-            # call_function_on_variable_values(
-            #     tabular_function
-            # )
 
         else:
             raise ValueError(f"Unknown function family: {function_family}")
