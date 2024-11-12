@@ -25,7 +25,8 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
         self.assertEqual(result["function_family"], "linear")
         self.assertEqual(result["mechanism_args"], ["FF", 4])
         self.assertEqual(result["expected_degree"], "")
-        self.assertEqual(result["noise_type"], "uniform")
+        self.assertEqual(result["noise_distribution"], "uniform")
+        self.assertEqual(result["noise_mode"], "additive")
         self.assertEqual(result["noise_args"], [-1, 1])
         self.assertEqual(result["variable_type"], "continuous")
         self.assertFalse(result["markovian"])
@@ -52,8 +53,10 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
                 "RNN,8",
                 "--expected_degree",
                 "log(N)",
-                "--noise_type",
+                "--noise_distribution",
                 "gaussian",
+                "--noise_mode",
+                "multiplicative",
                 "--noise_args",
                 "0,1",
                 "--variable_type",
@@ -78,7 +81,8 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
         self.assertEqual(result["function_family"], "nn")
         self.assertEqual(result["mechanism_args"], ["RNN", 8])
         self.assertEqual(result["expected_degree"], "log(N)")
-        self.assertEqual(result["noise_type"], "gaussian")
+        self.assertEqual(result["noise_distribution"], "gaussian")
+        self.assertEqual(result["noise_mode"], "multiplicative")
         self.assertEqual(result["noise_args"], [0, 1])
         self.assertEqual(result["variable_type"], "discrete")
         self.assertTrue(result["markovian"])
@@ -95,10 +99,15 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             self.run_script(["--function_family", "unsupported"])
 
-    def test_invalid_noise_type(self):
-        """Test running the script with an invalid noise_type argument."""
+    def test_invalid_noise_distribution(self):
+        """Test running the script with an invalid noise_distribution argument."""
         with self.assertRaises(subprocess.CalledProcessError):
-            self.run_script(["--noise_type", "unsupported"])
+            self.run_script(["--noise_distribution", "unsupported"])
+
+    def test_invalid_noise_mode(self):
+        """Test running the script with an invalid noise_mode argument."""
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_script(["--noise_mode", "unsupported"])
 
     def test_invalid_query_type(self):
         """Test running the script with an invalid query_type argument."""
@@ -107,12 +116,12 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
 
     # TODO: Unimplemented
     # def test_case_insensitivity(self):
-    #     """Test that function_family, noise_type, variable_type, and query_type are case-insensitive."""
+    #     """Test that function_family, noise_distribution, variable_type, and query_type are case-insensitive."""
     #     result = self.run_script(
     #         [
     #             "--function_family",
     #             "NN",
-    #             "--noise_type",
+    #             "--noise_distribution",
     #             "Gaussian",
     #             "--variable_type",
     #             "DISCRETE",
@@ -121,7 +130,7 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
     #         ]
     #     )
     #     self.assertEqual(result["function_family"], "nn")
-    #     self.assertEqual(result["noise_type"], "gaussian")
+    #     self.assertEqual(result["noise_distribution"], "gaussian")
     #     self.assertEqual(result["variable_type"], "discrete")
     #     self.assertEqual(result["query_type"], "ate")
 

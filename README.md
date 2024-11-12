@@ -26,3 +26,9 @@ python src/main.py --function_family nn --number_of_data_points 200 --query_type
 
 
 
+# Misc
+
+```bash
+# Smart diff trick (otherwise try meld)
+diff -u fqi1.py fqi2.py | diff-so-fancy
+```

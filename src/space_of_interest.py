@@ -10,7 +10,8 @@ class SpaceOfInterest:
         function_family="linear",
         mechanism_args=None,
         expected_degree="",
-        noise_type="uniform",
+        noise_mode="additive",
+        noise_distribution="uniform",
         noise_args=[-1, 1],
         variable_type="continuous",
         markovian=True,
@@ -41,11 +42,16 @@ class SpaceOfInterest:
         assert isinstance(
             expected_degree, str
         ), "expected_degree must be a string e.g. '2' or math.log(N)"
-        assert noise_type in [
+        assert noise_mode in [
+            "additive",
+            "multiplicative",
+            "tabular",
+        ], "noise_mode must be in one of ['additive', 'multiplicative', 'tabular']"
+        assert noise_distribution in [
             "uniform",
             "gaussian",
             "gaussian-mixture",
-        ], "noise_type must be one of ['uniform', 'gaussian', 'gaussian-mixture']"
+        ], "noise_distribution must be one of ['uniform', 'gaussian', 'gaussian-mixture']"
         assert (
             isinstance(noise_args, list) and len(noise_args) == 2
         ), "noise_args must be a list of two elements"
@@ -84,7 +90,8 @@ class SpaceOfInterest:
         self.function_family = function_family
         self.mechanism_args = mechanism_args or []
         self.expected_degree = expected_degree
-        self.noise_type = noise_type
+        self.noise_distribution = noise_distribution
+        self.noise_mode = noise_mode
         self.noise_args = noise_args
         self.variable_type = variable_type
         self.markovian = markovian
@@ -103,7 +110,8 @@ class SpaceOfInterest:
             "function_family": self.function_family,
             "mechanism_args": self.mechanism_args,
             "expected_degree": self.expected_degree,
-            "noise_type": self.noise_type,
+            "noise_distribution": self.noise_distribution,
+            "noise_mode": self.noise_mode,
             "noise_args": self.noise_args,
             "variable_type": self.variable_type,
             "markovian": self.markovian,
@@ -130,7 +138,8 @@ class SpaceOfInterest:
             function_family=data["function_family"],
             mechanism_args=data.get("mechanism_args"),
             expected_degree=data["expected_degree"],
-            noise_type=data["noise_type"],
+            noise_distribution=data["noise_distribution"],
+            noise_mode=data["noise_mode"],
             noise_args=data["noise_args"],
             variable_type=data["variable_type"],
             markovian=data["markovian"],
@@ -151,7 +160,8 @@ class SpaceOfInterest:
             f"  function_family='{self.function_family}',\n"
             f"  mechanism_args={self.mechanism_args},\n"
             f"  expected_degree='{self.expected_degree}',\n"
-            f"  noise_type='{self.noise_type}',\n"
+            f"  noise_mode='{self.noise_mode}',\n"
+            f"  noise_distribution='{self.noise_distribution}',\n"
             f"  noise_args={self.noise_args},\n"
             f"  variable_type='{self.variable_type}',\n"
             f"  markovian={self.markovian},\n"
@@ -174,7 +184,8 @@ class SpaceOfInterest:
             and self.function_family == other.function_family
             and self.mechanism_args == other.mechanism_args
             and self.expected_degree == other.expected_degree
-            and self.noise_type == other.noise_type
+            and self.noise_mode == other.noise_mode
+            and self.noise_distribution == other.noise_distribution
             and self.noise_args == other.noise_args
             and self.variable_type == other.variable_type
             and self.markovian == other.markovian

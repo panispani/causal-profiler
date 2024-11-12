@@ -18,12 +18,14 @@ class Config:
     """Comma-separated values (e.g., 'FF,4') to be converted to a list"""
     expected_degree: str = ""
     """Any string"""
-    noise_type: str = "uniform"
-    """'uniform', 'gaussian', 'gaussian-mixture'"""
+    noise_mode: str = "additive"
+    """'additive', 'multiplicative', or 'tabular'"""
+    noise_distribution: str = "uniform"
+    """'uniform', 'gaussian', or 'gaussian-mixture'"""
     noise_args: str = "-1,1"
     """Comma-separated values (e.g., '-1,1') to be converted to a list"""
     variable_type: str = "continuous"
-    """'continuous' or 'discrete'"""
+    """'continuous' or 'discrete'. We assume a variable and its noise have the same type"""
     markovian: bool = False
     """Binary"""
     semi_markovian: bool = False
@@ -63,7 +65,8 @@ def main():
         function_family=args.function_family,
         mechanism_args=args.mechanism_args,
         expected_degree=args.expected_degree,
-        noise_type=args.noise_type,
+        noise_mode=args.noise_mode,
+        noise_distribution=args.noise_distribution,
         noise_args=args.noise_args,
         variable_type=args.variable_type,
         markovian=args.markovian,

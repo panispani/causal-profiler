@@ -15,7 +15,8 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.function_family, "linear")
         self.assertEqual(space.mechanism_args, [])
         self.assertEqual(space.expected_degree, "")
-        self.assertEqual(space.noise_type, "uniform")
+        self.assertEqual(space.noise_distribution, "uniform")
+        self.assertEqual(space.noise_mode, "additive")
         self.assertEqual(space.noise_args, [-1, 1])
         self.assertEqual(space.variable_type, "continuous")
         self.assertTrue(space.markovian)
@@ -59,13 +60,21 @@ class TestSpaceOfInterest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             SpaceOfInterest(mechanism_args="not_a_list")
 
-    def test_noise_type(self):
-        for noise_type in ["uniform", "gaussian", "gaussian-mixture"]:
-            space = SpaceOfInterest(noise_type=noise_type)
-            self.assertEqual(space.noise_type, noise_type)
+    def test_noise_distribution(self):
+        for noise_distribution in ["uniform", "gaussian", "gaussian-mixture"]:
+            space = SpaceOfInterest(noise_distribution=noise_distribution)
+            self.assertEqual(space.noise_distribution, noise_distribution)
 
         with self.assertRaises(AssertionError):
-            SpaceOfInterest(noise_type="invalid_noise_type")
+            SpaceOfInterest(noise_distribution="invalid_noise_distribution")
+
+    def test_noise_mode(self):
+        for noise_mode in ["additive", "multiplicative", "tabular"]:
+            space = SpaceOfInterest(noise_mode=noise_mode)
+            self.assertEqual(space.noise_mode, noise_mode)
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(noise_mode="invalid_noise_mode")
 
     def test_noise_args(self):
         space = SpaceOfInterest(noise_args=[0, 1])
@@ -117,7 +126,8 @@ class TestSpaceOfInterest(unittest.TestCase):
             function_family="nn",
             mechanism_args=["RNN", 8],
             expected_degree="log(N)",
-            noise_type="gaussian",
+            noise_distribution="gaussian",
+            noise_mode="multiplicative",
             noise_args=[0, 1],
             variable_type="discrete",
             markovian=False,
@@ -139,7 +149,8 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.function_family, "nn")
         self.assertEqual(loaded_space.mechanism_args, ["RNN", 8])
         self.assertEqual(loaded_space.expected_degree, "log(N)")
-        self.assertEqual(loaded_space.noise_type, "gaussian")
+        self.assertEqual(loaded_space.noise_distribution, "gaussian")
+        self.assertEqual(loaded_space.noise_mode, "multiplicative")
         self.assertEqual(loaded_space.noise_args, [0, 1])
         self.assertEqual(loaded_space.variable_type, "discrete")
         self.assertFalse(loaded_space.markovian)
