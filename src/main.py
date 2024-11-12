@@ -13,7 +13,7 @@ class Config:
     variable_dimensionality: int = 1
     """>= 1"""
     function_family: str = "linear"
-    """'nn' or 'linear'"""
+    """'nn' or 'linear' or 'tabular'"""
     mechanism_args: str = "FF,4"
     """Comma-separated values (e.g., 'FF,4') to be converted to a list"""
     expected_degree: str = ""

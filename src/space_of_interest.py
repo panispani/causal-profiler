@@ -36,6 +36,7 @@ class SpaceOfInterest:
         assert function_family in [
             "nn",
             "linear",
+            "tabular",
         ], "function_family must be either 'nn' or 'linear'"
         if mechanism_args is not None:
             assert isinstance(mechanism_args, list), "mechanism_args must be a list"

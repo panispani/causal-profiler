@@ -47,8 +47,9 @@ class TestSpaceOfInterest(unittest.TestCase):
             SpaceOfInterest(variable_dimensionality=0)
 
     def test_function_family(self):
-        space = SpaceOfInterest(function_family="nn")
-        self.assertEqual(space.function_family, "nn")
+        for function_family in ["nn", "linear", "tabular"]:
+            space = SpaceOfInterest(function_family=function_family)
+            self.assertEqual(space.function_family, function_family)
 
         with self.assertRaises(AssertionError):
             SpaceOfInterest(function_family="unsupported")
