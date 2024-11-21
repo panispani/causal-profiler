@@ -30,24 +30,33 @@ class SCM:
             self.add_variable(var)
 
     def add_variable(self, variable: Variable):
+        """
+        Add a variable to the SCM. All non-exogenous variables immediately get an exogenous parent.
+
+        Args:
+            variable: The variable to add
+        """
         self.variables.append(variable)
-
-        # Create a noise variable for this variable
-        noise_var = Variable(
-            name=f"U_{variable.name}",
-            dimensionality=variable.dimensionality,
-            exogenous=True,
-            variable_type=variable.variable_type,
-            noise_regions=variable.noise_regions,
-        )
-        self.variables.append(noise_var)
-
-        # Update the adjacency lists
-        self.parents[variable] = [noise_var]
-        self.parents[noise_var] = []
-        self.children[noise_var] = [variable]
+        self.parents[variable] = []
         self.children[variable] = []
-        self.noise_variables.append(noise_var)
+
+        if not variable.exogenous:
+            # Create a exogenous variable for this variable
+            noise_var = Variable(
+                name=f"U_{variable.name}",
+                dimensionality=variable.dimensionality,
+                exogenous=True,
+                variable_type=variable.variable_type,
+                noise_regions=variable.noise_regions,
+            )
+            self.variables.append(noise_var)
+
+            # Update the adjacency lists
+            self.parents[variable] = [noise_var]
+            self.parents[noise_var] = []
+            self.children[noise_var] = [variable]
+            self.children[variable] = []
+            self.noise_variables.append(noise_var)
 
     def add_edge(self, from_variable: Variable, to_variable: Variable):
         """

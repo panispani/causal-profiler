@@ -28,6 +28,17 @@ class TestSCM(unittest.TestCase):
             self.assertEqual(noise_var.name, f"U_{var.name}")
             self.assertIn(var, self.scm.children[noise_var])
 
+    def test_add_exogenous_variable(self):
+        # Test that you can add an exogenous variable without adding
+        # an automatic exogenous parent to it.
+        num_variables_before = len(self.scm.variables)
+
+        self.scm.add_variable(Variable(name="A", exogenous=False))
+        self.scm.add_variable(Variable(name="B", exogenous=True))
+
+        num_variables_after = len(self.scm.variables)
+        self.assertTrue(num_variables_before + 3 == num_variables_after)
+
     def test_add_edge(self):
         # Test adding a single edge
         self.scm.add_edge(self.X, self.Y)
