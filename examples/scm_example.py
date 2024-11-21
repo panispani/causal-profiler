@@ -1,5 +1,17 @@
 import os
 import sys
+import numpy as np
+import random
+import torch
+
+# Seeding for reproducibility
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 # Get the root directory of the project
