@@ -15,7 +15,9 @@ def add_noise_to_mechanism(expression, exogenous_inputs, noise_mode):
     In the functional case, the exogenous inputs will be empty, they have already been included
     in the computation of the expression
     """
-    if noise_mode == NoiseMode.ADDITIVE:
+    if noise_mode == NoiseMode.FUNCTIONAL:
+        return expression
+    elif noise_mode == NoiseMode.ADDITIVE:
         total_noise = sum(noise_variable.value for noise_variable in exogenous_inputs)
         return expression + total_noise
     elif noise_mode == NoiseMode.MULTIPLICATIVE:
@@ -116,22 +118,24 @@ def create_nn_function(
         raise ValueError(
             "Mechanism arguments must specify network type and layer dimensions"
         )
+    # Input layer dimension is sum of dimensionalities of endogenous variables
+    # The output layer dimension is equal to the variable's dimensionality
     network_type = mechanism_args[0]
     layer_dims = mechanism_args[1:]
-    # The last layer dimension is equal to the variable's dimensionality
     output_dim = variable_dimensionality
-    # Input layer dimension is sum of dimensionalities of endogenous variables
-    inputs = parents
-    exogenous_inputs = [var for var in inputs if var.exogenous]
-    endogenous_inputs = [var for var in inputs if not var.exogenous]
-    input_dim = sum(var.dimensionality for var in endogenous_inputs)
-    # The layer_dims should specify the dimensions of intermediate layers
+
+    if noise_mode == NoiseMode.FUNCTIONAL:
+        extra_inputs = []
+        inputs = parents
+    else:
+        extra_inputs = [var for var in parents if var.exogenous]
+        inputs = [var for var in parents if not var.exogenous]
+    input_dim = sum(var.dimensionality for var in inputs)
     layer_sizes = [input_dim] + layer_dims + [output_dim]
     # Define the neural network
-    if input_dim == 0:
-        # No inputs
+    if input_dim == 0:  # No inputs
         expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
-        return lambda: add_noise_to_mechanism(expression, exogenous_inputs, noise_mode)
+        return lambda: add_noise_to_mechanism(expression, extra_inputs, noise_mode)
     elif network_type == NeuralNetworkType.FEEDFORWARD:
 
         class NeuralNet(nn.Module):
@@ -147,17 +151,14 @@ def create_nn_function(
             def forward(self, x):
                 return self.net(x)
 
-        # Instantiate the neural network
         nn_model = NeuralNet(layer_sizes)
 
         def nn_function():
-            variable_values = [
-                getattr(item, "value", item) for item in endogenous_inputs
-            ]
+            variable_values = [getattr(item, "value", item) for item in inputs]
             x = torch.tensor(np.concatenate(variable_values), dtype=torch.float32)
             with torch.no_grad():
                 output = nn_model(x)
-            return add_noise_to_mechanism(output.numpy(), exogenous_inputs, noise_mode)
+            return add_noise_to_mechanism(output.numpy(), extra_inputs, noise_mode)
 
         return nn_function
 
