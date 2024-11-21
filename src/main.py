@@ -4,6 +4,8 @@ from space_of_interest import SpaceOfInterest
 from dataclasses import dataclass
 from typing import Tuple, Optional
 import numpy as np
+import random
+import torch
 from constants import (
     VariableType,
     MechanismFamily,
@@ -66,7 +68,13 @@ class Config:
 
 def main():
     args = tyro.cli(Config)
+    # Seed for reproducility
+    random.seed(args.seed)
     np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.cuda.manual_seed_all(args.seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
     # Convert mechanism_args and noise_args from comma-separated strings to lists
     def _try_cast(value):

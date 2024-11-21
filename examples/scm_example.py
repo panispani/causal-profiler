@@ -4,7 +4,7 @@ import numpy as np
 import random
 import torch
 
-# Seeding for reproducibility
+# Seed for reproducibility
 SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
