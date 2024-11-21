@@ -44,10 +44,10 @@ class SpaceOfInterest:
             expected_degree, str
         ), "expected_degree must be a string e.g. '2' or math.log(N)"
         assert noise_mode in [
+            "functional",
             "additive",
             "multiplicative",
-            "tabular",
-        ], "noise_mode must be in one of ['additive', 'multiplicative', 'tabular']"
+        ], "noise_mode must be in one of ['functional', 'additive', 'multiplicative']"
         assert noise_distribution in [
             "uniform",
             "gaussian",

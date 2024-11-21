@@ -20,7 +20,7 @@ class Config:
     expected_degree: str = ""
     """Any string"""
     noise_mode: str = "additive"
-    """'additive', 'multiplicative', or 'tabular'"""
+    """'functional', 'additive', 'multiplicative'"""
     noise_distribution: str = "uniform"
     """'uniform', 'gaussian', or 'gaussian-mixture'"""
     noise_args: str = "-1,1"

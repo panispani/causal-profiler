@@ -70,7 +70,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             SpaceOfInterest(noise_distribution="invalid_noise_distribution")
 
     def test_noise_mode(self):
-        for noise_mode in ["additive", "multiplicative", "tabular"]:
+        for noise_mode in ["additive", "multiplicative", "functional"]:
             space = SpaceOfInterest(noise_mode=noise_mode)
             self.assertEqual(space.noise_mode, noise_mode)
 
