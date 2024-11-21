@@ -7,7 +7,6 @@ from constants import (
     NoiseMode,
     EnumEncoder,
 )
-from enum import Enum
 
 
 class SpaceOfInterest:

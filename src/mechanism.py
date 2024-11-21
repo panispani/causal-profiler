@@ -1,0 +1,201 @@
+from typing import List, Tuple, Any, Optional, Dict, Set
+import numpy as np
+from functools import wraps, reduce
+import torch
+import torch.nn as nn
+from variable import Variable
+import operator
+from constants import NoiseMode, MechanismFamily, NeuralNetworkType
+
+
+def add_noise_to_mechanism(expression, exogenous_inputs, noise_mode):
+    """
+    Given an expression (the deterministic part) from a structural equation
+    include the exogenous inputs according to the noise_mode e.g. additive, multiplicative
+    In the functional case, the exogenous inputs will be empty, they have already been included
+    in the computation of the expression
+    """
+    if noise_mode == NoiseMode.ADDITIVE:
+        total_noise = sum(noise_variable.value for noise_variable in exogenous_inputs)
+        return expression + total_noise
+    elif noise_mode == NoiseMode.MULTIPLICATIVE:
+        total_noise = reduce(
+            operator.mul,
+            (noise_variable.value for noise_variable in exogenous_inputs),
+            1,
+        )
+        return expression * total_noise
+    else:
+        raise ValueError(f"Invalid noise mode {noise_mode}")
+
+
+def create_linear_function(
+    variable_dimensionality: int,
+    parents: List[Variable],
+    noise_mode: str,
+):
+    """
+    Return a linear function that maps from the provided parent variables (concat)
+    to a variable of dimensionlity variable_dimensionality.
+    Noise is specified via the noise_mode variable.
+    Args:
+        variable_dimensionality: output variable dimensionality
+        parents: List of input variables
+        noise_mode: Mode of noise (additive, multiplicative, functional)
+    """
+    if noise_mode == NoiseMode.FUNCTIONAL:
+        extra_inputs = []
+        inputs = parents
+    else:
+        extra_inputs = [var for var in parents if var.exogenous]
+        inputs = [var for var in parents if not var.exogenous]
+    # Random weights
+    input_dim = sum(var.dimensionality for var in inputs)
+    output_dim = variable_dimensionality
+    weights = np.random.randn(output_dim, input_dim)
+    bias = np.random.randn(output_dim)
+
+    def linear_function():
+        variable_values = [getattr(item, "value", item) for item in inputs]
+        # linear_expression is initialized in case the variable has no inputs
+        # (e.g. an endogenouns variables with additive noise Y = U_Y)
+        linear_expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
+        if len(variable_values) != 0:
+            x = np.concatenate(variable_values)
+            linear_expression = np.dot(weights, x) + bias
+        return add_noise_to_mechanism(linear_expression, extra_inputs, noise_mode)
+
+    return linear_function
+
+
+def create_tabular_function(
+    parents: List[Variable],
+    mechanism_args: List[Any] = None,
+):
+    """
+    Create a tabular function (only for discrete variables)
+    the metchanism arguments specify the exact table as a List[Tuple[List[Tuple], Any]]
+    For example:
+        mechanism_args=[
+            ([(0, 0)], 1),  # Z = 1 when X = 0 and Y = 0
+            ([(0, 1), (1, 0)], 2),  # Z = 2 when (X, Y) is either (0, 1) or (1, 0)
+            ([(1, 1)], 1)   # Z = 1 when X = 1 and Y = 1
+        ]
+    """
+    inputs = parents
+    exogenous_inputs = [var for var in inputs if var.exogenous]
+    endogenous_inputs = [var for var in inputs if not var.exogenous]
+
+    def tabular_function():
+        input_combo = [
+            getattr(item, "value", item)
+            for item in endogenous_inputs + exogenous_inputs
+        ]
+        input_combo = tuple(input_combo)
+        for combinations, output_value in mechanism_args:
+            if input_combo in combinations:
+                return output_value
+
+    mechanism_args: List[Tuple[Set[Tuple], Any]] = [
+        (set(tuples), value) for tuples, value in mechanism_args
+    ]
+    return tabular_function
+
+
+def create_nn_function(
+    variable_dimensionality: int,
+    parents: List[Variable],
+    noise_mode: str,
+    mechanism_args: List[Any] = None,
+):
+    """
+    Create a function modelled by a NN. The mechanism_args specify the type of NN and layers.
+    The first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers
+    """
+    if mechanism_args is None or len(mechanism_args) < 1:
+        raise ValueError(
+            "Mechanism arguments must specify network type and layer dimensions"
+        )
+    network_type = mechanism_args[0]
+    layer_dims = mechanism_args[1:]
+    # The last layer dimension is equal to the variable's dimensionality
+    output_dim = variable_dimensionality
+    # Input layer dimension is sum of dimensionalities of endogenous variables
+    inputs = parents
+    exogenous_inputs = [var for var in inputs if var.exogenous]
+    endogenous_inputs = [var for var in inputs if not var.exogenous]
+    input_dim = sum(var.dimensionality for var in endogenous_inputs)
+    # The layer_dims should specify the dimensions of intermediate layers
+    layer_sizes = [input_dim] + layer_dims + [output_dim]
+    # Define the neural network
+    if input_dim == 0:
+        # No inputs
+        expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
+        return lambda: add_noise_to_mechanism(expression, exogenous_inputs, noise_mode)
+    elif network_type == NeuralNetworkType.FEEDFORWARD:
+
+        class NeuralNet(nn.Module):
+            def __init__(self, layer_sizes):
+                super(NeuralNet, self).__init__()
+                layers = []
+                for i in range(len(layer_sizes) - 1):
+                    layers.append(nn.Linear(layer_sizes[i], layer_sizes[i + 1]))
+                    if i < len(layer_sizes) - 2:
+                        layers.append(nn.ReLU())
+                self.net = nn.Sequential(*layers)
+
+            def forward(self, x):
+                return self.net(x)
+
+        # Instantiate the neural network
+        nn_model = NeuralNet(layer_sizes)
+
+        def nn_function():
+            variable_values = [
+                getattr(item, "value", item) for item in endogenous_inputs
+            ]
+            x = torch.tensor(np.concatenate(variable_values), dtype=torch.float32)
+            with torch.no_grad():
+                output = nn_model(x)
+            return add_noise_to_mechanism(output.numpy(), exogenous_inputs, noise_mode)
+
+        return nn_function
+
+    else:
+        raise NotImplementedError(f"Network type '{network_type}' is not implemented.")
+
+
+def create_mechanism(
+    variable: Variable,
+    parents: List[Variable],
+    mechanism_family: MechanismFamily,
+    noise_mode: NoiseMode,
+    mechanism_args: List[Any] = None,
+):
+    """
+    Create and return a function that serves as the mechanism for the passed variable.
+    These functions don't need arguments. They are closures including all the values needed
+    to compute the output of the mechanism using the latest values of the parents of the variable.
+    Args:
+        variable:
+            Variable who's mechanism is created
+        parents:
+            Parent variables of the variable
+        mechanism_family:
+            What mechanism to be created
+        noise_mode:
+            How to incorporate noise into the mechanism e.g. additive, multiplicative, functional
+        mechanism_args:
+            Any arguments to the mechanism e.g. specification of the NN layers
+        For more info check space_of_interest.py
+    """
+    if mechanism_family == MechanismFamily.LINEAR:
+        return create_linear_function(variable.dimensionality, parents, noise_mode)
+    elif mechanism_family == MechanismFamily.NEURAL_NETWORK:
+        return create_nn_function(
+            variable.dimensionality, parents, noise_mode, mechanism_args
+        )
+    elif mechanism_family == MechanismFamily.TABULAR:
+        return create_tabular_function(parents, mechanism_args)
+    else:
+        raise ValueError(f"Unknown function family: {mechanism_family}")
