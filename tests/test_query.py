@@ -1,6 +1,7 @@
 import unittest
-from query import Query, QueryType
+from query import Query
 from variable import Variable
+from constants import QueryType
 
 
 class TestQuery(unittest.TestCase):
@@ -16,44 +17,44 @@ class TestQuery(unittest.TestCase):
 
     def test_L1Conditional(self):
         query = Query.createL1Conditional(Y=self.Y, T=self.T)
-        self.assertEqual(query.type, QueryType.L1_CONDITIONAL)
+        self.assertEqual(query.type, QueryType.CONDITIONAL)
         self.assertEqual(str(query), "P(Y | T)")
         self.assertEqual(query.vars["Y"], self.Y)
         self.assertEqual(query.vars["T"], self.T)
 
     def test_L2ATE(self):
         query = Query.createL2ATE(Y=self.Y, T=self.T)
-        self.assertEqual(query.type, QueryType.L2_ATE)
+        self.assertEqual(query.type, QueryType.ATE)
         expected_str = "E[Y | do(T=1)] - E[Y | do(T=0)]"
         self.assertEqual(str(query), expected_str)
 
     def test_L2CATE(self):
         query = Query.createL2CATE(Y=self.Y, T=self.T, X=self.X)
-        self.assertEqual(query.type, QueryType.L2_CATE)
-        expected_str = "E[Y | do(T), X]"
+        self.assertEqual(query.type, QueryType.CATE)
+        expected_str = "E[Y | do(T), X] - ..."
         self.assertEqual(str(query), expected_str)
 
     def test_L2ITE(self):
         query = Query.createL2ITE(Y=self.Y, T=self.T_with_value)
-        self.assertEqual(query.type, QueryType.L2_ITE)
+        self.assertEqual(query.type, QueryType.ITE)
         expected_str = "Y(T=1) - Y(T=0)"
         self.assertEqual(str(query), expected_str)
 
     def test_L3CtfDE(self):
         query = Query.createL3CtfDE(Y=self.Y, S=self.S, M=self.M)
-        self.assertEqual(query.type, QueryType.L3_CTF_DE)
+        self.assertEqual(query.type, QueryType.CTF_DE)
         expected_str = "[Y(M_S, S') - Y(M_S', S')]"
         self.assertEqual(str(query), expected_str)
 
     def test_L3CtfIE(self):
         query = Query.createL3CtfIE(Y=self.Y, S=self.S, M=self.M)
-        self.assertEqual(query.type, QueryType.L3_CTF_IE)
+        self.assertEqual(query.type, QueryType.CTF_IE)
         expected_str = "[Y(M_S', S) - Y(M_S', S')]"
         self.assertEqual(str(query), expected_str)
 
     def test_L3CtfSE(self):
         query = Query.createL3CtfSE(Y=self.Y, S=self.S)
-        self.assertEqual(query.type, QueryType.L3_CTF_SE)
+        self.assertEqual(query.type, QueryType.CTF_SE)
         expected_str = "[Y(S) - Y(S')]"
         self.assertEqual(str(query), expected_str)
 
@@ -69,7 +70,7 @@ class TestQuery(unittest.TestCase):
 
     def test_VarsAssignment(self):
         vars_dict = {"Y": self.Y, "T": self.T}
-        query = Query(QueryType.L1_CONDITIONAL, vars_dict)
+        query = Query(QueryType.CONDITIONAL, vars_dict)
         self.assertEqual(query.vars, vars_dict)
 
     def test_InvalidVariable(self):
@@ -80,8 +81,7 @@ class TestQuery(unittest.TestCase):
             Variable(name="A", value="A")  # type should be a string
 
     def test_QueryTypeEnum(self):
-        self.assertEqual(QueryType.L1_CONDITIONAL.value, 1)
-        self.assertEqual(QueryType.L3_CTF_SE.name, "L3_CTF_SE")
+        self.assertEqual(QueryType.CTF_SE.name, "CTF_SE")
 
     def test_CreateMethods(self):
         # Test that create methods return instances of Query

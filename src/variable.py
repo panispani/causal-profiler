@@ -1,4 +1,5 @@
 from typing import List, Dict, Optional, Any
+from constants import VariableType
 
 
 class Variable:
@@ -8,7 +9,7 @@ class Variable:
         value: Optional[Any] = None,
         dimensionality: int = 1,
         exogenous: bool = False,
-        variable_type: str = "continuous",
+        variable_type: VariableType = VariableType.CONTINUOUS,
         # Noise_regions default the noise variable to be integer with no bounds
         # Specify bounds from 0 to 1 to indicate a categorical variable
         noise_regions: Optional[List[float]] = None,
@@ -27,7 +28,7 @@ class Variable:
         self.dimensionality: int = dimensionality
         self.exogenous = exogenous
         self.variable_type = variable_type
-        if self.variable_type == "discrete":
+        if self.variable_type == VariableType.DISCRETE:
             if len(noise_regions) > 0 and not isinstance(noise_regions[0], list):
                 self.noise_regions = [[region] for region in noise_regions]
             else:

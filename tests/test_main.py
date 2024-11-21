@@ -2,9 +2,17 @@ import unittest
 import subprocess
 import json
 import os
+from constants import (
+    MechanismFamily,
+    NoiseMode,
+    NoiseDistribution,
+    VariableType,
+    QueryType,
+    NeuralNetworkType,
+)
 
 
-class TestCreateSpaceOfInterestScript(unittest.TestCase):
+class TestMain(unittest.TestCase):
     SCRIPT_PATH = "src/main.py"  # Hack: path to the script
 
     def run_script(self, args):
@@ -22,19 +30,21 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
         result = self.run_script([])
         self.assertEqual(result["number_of_nodes"], [5, 15])
         self.assertEqual(result["variable_dimensionality"], 1)
-        self.assertEqual(result["function_family"], "linear")
-        self.assertEqual(result["mechanism_args"], ["FF", 4])
+        self.assertEqual(result["mechanism_family"], MechanismFamily.LINEAR.value)
+        self.assertEqual(
+            result["mechanism_args"], [NeuralNetworkType.FEEDFORWARD.value, 4]
+        )
         self.assertEqual(result["expected_degree"], "")
-        self.assertEqual(result["noise_distribution"], "uniform")
-        self.assertEqual(result["noise_mode"], "additive")
+        self.assertEqual(result["noise_distribution"], NoiseDistribution.UNIFORM.value)
+        self.assertEqual(result["noise_mode"], NoiseMode.ADDITIVE.value)
         self.assertEqual(result["noise_args"], [-1, 1])
-        self.assertEqual(result["variable_type"], "continuous")
+        self.assertEqual(result["variable_type"], VariableType.CONTINUOUS.value)
         self.assertFalse(result["markovian"])
         self.assertFalse(result["semi_markovian"])
         self.assertIsNone(result["causal_graph"])
         self.assertFalse(result["control_positivity"])
         self.assertEqual(result["number_of_queries"], 1)
-        self.assertEqual(result["query_type"], "conditional")
+        self.assertEqual(result["query_type"], QueryType.CONDITIONAL.value)
         self.assertIsNone(result["specific_query"])
         self.assertEqual(result["number_of_data_points"], 100)
 
@@ -47,20 +57,20 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
                 "20",
                 "--variable_dimensionality",
                 "3",
-                "--function_family",
-                "nn",
+                "--mechanism_family",
+                "NEURAL_NETWORK",
                 "--mechanism_args",
                 "RNN,8",
                 "--expected_degree",
                 "log(N)",
                 "--noise_distribution",
-                "gaussian",
+                "GAUSSIAN",
                 "--noise_mode",
-                "multiplicative",
+                "MULTIPLICATIVE",
                 "--noise_args",
                 "0,1",
                 "--variable_type",
-                "discrete",
+                "DISCRETE",
                 "--markovian",
                 "--control_positivity",
                 "--causal_graph",
@@ -78,26 +88,28 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
 
         self.assertEqual(result["number_of_nodes"], [10, 20])
         self.assertEqual(result["variable_dimensionality"], 3)
-        self.assertEqual(result["function_family"], "nn")
-        self.assertEqual(result["mechanism_args"], ["RNN", 8])
+        self.assertEqual(
+            result["mechanism_family"], MechanismFamily.NEURAL_NETWORK.value
+        )
+        self.assertEqual(result["mechanism_args"], [NeuralNetworkType.RNN.value, 8])
         self.assertEqual(result["expected_degree"], "log(N)")
-        self.assertEqual(result["noise_distribution"], "gaussian")
-        self.assertEqual(result["noise_mode"], "multiplicative")
+        self.assertEqual(result["noise_distribution"], NoiseDistribution.GAUSSIAN.value)
+        self.assertEqual(result["noise_mode"], NoiseMode.MULTIPLICATIVE.value)
         self.assertEqual(result["noise_args"], [0, 1])
-        self.assertEqual(result["variable_type"], "discrete")
+        self.assertEqual(result["variable_type"], VariableType.DISCRETE.value)
         self.assertTrue(result["markovian"])
         self.assertFalse(result["semi_markovian"])
         self.assertEqual(result["causal_graph"], "graph_file.txt")
         self.assertTrue(result["control_positivity"])
         self.assertEqual(result["number_of_queries"], 2)
-        self.assertEqual(result["query_type"], "CATE")
+        self.assertEqual(result["query_type"], QueryType.CATE.value)
         self.assertEqual(result["specific_query"], "example_query")
         self.assertEqual(result["number_of_data_points"], 500)
 
-    def test_invalid_function_family(self):
-        """Test running the script with an invalid function_family argument."""
+    def test_invalid_mechanism_family(self):
+        """Test running the script with an invalid mechanism_family argument."""
         with self.assertRaises(subprocess.CalledProcessError):
-            self.run_script(["--function_family", "unsupported"])
+            self.run_script(["--mechanism_family", "unsupported"])
 
     def test_invalid_noise_distribution(self):
         """Test running the script with an invalid noise_distribution argument."""
@@ -116,10 +128,10 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
 
     # TODO: Unimplemented
     # def test_case_insensitivity(self):
-    #     """Test that function_family, noise_distribution, variable_type, and query_type are case-insensitive."""
+    #     """Test that mechanism_family, noise_distribution, variable_type, and query_type are case-insensitive."""
     #     result = self.run_script(
     #         [
-    #             "--function_family",
+    #             "--mechanism_family",
     #             "NN",
     #             "--noise_distribution",
     #             "Gaussian",
@@ -129,7 +141,7 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
     #             "ate",
     #         ]
     #     )
-    #     self.assertEqual(result["function_family"], "nn")
+    #     self.assertEqual(result["mechanism_family"], "nn")
     #     self.assertEqual(result["noise_distribution"], "gaussian")
     #     self.assertEqual(result["variable_type"], "discrete")
     #     self.assertEqual(result["query_type"], "ate")
@@ -152,7 +164,9 @@ class TestCreateSpaceOfInterestScript(unittest.TestCase):
     def test_mechanism_args_with_values(self):
         """Test mechanism_args with specified values."""
         result = self.run_script(["--mechanism_args", "FF,4"])
-        self.assertEqual(result["mechanism_args"], ["FF", 4])
+        self.assertEqual(
+            result["mechanism_args"], [NeuralNetworkType.FEEDFORWARD.value, 4]
+        )
 
 
 if __name__ == "__main__":

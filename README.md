@@ -7,7 +7,9 @@ conda activate benchscm
 pip install -r requirements.txt
 # conda activate benchscm
 ```
+
 # Testing
+
 The `tests` directory mirrors the structure of `src` and hosts all tests. Add there all unit / integration / e2e tests. To run tests:
 
 ```bash
@@ -22,11 +24,10 @@ pytest -s tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_d
 # Examples
 
 TODO
+
 ```bash
-python src/main.py --function_family nn --number_of_data_points 200 --query_type CATE
+python src/main.py --mechanism_family NEURAL_NETWORK --number_of_data_points 200 --query_type CATE
 ```
-
-
 
 # Misc
 

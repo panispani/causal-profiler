@@ -1,0 +1,74 @@
+from enum import Enum
+import json
+
+
+##### UTILS #####
+
+
+class EnumUtilities(Enum):
+    """
+    Mixin that allows to list the values of the enum
+    """
+
+    @classmethod
+    def list_values(cls):
+        return [member.value for member in cls]
+
+
+class EnumEncoder(json.JSONEncoder):
+    """
+    Serialize enums manually because they aren't
+    supported by json
+    """
+
+    def default(self, obj):
+        if isinstance(obj, Enum):
+            return obj.value
+        return super().default(obj)
+
+
+##### ENUMS #####
+
+
+class NoiseMode(EnumUtilities):
+    ADDITIVE = "additive"
+    MULTIPLICATIVE = "multiplicative"
+    FUNCTIONAL = "functional"
+
+
+class MechanismFamily(EnumUtilities):
+    LINEAR = "linear"
+    NEURAL_NETWORK = "nn"
+    TABULAR = "tabular"
+
+
+class NeuralNetworkType(EnumUtilities):
+    # TODO: only FF is supported now
+    FEEDFORWARD = "FF"
+    CNN = "CNN"
+    RNN = "RNN"
+    TRANSFORMER = "transformer"
+
+
+class NoiseDistribution(EnumUtilities):
+    UNIFORM = "uniform"
+    GAUSSIAN = "gaussian"
+    GAUSSIAN_MIXTURE = "gaussian-mixture"
+
+
+class VariableType(EnumUtilities):
+    CONTINUOUS = "continuous"
+    DISCRETE = "discrete"
+
+
+class QueryType(EnumUtilities):
+    # Level 1
+    CONDITIONAL = "conditional"
+    # Level 2
+    CATE = "CATE"
+    ATE = "ATE"
+    ITE = "ITE"
+    # Level 3
+    CTF_DE = "Ctf-DE"
+    CTF_IE = "Ctf-IE"
+    CTF_SE = "Ctf-SE"

@@ -5,14 +5,15 @@ import torch
 import torch.nn as nn
 from variable import Variable
 import operator
+from constants import NoiseDistribution, NoiseMode, VariableType
 
 
 class SCM:
     def __init__(
         self,
         variables: List[Variable] = None,
-        noise_distribution: str = "gaussian",
-        noise_mode: str = "additive",
+        noise_distribution: str = NoiseDistribution.GAUSSIAN,
+        noise_mode: NoiseMode = NoiseMode.ADDITIVE,
         noise_args: List[Any] = None,
     ):
         self.noise_distribution = noise_distribution
@@ -90,14 +91,17 @@ class SCM:
             self.add_edge(from_variable, to_variable)
 
     def set_function(
-        self, variable: Variable, function_family: str, mechanism_args: List[Any] = None
+        self,
+        variable: Variable,
+        mechanism_family: str,
+        mechanism_args: List[Any] = None,
     ):
         """
         Set the mechanism that produces a variable that is already in the SCM. Provide the function family and the arguments of the mechanism.
 
         variable: the variable in question. All the variable's parents
             will be automatically read from the SCM
-        function_family: one of 'linear', 'nn', 'tabular'
+        mechanism_family: one of 'linear', 'nn', 'tabular'
         mechanism_args:
             - 'nn': first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers
             - 'linear': none
@@ -254,19 +258,19 @@ class SCM:
             noise_variable.exogenous
         ), f"To sample a noise variable, it must be exogenous but {noise_variable} isn't"
         # Assign value to noise_variable.value based on self.noise_distribution and self.noise_args
-        if self.noise_distribution == "uniform":
+        if self.noise_distribution == NoiseDistribution.UNIFORM:
             # noise_args: [low, high]
             low, high = self.noise_args
             noise_variable.value = np.random.uniform(
                 low, high, noise_variable.dimensionality
             )
-        elif self.noise_distribution == "gaussian":
+        elif self.noise_distribution == NoiseDistribution.GAUSSIAN:
             # noise_args: [mean, std]
             mean, std = self.noise_args
             noise_variable.value = np.random.normal(
                 mean, std, noise_variable.dimensionality
             )
-        elif self.noise_distribution == "gaussian-mixture":
+        elif self.noise_distribution == NoiseDistribution.GAUSSIAN_MIXTURE:
             # noise_args: [mean1, std1, weight1, mean2, std2, weight2, ...]
             means = self.noise_args[::3]
             stds = self.noise_args[1::3]
@@ -283,7 +287,7 @@ class SCM:
         else:
             raise ValueError(f"Unknown noise type: {self.noise_distribution}")
 
-        if noise_variable.variable_type == "discrete":
+        if noise_variable.variable_type == VariableType.DISCRETE:
             assert (
                 noise_variable.noise_regions is not None
                 and len(noise_variable.noise_regions) > 0

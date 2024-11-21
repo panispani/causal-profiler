@@ -1,4 +1,13 @@
 import json
+from constants import (
+    MechanismFamily,
+    NoiseDistribution,
+    VariableType,
+    QueryType,
+    NoiseMode,
+    EnumEncoder,
+)
+from enum import Enum
 
 
 class SpaceOfInterest:
@@ -7,20 +16,20 @@ class SpaceOfInterest:
         # SCM space
         number_of_nodes=(5, 15),
         variable_dimensionality=1,
-        function_family="linear",
+        mechanism_family=MechanismFamily.LINEAR,
         mechanism_args=None,
         expected_degree="",
-        noise_mode="additive",
-        noise_distribution="uniform",
+        noise_mode=NoiseMode.ADDITIVE,
+        noise_distribution=NoiseDistribution.UNIFORM,
         noise_args=[-1, 1],
-        variable_type="continuous",
+        variable_type=VariableType.CONTINUOUS,
         markovian=True,
         semi_markovian=False,
         causal_graph=None,
         control_positivity=False,
         # Query Space
         number_of_queries=1,
-        query_type="conditional",
+        query_type=QueryType.CONDITIONAL,
         specific_query=None,
         # Data space
         number_of_data_points=100,
@@ -33,33 +42,24 @@ class SpaceOfInterest:
             and number_of_nodes[1] >= 1
         ), "number_of_nodes must be a tuple with values >= 1"
         assert variable_dimensionality >= 1, "variable_dimensionality must be >= 1"
-        assert function_family in [
-            "nn",
-            "linear",
-            "tabular",
-        ], "function_family must be either 'nn' or 'linear'"
+        assert (
+            mechanism_family in MechanismFamily
+        ), f"mechanism_family must be in {MechanismFamily}"
         if mechanism_args is not None:
             assert isinstance(mechanism_args, list), "mechanism_args must be a list"
         assert isinstance(
             expected_degree, str
         ), "expected_degree must be a string e.g. '2' or math.log(N)"
-        assert noise_mode in [
-            "functional",
-            "additive",
-            "multiplicative",
-        ], "noise_mode must be in one of ['functional', 'additive', 'multiplicative']"
-        assert noise_distribution in [
-            "uniform",
-            "gaussian",
-            "gaussian-mixture",
-        ], "noise_distribution must be one of ['uniform', 'gaussian', 'gaussian-mixture']"
+        assert (
+            noise_mode in NoiseMode
+        ), "noise_mode must be in one of ['functional', 'additive', 'multiplicative']"
+        assert (
+            noise_distribution in NoiseDistribution
+        ), f"noise_distribution must be in {NoiseDistribution}"
         assert (
             isinstance(noise_args, list) and len(noise_args) == 2
         ), "noise_args must be a list of two elements"
-        assert variable_type in [
-            "continuous",
-            "discrete",
-        ], "variable_type must be either 'continuous' or 'discrete'"
+        assert variable_type in VariableType, f"variable_type must be in {VariableType}"
         assert isinstance(markovian, bool), "markovian must be a boolean"
         assert isinstance(semi_markovian, bool), "semi_markovian must be a boolean"
         assert not (
@@ -72,15 +72,7 @@ class SpaceOfInterest:
             control_positivity, bool
         ), "control_positivity must be a boolean"
         assert number_of_queries > 0, "number_of_queries must be > 0"
-        assert query_type in [
-            "conditional",
-            "CATE",
-            "ATE",
-            "ITE",
-            "Ctf-DE",
-            "Ctf-IE",
-            "Ctf-SE",
-        ], "query_type must be one of ['conditional', 'CATE', 'ATE', 'ITE', 'Ctf-DE', 'Ctf-IE', 'Ctf-SE']"
+        assert query_type in QueryType, f"query_type must be in {QueryType}"
         assert isinstance(
             specific_query, (str, type(None))
         ), "specific_query must be a string or None"
@@ -88,7 +80,7 @@ class SpaceOfInterest:
 
         self.number_of_nodes = number_of_nodes
         self.variable_dimensionality = variable_dimensionality
-        self.function_family = function_family
+        self.mechanism_family = mechanism_family
         self.mechanism_args = mechanism_args or []
         self.expected_degree = expected_degree
         self.noise_distribution = noise_distribution
@@ -111,7 +103,7 @@ class SpaceOfInterest:
         return {
             "number_of_nodes": self.number_of_nodes,
             "variable_dimensionality": self.variable_dimensionality,
-            "function_family": self.function_family,
+            "mechanism_family": self.mechanism_family,
             "mechanism_args": self.mechanism_args,
             "expected_degree": self.expected_degree,
             "noise_distribution": self.noise_distribution,
@@ -132,8 +124,9 @@ class SpaceOfInterest:
         """
         Save the Space of Interest to a file.
         """
+
         with open(filename, "w") as f:
-            json.dump(self.to_dict(), f, indent=4)
+            json.dump(self.to_dict(), f, indent=4, cls=EnumEncoder)
 
     @classmethod
     def load_from_file(cls, filename):
@@ -145,19 +138,19 @@ class SpaceOfInterest:
         return cls(
             number_of_nodes=tuple(data["number_of_nodes"]),
             variable_dimensionality=data["variable_dimensionality"],
-            function_family=data["function_family"],
+            mechanism_family=MechanismFamily(data["mechanism_family"]),
             mechanism_args=data.get("mechanism_args"),
             expected_degree=data["expected_degree"],
-            noise_distribution=data["noise_distribution"],
-            noise_mode=data["noise_mode"],
+            noise_distribution=NoiseDistribution(data["noise_distribution"]),
+            noise_mode=NoiseMode(data["noise_mode"]),
             noise_args=data["noise_args"],
-            variable_type=data["variable_type"],
+            variable_type=VariableType(data["variable_type"]),
             markovian=data["markovian"],
             semi_markovian=data["semi_markovian"],
             causal_graph=data.get("causal_graph"),
             control_positivity=data["control_positivity"],
             number_of_queries=data["number_of_queries"],
-            query_type=data["query_type"],
+            query_type=QueryType(data["query_type"]),
             specific_query=data.get("specific_query"),
             number_of_data_points=data["number_of_data_points"],
         )
@@ -170,7 +163,7 @@ class SpaceOfInterest:
             f"SpaceOfInterest(\n"
             f"  number_of_nodes={self.number_of_nodes},\n"
             f"  variable_dimensionality={self.variable_dimensionality},\n"
-            f"  function_family='{self.function_family}',\n"
+            f"  mechanism_family='{self.mechanism_family}',\n"
             f"  mechanism_args={self.mechanism_args},\n"
             f"  expected_degree='{self.expected_degree}',\n"
             f"  noise_mode='{self.noise_mode}',\n"
@@ -199,7 +192,7 @@ class SpaceOfInterest:
         return (
             self.number_of_nodes == other.number_of_nodes
             and self.variable_dimensionality == other.variable_dimensionality
-            and self.function_family == other.function_family
+            and self.mechanism_family == other.mechanism_family
             and self.mechanism_args == other.mechanism_args
             and self.expected_degree == other.expected_degree
             and self.noise_mode == other.noise_mode
