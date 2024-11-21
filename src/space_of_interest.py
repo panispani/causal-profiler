@@ -34,6 +34,70 @@ class SpaceOfInterest:
         # Data space
         number_of_data_points=100,
     ):
+        """
+        Create a space of interest.
+        Check constants.py for all args that use an enum to check all possible values.
+        Args:
+            number_of_nodes:
+                Range of the number of nodes in each graph
+                e.g. [1, 10] for 1 to 10.
+                To be sampled on each generated graph.
+            variable_dimensionality:
+                Dimensionality of the variables of this grahp.
+            mechanism_family: (enum)
+                Takes values in the MechanismFamily enum (constants.py)
+                What type of function to have for mechanisms
+                e.g. linear, neural network
+            mechanism_args:
+                Any arguments to pass to the mechanism specified in mechanism_family
+                List of values e.g. ['FF', 4] for a FF NN with a single hidden layer of 4 neurons
+                Breakdown of how these work:
+                    - nn: first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers
+                    - linear: unsupported
+                    - tabular: List every single case as a List[Tuple[List[Tuple], Any]]
+                        For example:
+                        mechanism_args=[
+                            ([(0, 0)], 1),  # Z = 1 when X = 0 and Y = 0
+                            ([(0, 1), (1, 0)], 2),  # Z = 2 when (X, Y) is either (0, 1) or (1, 0)
+                            ([(1, 1)], 1)   # Z = 1 when X = 1 and Y = 1
+                        ]
+            expected_degree:
+                An expression that evaluates to the expeted degree
+                This is to be able to define expected degree in terms of the sampled nodes V or edges E.
+                Numeric values and ranges are also accepted.
+                e.g. (1, 5), 6, log(V) where V is the number of nodes and (x, y) is range
+            noise_mode: (enum)
+                How noise variables are incorporated in the structural equation
+                e.g. additive, multiplicative, etc.
+            noise_distribution: (enum)
+                Distribution of noise variables e.g. Uniform
+            noise_args:
+                Arguments to the noise distribution
+                e.g. [-1, 1] and Uniform give U(-1, 1)
+            variable_type: (enum)
+                Type of variables in the graph.
+            markovian:
+                Whether the graph is Markovian.
+                Can't be True when semi_markovian is True.
+            semi_markovian:
+                Whether the graph is semi-Markovian.
+                Can't be True when markovian is True.
+            causal_graph:
+                path to a file containing a causal graph or None
+                To be used as the causal graph in all generated graphs.
+            control_positivity:
+                Whether to control for positivity
+            number_of_queries:
+                Number of queries to be returned per sample, should be > 0
+            query_type: (enum)
+                Type of query to be returned e.g. Average Treatment Effect
+            specific_query:
+                String of a specific query of interest (see query.py)
+            number_of_data_points:
+                Number of data points to return.
+                These data points are used to answer causal queries.
+                The value should be greater than 0.
+        """
         # Validate
         assert (
             isinstance(number_of_nodes, tuple)

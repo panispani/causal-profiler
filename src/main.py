@@ -26,7 +26,10 @@ class Config:
     mechanism_args: str = "FF,4"
     """Comma-separated values (e.g., 'FF,4') to be converted to a list"""
     expected_degree: str = ""
-    """Any string"""
+    """
+    An expression that evaluates to the expeted degree
+    e.g. (1, 5), 6, log(V) where V is the number of nodes and (x, y) is range
+    """
     noise_mode: NoiseMode = NoiseMode.ADDITIVE
     """How noise variables are incorporated in the structural equation"""
     noise_distribution: NoiseDistribution = NoiseDistribution.UNIFORM
