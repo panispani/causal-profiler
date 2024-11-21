@@ -23,10 +23,9 @@ pytest -s tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_d
 
 # Examples
 
-TODO
-
 ```bash
-python src/main.py --mechanism_family NEURAL_NETWORK --number_of_data_points 200 --query_type CATE
+python src/main.py --number_of_nodes 10 20 --variable_dimensionality 3 --mechanism_family LINEAR --mechanism_args RNN,8 --expected_degree 1 --noise_distribution GAUSSIAN --noise_mode MULTIPLICATIVE --noise_args 0,1 --variable_type DISCRETE --markovian --control_positivity --causal_graph graph_file.txt --number_of_queries 2 --query_type CATE --specific_query example_query --number_of_data_points 500
+
 ```
 
 # Misc

@@ -9,20 +9,27 @@ sys.path.insert(0, project_root)
 
 from scm import SCM
 from variable import Variable
+from constants import (
+    VariableType,
+    MechanismFamily,
+    NoiseDistribution,
+    NoiseMode,
+    NeuralNetworkType,
+)
 
 
 def example_linear_scm():
     """Linear SCM with Additive Noise"""
     # Define variables
-    X = Variable(name="X", variable_type="continuous")
-    Y = Variable(name="Y", variable_type="continuous")
-    Z = Variable(name="Z", variable_type="continuous")
+    X = Variable(name="X", variable_type=VariableType.CONTINUOUS)
+    Y = Variable(name="Y", variable_type=VariableType.CONTINUOUS)
+    Z = Variable(name="Z", variable_type=VariableType.CONTINUOUS)
 
     # Initialize SCM
     scm = SCM(
         variables=[X, Y, Z],
-        noise_distribution="gaussian",
-        noise_mode="additive",
+        noise_distribution=NoiseDistribution.GAUSSIAN,
+        noise_mode=NoiseMode.ADDITIVE,
         noise_args=[0, 1],
     )
 
@@ -31,9 +38,9 @@ def example_linear_scm():
     scm.add_edge(Y, Z)
 
     # Set mechanisms
-    scm.set_function(X, "linear")
-    scm.set_function(Y, "linear")
-    scm.set_function(Z, "linear")
+    scm.set_function(X, MechanismFamily.LINEAR)
+    scm.set_function(Y, MechanismFamily.LINEAR)
+    scm.set_function(Z, MechanismFamily.LINEAR)
 
     # Sample noise variables
     scm.sample_noise_variables()
@@ -47,18 +54,18 @@ def example_linear_scm():
     print(f"Z: {Z.value}")
 
 
-def example_nn_scm():
+def example_nn_scm_multiplicative():
     """SCM with Neural Network Mechanism and Multiplicative Noise"""
     # Define variables
-    A = Variable(name="A", variable_type="continuous")
-    B = Variable(name="B", variable_type="continuous")
-    C = Variable(name="C", variable_type="continuous")
+    A = Variable(name="A", variable_type=VariableType.CONTINUOUS)
+    B = Variable(name="B", variable_type=VariableType.CONTINUOUS)
+    C = Variable(name="C", variable_type=VariableType.CONTINUOUS)
 
     # Initialize SCM
     scm = SCM(
         variables=[A, B, C],
-        noise_distribution="gaussian",
-        noise_mode="multiplicative",
+        noise_distribution=NoiseDistribution.GAUSSIAN,
+        noise_mode=NoiseMode.MULTIPLICATIVE,
         noise_args=[0, 1],
     )
 
@@ -67,10 +74,18 @@ def example_nn_scm():
     scm.add_edge(B, C)
 
     # Set mechanisms
-    scm.set_function(A, "nn", mechanism_args=["FF", 3])
-    # scm.set_function(A, "nn", mechanism_args=["FF", 3])
-    scm.set_function(B, "nn", mechanism_args=["FF", 10, 5])
-    scm.set_function(C, "linear")
+    scm.set_function(
+        A,
+        MechanismFamily.NEURAL_NETWORK,
+        mechanism_args=[NeuralNetworkType.FEEDFORWARD, 3],
+    )
+    # scm.set_function(A, MechanismFamily.NEURAL_NETWORK, mechanism_args=[NeuralNetworkType.FEEDFORWARD, 3])
+    scm.set_function(
+        B,
+        MechanismFamily.NEURAL_NETWORK,
+        mechanism_args=[NeuralNetworkType.FEEDFORWARD, 10, 5],
+    )
+    scm.set_function(C, MechanismFamily.LINEAR)
 
     # Sample noise variables
     scm.sample_noise_variables()
@@ -87,15 +102,15 @@ def example_nn_scm():
 def example_discrete_tabular_scm():
     """Discrete SCM with Tabular Mechanism"""
     # Define variables
-    X = Variable(name="X", variable_type="discrete", noise_regions=[1.0])
-    Y = Variable(name="Y", variable_type="discrete", noise_regions=[1.0])
-    Z = Variable(name="Z", variable_type="discrete", noise_regions=[1.0])
+    X = Variable(name="X", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
+    Y = Variable(name="Y", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
+    Z = Variable(name="Z", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
 
     # Initialize SCM
     scm = SCM(
         variables=[X, Y, Z],
-        noise_distribution="uniform",
-        noise_mode="additive",
+        noise_distribution=NoiseDistribution.UNIFORM,
+        noise_mode=NoiseMode.ADDITIVE,
         noise_args=[0, 1],
     )
 
@@ -109,7 +124,7 @@ def example_discrete_tabular_scm():
         ([(0, 1, 0), (1, 0, 0)], 2),
         ([(1, 1, 0)], 3),
     ]
-    scm.set_function(Z, "tabular", mechanism_args=mechanism_args)
+    scm.set_function(Z, MechanismFamily.TABULAR, mechanism_args=mechanism_args)
 
     scm.sample_noise_variables()
     # Assign values to X and Y (Intervention)
@@ -127,14 +142,14 @@ def example_discrete_tabular_scm():
 def example_gaussian_mixture_scm():
     """SCM with Gaussian Mixture Noise"""
     # Define variables
-    D = Variable(name="D", variable_type="continuous")
-    E = Variable(name="E", variable_type="continuous")
+    D = Variable(name="D", variable_type=VariableType.CONTINUOUS)
+    E = Variable(name="E", variable_type=VariableType.CONTINUOUS)
 
     # Initialize SCM
     scm = SCM(
         variables=[D, E],
-        noise_distribution="gaussian-mixture",
-        noise_mode="additive",
+        noise_distribution=NoiseDistribution.GAUSSIAN_MIXTURE,
+        noise_mode=NoiseMode.ADDITIVE,
         noise_args=[
             -2,
             1,
@@ -149,8 +164,8 @@ def example_gaussian_mixture_scm():
     scm.add_edge(D, E)
 
     # Set mechanisms
-    scm.set_function(D, "linear")
-    scm.set_function(E, "linear")
+    scm.set_function(D, MechanismFamily.LINEAR)
+    scm.set_function(E, MechanismFamily.LINEAR)
 
     # Sample noise variables
     scm.sample_noise_variables()
@@ -163,13 +178,60 @@ def example_gaussian_mixture_scm():
     print(f"E: {E.value}")
 
 
+def example_nn_scm_functional():
+    """SCM with Neural Network Mechanism and Functional Noise"""
+    # Define variables
+    A = Variable(name="A", variable_type=VariableType.CONTINUOUS)
+    B = Variable(name="B", variable_type=VariableType.CONTINUOUS)
+    C = Variable(name="C", variable_type=VariableType.CONTINUOUS)
+
+    # Initialize SCM
+    scm = SCM(
+        variables=[A, B, C],
+        noise_distribution=NoiseDistribution.GAUSSIAN,
+        noise_mode=NoiseMode.FUNCTIONAL,
+        noise_args=[0, 1],
+    )
+
+    # Add edges
+    scm.add_edge(A, B)
+    scm.add_edge(B, C)
+
+    # Set mechanisms
+    scm.set_function(
+        A,
+        MechanismFamily.NEURAL_NETWORK,
+        mechanism_args=[NeuralNetworkType.FEEDFORWARD, 3],
+    )
+    # scm.set_function(A, MechanismFamily.NEURAL_NETWORK, mechanism_args=[NeuralNetworkType.FEEDFORWARD, 3])
+    scm.set_function(
+        B,
+        MechanismFamily.NEURAL_NETWORK,
+        mechanism_args=[NeuralNetworkType.FEEDFORWARD, 10, 5],
+    )
+    scm.set_function(C, MechanismFamily.LINEAR)
+
+    # Sample noise variables
+    scm.sample_noise_variables()
+
+    # Compute variables
+    scm.compute_variable(C)
+
+    # Print values
+    print(f"A: {A.value}")
+    print(f"B: {B.value}")
+    print(f"C: {C.value}")
+
+
 # Run the examples
 if __name__ == "__main__":
     print("Example 1: Linear SCM with Additive Noise")
     example_linear_scm()
     print("Example 2: SCM with Neural Network Mechanism and Multiplicative Noise")
-    example_nn_scm()
+    example_nn_scm_multiplicative()
     print("Example 3: Discrete SCM with Tabular Mechanism")
     example_discrete_tabular_scm()
     print("Example 4: SCM with Gaussian Mixture Noise")
     example_gaussian_mixture_scm()
+    print("Example 2: SCM with Neural Network Mechanism and Functional Noise")
+    example_nn_scm_functional()
