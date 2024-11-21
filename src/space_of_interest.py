@@ -105,6 +105,9 @@ class SpaceOfInterest:
         self.number_of_data_points = number_of_data_points
 
     def to_dict(self):
+        """
+        Return the Space of Interest in a dict format.
+        """
         return {
             "number_of_nodes": self.number_of_nodes,
             "variable_dimensionality": self.variable_dimensionality,
@@ -126,11 +129,17 @@ class SpaceOfInterest:
         }
 
     def save_to_file(self, filename):
+        """
+        Save the Space of Interest to a file.
+        """
         with open(filename, "w") as f:
             json.dump(self.to_dict(), f, indent=4)
 
     @classmethod
     def load_from_file(cls, filename):
+        """
+        Load the Space of Interest from a file.
+        """
         with open(filename, "r") as f:
             data = json.load(f)
         return cls(
@@ -154,6 +163,9 @@ class SpaceOfInterest:
         )
 
     def __str__(self):
+        """
+        Print the Space of Interest to the console.
+        """
         return (
             f"SpaceOfInterest(\n"
             f"  number_of_nodes={self.number_of_nodes},\n"
@@ -177,6 +189,11 @@ class SpaceOfInterest:
         )
 
     def __eq__(self, other):
+        """
+        Compare whether two Spaces of Interest are equal.
+        __eq__ enables the use of "==" between different instances
+        of this class.
+        """
         if not isinstance(other, SpaceOfInterest):
             return NotImplemented
         return (

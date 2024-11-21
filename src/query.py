@@ -4,6 +4,10 @@ from enum import Enum
 
 
 class QueryType(Enum):
+    """
+    Enum of the different types of queries
+    """
+
     L1_CONDITIONAL = 1
     L2_ATE = 2
     L2_CATE = 3
@@ -19,6 +23,9 @@ class Query:
         self.vars: Dict[str, List[Variable]] = vars
 
     def __str__(self) -> str:
+        """
+        Write the query in a huamn readable form ready for printing
+        """
         if self.type == QueryType.L1_CONDITIONAL:
             # P(Y | T)
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
@@ -58,6 +65,7 @@ class Query:
         else:
             return "Unknown Query Type"
 
+    # Factory methods for creating queries
     @classmethod
     def createL1Conditional(cls, Y: List[Variable], T: List[Variable]) -> "Query":
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
@@ -101,7 +109,6 @@ class Query:
 
 
 if __name__ == "__main__":
-    # Assume Variable objects are provided
     Y = [Variable(name="Y")]
     T = [Variable(name="T")]
 

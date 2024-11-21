@@ -51,7 +51,13 @@ class SCM:
 
     def add_edge(self, from_variable: Variable, to_variable: Variable):
         """
-        Note that it's possible to add an edge where the from variable is exogenous
+        Add a directed edge from one variable (from_variable) to another (to_variable)
+        Both variables need to be part of the graph.
+        It's possible that either variable is exogenous but it's not adviced to add an edge from an endogenous to an exogenous variable.
+
+        Args:
+            from_variable: variable where the edge starts from.
+            to_variable: variable where the edges ends at.
         """
         # Assert that variables are part of this graph
         assert (
@@ -65,6 +71,12 @@ class SCM:
         self.children[from_variable].append(to_variable)
 
     def add_edges(self, edges: List[Tuple[Variable, Variable]]):
+        """
+        Add edges between a list of variables.
+
+        Args:
+            edges: List of pairs of variables. For each pair (a, b) the function adds a directed edge from a to b
+        """
         for from_variable, to_variable in edges:
             self.add_edge(from_variable, to_variable)
 
@@ -72,16 +84,16 @@ class SCM:
         self, variable: Variable, function_family: str, mechanism_args: List[Any] = None
     ):
         """
+        Set the mechanism that produces a variable that is already in the SCM. Provide the function family and the arguments of the mechanism.
+
+        variable: the variable in question. All the variable's parents
+            will be automatically read from the SCM
         function_family: one of 'linear', 'nn', 'tabular'
         mechanism_args:
             - 'nn': first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers
             - 'linear': none
-            - 'tabular': List[Tuple[List[Tuple], Any]]
-                List[
-                    Tuple[
-                        List[Tuple], Any
-                        ]
-                    ]
+            - 'tabular': List every single case as a List[Tuple[List[Tuple], Any]]
+                For example:
                 mechanism_args=[
                     ([(0, 0)], 1),  # Z = 1 when X = 0 and Y = 0
                     ([(0, 1), (1, 0)], 2),  # Z = 2 when (X, Y) is either (0, 1) or (1, 0)
@@ -223,6 +235,12 @@ class SCM:
             raise ValueError(f"Unknown function family: {function_family}")
 
     def sample_noise_variable(self, noise_variable: Variable):
+        """
+        Sample value for the noise_variable provided. This has to be an exogenous variable.
+
+        Args:
+            noise_variable: The exogenous variable to be sampled.
+        """
         assert (
             noise_variable.exogenous
         ), f"To sample a noise variable, it must be exogenous but {noise_variable} isn't"
@@ -268,10 +286,20 @@ class SCM:
             )
 
     def sample_noise_variables(self):
+        """
+        Sample all noise (exogenous) variables of the SCM.
+        To sample a new datapoint using the SCM one typically starts by sampling all the noise values (this function) and then propagating them with the mechanisms to the whole graph, by calling compute_variables
+        """
         for noise_var in self.noise_variables:
             self.sample_noise_variable(noise_var)
 
     def compute_variable(self, variable: Variable):
+        """
+        Compute the value of the provided variable. This is called after the ancestor (or all) exogenous variables have been sampled. The values are then propagated to compute the value of this variable. Even if there is a value in this variable, it will be recomputed on subsequent calls.
+
+        Args:
+            variable: variable who's value is to be computed
+        """
         # If variable is exogenous, its value is already assigned
         if variable.exogenous:
             return variable.value
@@ -292,6 +320,9 @@ class SCM:
         return variable.value
 
     def compute_variables(self):
+        """
+        Compute the values of all variables. This is usually called after  all the noise variables have been sampled with sample_noise_variables. This function then propagates their values to the entire SCM using the mechanisms and computes the values of all variables.
+        """
         # Forward compute all variables in SCM, assume sample_noise_variables was called
         # Loop through each variable and compute its value
         for var in self.variables:
@@ -300,5 +331,8 @@ class SCM:
                 self.compute_variable(var)
 
     def reset_values(self):
+        """
+        Clean the value of all variables of the SCM.
+        """
         for var in self.variables:
             var.value = None
