@@ -79,5 +79,35 @@ class TestNNFunction(unittest.TestCase):
         self.assertEqual(output.shape, (10, 4))  # Check batch_size and output_dim
 
 
+class TestTabularFunction(unittest.TestCase):
+    def test_tabular_mechanism(self):
+        # Define dummy parent variables with values
+        X = Variable(
+            name="X", value=np.array([[0, 0], [1, 1], [0, 1]]), dimensionality=2
+        )
+        Y = Variable(name="Y", value=np.array([[0], [1], [0]]), dimensionality=1)
+
+        # Define tabular mechanism arguments
+        mechanism_args = [
+            ([(0, 0, 0)], 1),
+            ([(1, 1, 1)], 2),
+            ([(0, 1, 0)], 3),
+        ]
+
+        # Create the mechanism
+        tabular_mechanism = create_tabular_function(
+            parents=[X, Y], mechanism_args=mechanism_args
+        )
+
+        # Compute the output
+        output = tabular_mechanism()
+
+        # Expected output
+        expected_output = np.array([[1], [2], [3]])
+
+        # Assert equality
+        np.testing.assert_array_equal(output, expected_output)
+
+
 if __name__ == "__main__":
     unittest.main()

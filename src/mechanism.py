@@ -120,32 +120,72 @@ def create_tabular_function(
     mechanism_args: List[Any] = None,
 ):
     """
-    Create a tabular function (only for discrete variables)
-    the metchanism arguments specify the exact table as a List[Tuple[List[Tuple], Any]]
-    For example:
-        mechanism_args=[
-            ([(0, 0)], 1),  # Z = 1 when X = 0 and Y = 0
-            ([(0, 1), (1, 0)], 2),  # Z = 2 when (X, Y) is either (0, 1) or (1, 0)
-            ([(1, 1)], 1)   # Z = 1 when X = 1 and Y = 1
-        ]
+    Create a tabular function (only for discrete variables).
+    Supports parents with multi-dimensional values.
+
+    Args:
+        parents: List of parent variables whose values influence the output.
+        mechanism_args: Specification of the tabular mapping. Each entry is a tuple:
+                        [(List of input value tuples, output value)].
+                        For example:
+                        mechanism_args=[
+                            ([(0, 0)], 1),  # Z = 1 when X = 0 and Y = 0
+                            ([(0, 1), (1, 0)], 2),  # Z = 2 when (X, Y) is (0,1) or (1,0)
+                        ]
     """
     inputs = parents
     exogenous_inputs = [var for var in inputs if var.exogenous]
     endogenous_inputs = [var for var in inputs if not var.exogenous]
+    all_inputs = endogenous_inputs + exogenous_inputs
+
+    # Preprocess mechanism_args into a structured form
+    input_combinations = []
+    output_values = []
+
+    for combinations, output_value in mechanism_args:
+        for combo in combinations:
+            input_combinations.append(combo)
+            output_values.append(output_value)
+
+    input_combinations = np.array(
+        input_combinations
+    )  # Shape: (num_combinations, total_dimensionality)
+    output_values = np.array(output_values)  # Shape: (num_combinations,)
 
     def tabular_function():
-        input_combo = [
-            getattr(item, "value", item)
-            for item in endogenous_inputs + exogenous_inputs
-        ]
-        input_combo = tuple(input_combo)
-        for combinations, output_value in mechanism_args:
-            if input_combo in combinations:
-                return output_value
+        # Get input values for all parent variables
+        variable_values = [
+            var.value for var in all_inputs
+        ]  # Each var.value: (batch_size, var.dimensionality)
 
-    mechanism_args: List[Tuple[Set[Tuple], Any]] = [
-        (set(tuples), value) for tuples, value in mechanism_args
-    ]
+        # Flatten each variable's values along the feature dimension
+        flattened_values = [
+            value.reshape(value.shape[0], -1) for value in variable_values
+        ]
+
+        # Concatenate flattened values along the feature axis
+        inputs_array = np.concatenate(
+            flattened_values, axis=1
+        )  # Shape: (batch_size, total_dimensionality)
+
+        # Compare batch inputs to combinations using broadcasting
+        matches = np.all(
+            inputs_array[:, np.newaxis, :] == input_combinations[np.newaxis, :, :],
+            axis=2,
+        )  # Shape: (batch_size, num_combinations)
+
+        # Find matching combinations
+        match_found = np.any(matches, axis=1)
+        match_indices = np.argmax(matches, axis=1)
+
+        # Initialize output array
+        batch_size = inputs_array.shape[0]
+        output = np.full((batch_size,), np.nan)  # Default value if no match is found
+        output[match_found] = output_values[match_indices[match_found]]
+
+        # Reshape output to match the expected dimensionality
+        return output.reshape(-1, 1)  # Shape: (batch_size, 1)
+
     return tabular_function
 
 
