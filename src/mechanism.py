@@ -10,23 +10,55 @@ from constants import NoiseMode, MechanismFamily, NeuralNetworkType
 
 def add_noise_to_mechanism(expression, exogenous_inputs, noise_mode):
     """
+    Add noise to a given deterministic expression based on the noise mode.
     Given an expression (the deterministic part) from a structural equation
     include the exogenous inputs according to the noise_mode e.g. additive, multiplicative
     In the functional case, the exogenous inputs will be empty, they have already been included
     in the computation of the expression
+    Handles multi-dimensional variables and batch processing.
+
+    Args:
+        expression: Deterministic part of the mechanism. Shape: (batch_size, output_dimensionality).
+        exogenous_inputs: List of noise variables. Each noise variable's value has shape: (batch_size, noise_dimensionality).
+        noise_mode: Noise mode (additive, multiplicative, or functional).
+
+    Returns:
+        Expression with noise applied. Shape: (batch_size, output_dimensionality).
     """
+    # No noise to add
+    if not exogenous_inputs:
+        return expression
+
+    # Functional noise is already incorporated in the expression
     if noise_mode == NoiseMode.FUNCTIONAL:
         return expression
+
     elif noise_mode == NoiseMode.ADDITIVE:
-        total_noise = sum(noise_variable.value for noise_variable in exogenous_inputs)
+        # Sum noise contributions from all exogenous inputs
+        total_noise = sum(
+            # TODO <> might be ok with just noise.value
+            # np.broadcast_to(noise.value, expression.shape)
+            noise.value
+            for noise in exogenous_inputs
+        )
+        # Add noise to the expression
         return expression + total_noise
+
     elif noise_mode == NoiseMode.MULTIPLICATIVE:
+        # Multiply noise contributions from all exogenous inputs
         total_noise = reduce(
             operator.mul,
-            (noise_variable.value for noise_variable in exogenous_inputs),
-            1,
+            (
+                # TODO <> might be ok with just noise.value
+                # np.broadcast_to(noise.value, expression.shape)
+                noise.value
+                for noise in exogenous_inputs
+            ),
+            np.ones_like(expression),
         )
+        # Multiply noise with the expression
         return expression * total_noise
+
     else:
         raise ValueError(f"Invalid noise mode {noise_mode}")
 

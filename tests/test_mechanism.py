@@ -1,0 +1,56 @@
+import unittest
+import numpy as np
+from scm import SCM
+from variable import Variable
+from constants import NoiseMode
+from mechanism import *
+
+
+class TestAddNoiseToMechanism(unittest.TestCase):
+    def setUp(self):
+        pass
+
+    def test_additive_noise(self):
+        expression = np.ones((10, 3))  # Deterministic expression
+        noise1 = Variable(name="Noise1", value=np.ones((10, 1)) * 2, dimensionality=1)
+        noise2 = Variable(name="Noise2", value=np.ones((10, 3)) * 3, dimensionality=3)
+
+        result = add_noise_to_mechanism(
+            expression, [noise1, noise2], NoiseMode.ADDITIVE
+        )
+
+        expected = np.ones((10, 3)) + 2 + 3  # Each entry should be 6
+        np.testing.assert_array_equal(result, expected)
+
+    def test_multiplicative_noise(self):
+        expression = np.ones((5, 2))  # Deterministic expression
+        noise1 = Variable(name="Noise1", value=np.ones((5, 1)) * 2, dimensionality=1)
+        noise2 = Variable(name="Noise2", value=np.ones((5, 2)) * 3, dimensionality=2)
+
+        result = add_noise_to_mechanism(
+            expression, [noise1, noise2], NoiseMode.MULTIPLICATIVE
+        )
+
+        expected = np.ones((5, 2)) * 2 * 3  # Each entry should be 6
+        np.testing.assert_array_equal(result, expected)
+
+    def test_unchanged_when_no_noise(self):
+        expression = np.ones((10, 3))
+        result = add_noise_to_mechanism(expression, [], NoiseMode.ADDITIVE)
+
+        assert np.array_equal(result, expression)
+
+    def test_unchanged_when_functional_noise(self):
+        expression = np.ones((10, 3))  # Deterministic expression
+        noise1 = Variable(name="Noise1", value=np.ones((10, 1)) * 2, dimensionality=1)
+        noise2 = Variable(name="Noise2", value=np.ones((10, 3)) * 3, dimensionality=3)
+
+        result = add_noise_to_mechanism(
+            expression, [noise1, noise2], NoiseMode.FUNCTIONAL
+        )
+
+        assert np.array_equal(result, expression)
+
+
+if __name__ == "__main__":
+    unittest.main()
