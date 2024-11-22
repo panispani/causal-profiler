@@ -108,7 +108,7 @@ class TestSCM(unittest.TestCase):
         self.scm.set_function(self.X, MechanismFamily.LINEAR)
         self.scm.set_function(self.Y, MechanismFamily.LINEAR)
         self.scm.sample_noise_variables()
-        self.scm.compute_variable(self.Y)
+        self.scm.compute_variable(self.Y, backwards=True)
         self.assertIsNotNone(self.X.value)
         self.assertIsNotNone(self.Y.value)
 
@@ -122,7 +122,7 @@ class TestSCM(unittest.TestCase):
             mechanism_args=[NeuralNetworkType.FEEDFORWARD, 10, 5],
         )
         self.scm.sample_noise_variables()
-        self.scm.compute_variable(self.Y)
+        self.scm.compute_variable(self.Y, backwards=True)
         self.assertIsNotNone(self.Y.value)
 
     def test_noise_modes(self):
@@ -132,14 +132,14 @@ class TestSCM(unittest.TestCase):
         self.scm.set_function(self.X, MechanismFamily.LINEAR)
         self.scm.set_function(self.Y, MechanismFamily.LINEAR)
         self.scm.sample_noise_variables()
-        self.scm.compute_variable(self.Y)
+        self.scm.compute_variable(self.Y, backwards=True)
         value_additive = self.Y.value
 
         self.scm.reset_values()
         self.scm.noise_mode = NoiseMode.MULTIPLICATIVE
         self.scm.sample_noise_variables()
         self.scm.set_function(self.X, MechanismFamily.LINEAR)
-        self.scm.compute_variable(self.Y)
+        self.scm.compute_variable(self.Y, backwards=True)
         value_multiplicative = self.Y.value
 
         self.assertNotEqual(value_additive.tolist(), value_multiplicative.tolist())
@@ -183,9 +183,9 @@ class TestSCM(unittest.TestCase):
         self.scm.set_function(C, MechanismFamily.TABULAR, mechanism_args=mechanism_args)
         self.scm.sample_noise_variables()
         # Intervention
-        A.value = 1
-        B.value = 0
-        self.scm.compute_variable(C)
+        A.set_value(1)
+        B.set_value(0)
+        self.scm.compute_variable(C, backwards=True)
         self.assertEqual(C.value, 2)
 
     def test_reset_values(self):
@@ -194,7 +194,7 @@ class TestSCM(unittest.TestCase):
         self.scm.set_function(self.X, MechanismFamily.LINEAR)
         self.scm.set_function(self.Y, MechanismFamily.LINEAR)
         self.scm.sample_noise_variables()
-        self.scm.compute_variable(self.Y)
+        self.scm.compute_variable(self.Y, backwards=True)
         self.scm.reset_values()
         self.assertIsNone(self.X.value)
         self.assertIsNone(self.Y.value)
@@ -214,7 +214,7 @@ class TestSCM(unittest.TestCase):
         self.scm.set_function(self.Y, MechanismFamily.LINEAR)
         self.scm.sample_noise_variables()
         with self.assertRaises(ValueError):
-            self.scm.compute_variable(self.Y)
+            self.scm.compute_variable(self.Y, backwards=True)
 
 
 if __name__ == "__main__":

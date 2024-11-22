@@ -7,6 +7,7 @@ from variable import Variable
 from mechanism import create_mechanism
 import operator
 from constants import NoiseDistribution, NoiseMode, VariableType, MechanismFamily
+from collections import deque
 
 
 class SCM:
@@ -16,7 +17,9 @@ class SCM:
         noise_distribution: str = NoiseDistribution.GAUSSIAN,
         noise_mode: NoiseMode = NoiseMode.ADDITIVE,
         noise_args: List[Any] = None,
+        n_samples: int = 1,
     ):
+        self.n_samples = n_samples  # to act as a batch-dimension for sampling
         self.noise_distribution = noise_distribution
         self.noise_mode = noise_mode
         self.noise_args = noise_args if noise_args is not None else []
@@ -63,6 +66,8 @@ class SCM:
             self.children[noise_var_id] = [var_id]
             self.children[var_id] = []
             self.noise_variables.append(noise_var_id)
+        else:
+            self.noise_variables.append(var_id)
 
     def add_edge(self, from_variable: Variable, to_variable: Variable):
         """
@@ -147,13 +152,13 @@ class SCM:
             # noise_args: [low, high]
             low, high = self.noise_args
             noise_variable.value = np.random.uniform(
-                low, high, noise_variable.dimensionality
+                low, high, size=(self.n_samples, noise_variable.dimensionality)
             )
         elif self.noise_distribution == NoiseDistribution.GAUSSIAN:
             # noise_args: [mean, std]
             mean, std = self.noise_args
             noise_variable.value = np.random.normal(
-                mean, std, noise_variable.dimensionality
+                mean, std, size=(self.n_samples, noise_variable.dimensionality)
             )
         elif self.noise_distribution == NoiseDistribution.GAUSSIAN_MIXTURE:
             # noise_args: [mean1, std1, weight1, mean2, std2, weight2, ...]
@@ -162,13 +167,18 @@ class SCM:
             weights = self.noise_args[2::3]
             weights = np.array(weights)
             weights /= weights.sum()  # Normalize weights
-            # Choose one component randomly according to weights
-            component = np.random.choice(len(weights), p=weights)
-            mean = means[component]
-            std = stds[component]
-            noise_variable.value = np.random.normal(
-                mean, std, noise_variable.dimensionality
-            )
+            # Sample which component to use for each of the n_samples
+            components = np.random.choice(len(weights), size=self.n_samples, p=weights)
+            # Preallocate a noise array
+            noise_values = np.empty((self.n_samples, noise_variable.dimensionality))
+            # Sample from the chosen components
+            for i, component in enumerate(components):
+                mean = means[component]
+                std = stds[component]
+                noise_values[i] = np.random.normal(
+                    mean, std, size=noise_variable.dimensionality
+                )
+            noise_variable.value = noise_values
         else:
             raise ValueError(f"Unknown noise type: {self.noise_distribution}")
 
@@ -178,9 +188,9 @@ class SCM:
                 and len(noise_variable.noise_regions) > 0
             ), "Discrete noise variables need regions"
 
-            noise_variable.value = sum(
-                all(noise_variable.value > region)
-                for region in noise_variable.noise_regions
+            thresholds = np.array(noise_variable.noise_regions)
+            noise_variable.value = np.digitize(
+                noise_variable.value, thresholds, right=False
             )
 
     def sample_noise_variables(self):
@@ -192,31 +202,46 @@ class SCM:
             noise_var = self.variables[noise_var_id]
             self.sample_noise_variable(noise_var)
 
-    def compute_variable(self, variable: Variable):
+    def topological_sort(self) -> List[str]:
+        in_degree = {var_id: len(parents) for var_id, parents in self.parents.items()}
+        queue = deque([var_id for var_id, deg in in_degree.items() if deg == 0])
+        sorted_vars = []
+
+        while queue:
+            var_id = queue.popleft()
+            sorted_vars.append(var_id)
+            for child_id in self.children.get(var_id, []):
+                in_degree[child_id] -= 1
+                if in_degree[child_id] == 0:
+                    queue.append(child_id)
+
+        if len(sorted_vars) != len(self.variables):
+            raise ValueError("The SCM graph has cycles.")
+        return sorted_vars
+
+    def compute_variable(self, variable: Variable, backwards: bool = False):
         """
-        Compute the value of the provided variable. This is called after the ancestor (or all) exogenous variables have been sampled. The values are then propagated to compute the value of this variable. Even if there is a value in this variable, it will be recomputed on subsequent calls.
+        Compute the value of the provided variable for all samples in the batch. This is called after the ancestor (or all) exogenous variables have been sampled. The values are then propagated to compute the value of this variable.
 
         Args:
             variable: variable who's value is to be computed
+            backwards: if true the function ensures that all parent variables are computed. This is by default False. If one needs to compute only a specific variable, they can set this to True.
         """
-        # If variable is exogenous, its value is already assigned
-        if variable.exogenous:
-            return variable.value
-        # Get the function
-        mechanism = self.mechanisms.get(variable.name)
+        var_id = variable.name
+        if variable.value is not None:
+            return  # Already computed or exogenous variable
+        mechanism = self.mechanisms.get(var_id)
         if mechanism is None:
             raise ValueError(f"Function not set for variable {variable.name}")
-        # Get input variables
-        input_vars_ids = self.parents[variable.name]
-        # Compute the values of input variables
-        for var_id in input_vars_ids:
-            # Exogenous variables are sampled not computed from others
-            var = self.variables[var_id]
-            if not var.exogenous:
-                if var.value is None:
-                    self.compute_variable(var)
-        # Compute the value of the variable
-        variable.value = mechanism()
+        if backwards:
+            # Ensure parent variables are computed
+            for parent_id in self.parents[variable.name]:
+                parent_var = self.variables[parent_id]
+                if parent_var.value is None:
+                    self.compute_variable(parent_var, backwards=backwards)
+        variable.value = (
+            mechanism()
+        )  # Should return an array of shape (batch_size, dimensionality)
         return variable.value
 
     def compute_variables(self):
@@ -224,11 +249,10 @@ class SCM:
         Compute the values of all variables. This is usually called after  all the noise variables have been sampled with sample_noise_variables. This function then propagates their values to the entire SCM using the mechanisms and computes the values of all variables.
         """
         # Forward compute all variables in SCM, assume sample_noise_variables was called
-        # Loop through each variable and compute its value
-        for var in self.variables.values():
-            # If not already computed
-            if var.value is None:
-                self.compute_variable(var)
+        sorted_vars = self.topological_sort()
+        for var_id in sorted_vars:
+            var = self.variables[var_id]
+            self.compute_variable(var)
 
     def reset_values(self):
         """

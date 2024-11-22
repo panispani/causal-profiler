@@ -58,7 +58,7 @@ def example_linear_scm():
     scm.sample_noise_variables()
 
     # Compute variables
-    scm.compute_variable(Z)
+    scm.compute_variable(Z, backwards=True)
 
     # Print values
     print(f"X: {X.value}")
@@ -103,7 +103,7 @@ def example_nn_scm_multiplicative():
     scm.sample_noise_variables()
 
     # Compute variables
-    scm.compute_variable(C)
+    scm.compute_variable(C, backwards=True)
 
     # Print values
     print(f"A: {A.value}")
@@ -140,10 +140,10 @@ def example_discrete_tabular_scm():
 
     scm.sample_noise_variables()
     # Assign values to X and Y (Intervention)
-    X.value = 1
-    Y.value = 1
+    X.set_value(1)
+    Y.set_value(1)
     # Compute Z
-    scm.compute_variable(Z)
+    scm.compute_variable(Z, backwards=True)
 
     # Print values
     print(f"X: {X.value}")
@@ -183,7 +183,7 @@ def example_gaussian_mixture_scm():
     scm.sample_noise_variables()
 
     # Compute variables
-    scm.compute_variable(E)
+    scm.compute_variable(E, backwards=True)
 
     # Print values
     print(f"D: {D.value}")
@@ -227,7 +227,7 @@ def example_nn_scm_functional():
     scm.sample_noise_variables()
 
     # Compute variables
-    scm.compute_variable(C)
+    scm.compute_variable(C, backwards=True)
 
     # Print values
     print(f"A: {A.value}")
@@ -256,7 +256,7 @@ def multi_dim_variable():
         mechanism_args=[NeuralNetworkType.FEEDFORWARD, 3],
     )
     scm.sample_noise_variables()
-    scm.compute_variable(A)
+    scm.compute_variable(A, backwards=True)
     print(f"A: {A.value}")
 
 

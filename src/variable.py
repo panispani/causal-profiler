@@ -26,10 +26,7 @@ class Variable:
         self.exogenous = exogenous
         self.variable_type = variable_type
         if self.variable_type == VariableType.DISCRETE:
-            if noise_regions and not isinstance(noise_regions[0], list):
-                self.noise_regions = [[region] for region in noise_regions]
-            else:
-                self.noise_regions = noise_regions
+            self.noise_regions = noise_regions
         else:
             self.noise_regions = None
 
@@ -64,6 +61,9 @@ class Variable:
 
     def __str__(self) -> str:
         if self.value is not None:
-            return f"{self.name}={self.value}"
+            value = self.value
+            if self.value.shape == (1, 1):
+                value = self.value[0][0]
+            return f"{self.name}={value}"
         else:
             return self.name

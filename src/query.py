@@ -10,7 +10,8 @@ class Query:
 
     def __str__(self) -> str:
         """
-        Write the query in a huamn readable form ready for printing
+        Write the query in a human readable form ready for printing
+        TODO: HANDLE IF VARIABLE HAS BATCH DIMENSION, PRINT SEPARATE QUERIES
         """
         if self.type == QueryType.CONDITIONAL:
             # P(Y | T)
