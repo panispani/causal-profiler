@@ -264,6 +264,7 @@ class SCM:
     def sample_data(self, total_samples: int, batch_size: int = None):
         """
         Samples total_samples samples using the causal graph. This is done in batches of size batch_size. This defaults to n_samples that is provided on initialization of the SCM. The caller has the freedom to change the batch dimension of the variables in the SCM.
+        For now the total_samples HAVE TO BE DIVISIBLE by batch_size.
 
         Args:
             total_samples:
