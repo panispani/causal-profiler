@@ -1,12 +1,13 @@
 from typing import List, Dict, Optional, Any
 from constants import VariableType
+import numpy as np
 
 
 class Variable:
     def __init__(
         self,
         name: str,
-        value: Optional[Any] = None,
+        value: Optional[Any] = None,  # (batch_dimension, value_dimension)
         dimensionality: int = 1,
         exogenous: bool = False,
         variable_type: VariableType = VariableType.CONTINUOUS,
@@ -18,22 +19,45 @@ class Variable:
             raise TypeError("Variable name should be a string")
         if not isinstance(dimensionality, int):
             raise TypeError("Variable dimensionality should be an integer")
-        if value is not None:
-            assert (
-                dimensionality == value.shape[-1]
-            ), f"dimensionality {dimensionality} doesn't match with the last dimension of the provided value {value}"
+
         self.name: str = name
-        self.value: Optional[Any] = value
+        self.value: Optional[np.ndarray] = self._process_value(value, dimensionality)
         self.dimensionality: int = dimensionality
         self.exogenous = exogenous
         self.variable_type = variable_type
         if self.variable_type == VariableType.DISCRETE:
-            if len(noise_regions) > 0 and not isinstance(noise_regions[0], list):
+            if noise_regions and not isinstance(noise_regions[0], list):
                 self.noise_regions = [[region] for region in noise_regions]
             else:
                 self.noise_regions = noise_regions
         else:
             self.noise_regions = None
+
+    def _process_value(self, value: Any, dimensionality: int) -> Optional[np.ndarray]:
+        if value is None:
+            return None
+
+        # Convert integers to (1, 1) arrays
+        if isinstance(value, (int, float)):
+            value = np.array([[value]])
+
+        # Convert 1D arrays to (1, value_dimension) arrays
+        if isinstance(value, np.ndarray):
+            if value.ndim == 1:
+                value = value.reshape(1, -1)
+                print(value.shape)
+
+        # Validate dimensionality
+        if value.shape[-1] != dimensionality:
+            raise ValueError(
+                f"Provided value dimensionality {value.shape[-1]} does not match expected dimensionality {dimensionality}"
+            )
+
+        return value
+
+    def set_value(self, new_value: Any):
+        """Sets a new value for the variable, ensuring correct shape."""
+        self.value = self._process_value(new_value, self.dimensionality)
 
     def __repr__(self) -> str:
         return f"Variable(name={self.name}, value={self.value}, dimensionality={self.dimensionality}, exogenous={self.exogenous}, variable_type={self.variable_type})"
