@@ -32,6 +32,7 @@ class SCM:
         # From variable id to its function
         self.mechanisms: Dict[str, Any] = {}
         self.noise_variables: List[str] = []
+        self.topological_sort_stale = True
 
         for var in variables or []:
             self.add_variable(var)
@@ -43,6 +44,7 @@ class SCM:
         Args:
             variable: The variable to add
         """
+        self.topological_sort_stale = True
         var_id = variable.name
         self.variables[var_id] = variable
         self.parents[var_id] = []
@@ -79,6 +81,7 @@ class SCM:
             from_variable: variable where the edge starts from.
             to_variable: variable where the edges ends at.
         """
+        self.topological_sort_stale = True
         from_id = from_variable.name
         to_id = to_variable.name
 
@@ -249,8 +252,10 @@ class SCM:
         Compute the values of all variables. This is usually called after  all the noise variables have been sampled with sample_noise_variables. This function then propagates their values to the entire SCM using the mechanisms and computes the values of all variables.
         """
         # Forward compute all variables in SCM, assume sample_noise_variables was called
-        sorted_vars = self.topological_sort()
-        for var_id in sorted_vars:
+        if self.topological_sort_stale:
+            self.sorted_vars = self.topological_sort()
+            self.topological_sort_stale = False
+        for var_id in self.sorted_vars:
             var = self.variables[var_id]
             self.compute_variable(var)
 
