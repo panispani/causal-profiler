@@ -77,9 +77,6 @@ class TestQuery(unittest.TestCase):
         with self.assertRaises(TypeError):
             Variable(name=123)  # name should be a string
 
-        with self.assertRaises(TypeError):
-            Variable(name="A", value="A")  # type should be a string
-
     def test_QueryTypeEnum(self):
         self.assertEqual(QueryType.CTF_SE.name, "CTF_SE")
 

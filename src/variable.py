@@ -16,13 +16,12 @@ class Variable:
     ):
         if not isinstance(name, str):
             raise TypeError("Variable name should be a string")
-        if value is not None and not isinstance(value, (int, float, complex)):
-            raise TypeError("Variable value should be a number")
         if not isinstance(dimensionality, int):
             raise TypeError("Variable dimensionality should be an integer")
-        if not variable_type in ["discrete", "continuous"]:
-            raise ValueError("Variable type has to be either Discrete or Continuous")
-
+        if value is not None:
+            assert (
+                dimensionality == value.shape[-1]
+            ), f"dimensionality {dimensionality} doesn't match with the last dimension of the provided value {value}"
         self.name: str = name
         self.value: Optional[Any] = value
         self.dimensionality: int = dimensionality
