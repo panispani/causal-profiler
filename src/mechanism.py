@@ -69,8 +69,8 @@ def create_linear_function(
     noise_mode: str,
 ):
     """
-    Return a linear function that maps from the provided parent variables (concat)
-    to a variable of dimensionlity variable_dimensionality.
+    Return a linear function that maps from the provided parent variables (to be concatenated)
+    to a variable of dimensionality 'variable_dimensionality'.
     Noise is specified via the noise_mode variable.
     Args:
         variable_dimensionality: output variable dimensionality
@@ -83,20 +83,33 @@ def create_linear_function(
     else:
         extra_inputs = [var for var in parents if var.exogenous]
         inputs = [var for var in parents if not var.exogenous]
-    # Random weights
+
+    # Random weights and biases
     input_dim = sum(var.dimensionality for var in inputs)
     output_dim = variable_dimensionality
-    weights = np.random.randn(output_dim, input_dim)
-    bias = np.random.randn(output_dim)
+    weights = np.random.randn(input_dim, output_dim)  # Shape: (input_dim, output_dim)
+    bias = np.random.randn(output_dim)  # Shape: (output_dim,)
 
     def linear_function():
-        variable_values = [getattr(item, "value", item) for item in inputs]
-        # linear_expression is initialized in case the variable has no inputs
-        # (e.g. an endogenouns variables with additive noise Y = U_Y)
-        linear_expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
-        if len(variable_values) != 0:
-            x = np.concatenate(variable_values)
-            linear_expression = np.dot(weights, x) + bias
+        if inputs:
+            # Flatten and concatenate input values
+            variable_values = [
+                var.value.reshape(var.value.shape[0], -1) for var in inputs
+            ]
+            x = np.concatenate(
+                variable_values, axis=1
+            )  # Shape: (batch_size, input_dim)
+            # Compute linear transformation
+            linear_expression = x @ weights + bias  # Shape: (batch_size, output_dim)
+        else:
+            # No inputs; linear expression is just the bias broadcasted over the batch
+            batch_size = extra_inputs[0].value.shape[0] if extra_inputs else 1
+            linear_expression = np.tile(
+                bias, (batch_size, 1)
+            )  # Shape: (batch_size, output_dim)
+            # or one of np.zeros_like(bias) and np.ones_like(bias), as in:
+            # linear_expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
+        # Add noise according to noise mode
         return add_noise_to_mechanism(linear_expression, extra_inputs, noise_mode)
 
     return linear_function
