@@ -77,6 +77,14 @@ def sample_from_scm(scm_index, num_variables_per_scm, n_samples):
     return scm_index  # Return index as a placeholder
 
 
+def sample_from_scm_new(scm_index, num_variables_per_scm, n_samples):
+    np.random.seed(scm_index)
+    random.seed(scm_index)
+    scm = generate_random_scm(num_variables_per_scm)
+    data = scm.sample_data(total_samples=n_samples, batch_size=n_samples)
+    return scm_index, data
+
+
 class TestSCMSamplingPerformance(unittest.TestCase):
 
     def setUp(self):
@@ -96,7 +104,8 @@ class TestSCMSamplingPerformance(unittest.TestCase):
 
     def generate_and_sample_scms(self, N, M):
         partial_sample_from_scm = partial(
-            sample_from_scm,
+            # sample_from_scm,
+            sample_from_scm_new,
             num_variables_per_scm=self.num_variables_per_scm,
             n_samples=M,
         )

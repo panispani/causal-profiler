@@ -235,7 +235,7 @@ def example_nn_scm_functional():
     print(f"C: {C.value}")
 
 
-def multi_dim_variable():
+def example_multi_dim_variable():
     A = Variable(name="A", variable_type=VariableType.CONTINUOUS, dimensionality=2)
     B = Variable(name="B", variable_type=VariableType.CONTINUOUS, dimensionality=3)
     scm = SCM(
@@ -260,6 +260,26 @@ def multi_dim_variable():
     print(f"A: {A.value}")
 
 
+def example_sample_linear_scm():
+    # Define variables
+    X = Variable(name="X", variable_type=VariableType.CONTINUOUS)
+    Y = Variable(name="Y", variable_type=VariableType.CONTINUOUS)
+    Z = Variable(name="Z", variable_type=VariableType.CONTINUOUS)
+    scm = SCM(
+        variables=[X, Y, Z],
+        noise_distribution=NoiseDistribution.GAUSSIAN,
+        noise_mode=NoiseMode.ADDITIVE,
+        noise_args=[0, 1],
+    )
+    scm.add_edge(X, Y)
+    scm.add_edge(Y, Z)
+    scm.set_function(X, MechanismFamily.LINEAR)
+    scm.set_function(Y, MechanismFamily.LINEAR)
+    scm.set_function(Z, MechanismFamily.LINEAR)
+    scm.sample_data(total_samples=1000, batch_size=1000)
+    # scm.sample_data(total_samples=100000, batch_size=100000)
+
+
 # Run the examples
 if __name__ == "__main__":
     print("Example 1: Linear SCM with Additive Noise")
@@ -273,4 +293,6 @@ if __name__ == "__main__":
     print("Example 5: SCM with Neural Network Mechanism and Functional Noise")
     example_nn_scm_functional()
     print("Example 6: Including multidimensional variables")
-    multi_dim_variable()
+    example_multi_dim_variable()
+    print("Example 7: Sample data from linear SCM")
+    example_sample_linear_scm()

@@ -88,6 +88,13 @@ def generate_random_scm(num_variables: int) -> SCM:
     return scm
 
 
+def sample_from_scm_new(scm_index):
+    num_variables_per_scm = NUM_VARIABLES_PER_SCM
+    scm = generate_random_scm(num_variables_per_scm)
+    data = scm.sample_data(total_samples=NUM_SAMPLES, batch_size=NUM_SAMPLES)
+    return scm_index, data
+
+
 def sample_from_scm(scm_index):
     num_variables_per_scm = NUM_VARIABLES_PER_SCM
     scm = generate_random_scm(num_variables_per_scm)
@@ -104,7 +111,8 @@ def sample_from_scm(scm_index):
 
 def sample_data_from_scm_list(num_scms: int):
     with mp.Pool(processes=mp.cpu_count()) as pool:
-        results = pool.map(sample_from_scm, range(num_scms))
+        results = pool.map(sample_from_scm_new, range(num_scms))
+        # results = pool.map(sample_from_scm, range(num_scms))
     data_all_scms = {}
     for scm_index, data in results:
         data_all_scms[scm_index] = data

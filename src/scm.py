@@ -260,3 +260,31 @@ class SCM:
         """
         for var in self.variables.values():
             var.value = None
+
+    def sample_data(self, total_samples: int, batch_size: int = None):
+        """
+        Samples total_samples samples using the causal graph. This is done in batches of size batch_size. This defaults to n_samples that is provided on initialization of the SCM. The caller has the freedom to change the batch dimension of the variables in the SCM.
+
+        Args:
+            total_samples:
+                Total number of samples to return
+            batch_size:
+                Batch size of the final dataset. Defaults to n_samples which was provided on init to the SCM.
+        """
+        if batch_size is None:
+            batch_size = self.n_samples
+
+        data = {var_id: [] for var_id in self.variables.keys()}
+        for start in range(0, total_samples, batch_size):
+            end = min(start + batch_size, total_samples)
+            self.n_samples = end - start
+            self.reset_values()
+            self.sample_noise_variables()
+            self.compute_variables()
+            # Collect values
+            for var_id, var in self.variables.items():
+                data[var_id].append(var.value)
+        # Concatenate batches
+        for var_id in data:
+            data[var_id] = np.concatenate(data[var_id], axis=0)
+        return data
