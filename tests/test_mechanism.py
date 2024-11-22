@@ -65,5 +65,19 @@ class TestLinearFunction(unittest.TestCase):
         self.assertEqual(output.shape, (10, 4))  # Check batch_size and output_dim
 
 
+class TestNNFunction(unittest.TestCase):
+    def test_nn_function(self):
+        X = Variable(name="X", value=np.random.randn(10, 3), dimensionality=3)
+        Y = Variable(name="Y", value=np.random.randn(10, 2), dimensionality=2)
+        nn_function = create_nn_function(
+            variable_dimensionality=4,
+            parents=[X, Y],
+            noise_mode=NoiseMode.ADDITIVE,
+            mechanism_args=[NeuralNetworkType.FEEDFORWARD, 10, 10],  # Hidden layers
+        )
+        output = nn_function()
+        self.assertEqual(output.shape, (10, 4))  # Check batch_size and output_dim
+
+
 if __name__ == "__main__":
     unittest.main()

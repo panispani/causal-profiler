@@ -107,7 +107,7 @@ def create_linear_function(
             linear_expression = np.tile(
                 bias, (batch_size, 1)
             )  # Shape: (batch_size, output_dim)
-            # or one of np.zeros_like(bias) and np.ones_like(bias), as in:
+            # or one of np.zeros((batch_size, output_dim)) and np.ones((batch_size, output_dim)), as in:
             # linear_expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
         # Add noise according to noise mode
         return add_noise_to_mechanism(linear_expression, extra_inputs, noise_mode)
@@ -156,13 +156,15 @@ def create_nn_function(
     mechanism_args: List[Any] = None,
 ):
     """
-    Create a function modelled by a NN. The mechanism_args specify the type of NN and layers.
-    The first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers
+    Create a function modelled by a neural network.
+    The mechanism_args specify the type of NN and layers.
+    The first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers.
     """
     if mechanism_args is None or len(mechanism_args) < 1:
         raise ValueError(
             "Mechanism arguments must specify network type and layer dimensions"
         )
+
     # Input layer dimension is sum of dimensionalities of endogenous variables
     # The output layer dimension is equal to the variable's dimensionality
     network_type = mechanism_args[0]
@@ -175,13 +177,26 @@ def create_nn_function(
     else:
         extra_inputs = [var for var in parents if var.exogenous]
         inputs = [var for var in parents if not var.exogenous]
+
     input_dim = sum(var.dimensionality for var in inputs)
     layer_sizes = [input_dim] + layer_dims + [output_dim]
+
+    # Handle case with no inputs (constant output based on bias)
+    if input_dim == 0:
+
+        def nn_function():
+            batch_size = extra_inputs[0].value.shape[0] if extra_inputs else 1
+            expression = (
+                np.ones((batch_size, output_dim))
+                if noise_mode == NoiseMode.MULTIPLICATIVE
+                else np.zeros((batch_size, output_dim))
+            )  # Default output
+            return add_noise_to_mechanism(expression, extra_inputs, noise_mode)
+
+        return nn_function
+
     # Define the neural network
-    if input_dim == 0:  # No inputs
-        expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
-        return lambda: add_noise_to_mechanism(expression, extra_inputs, noise_mode)
-    elif network_type == NeuralNetworkType.FEEDFORWARD:
+    if network_type == NeuralNetworkType.FEEDFORWARD:
 
         class NeuralNet(nn.Module):
             def __init__(self, layer_sizes):
@@ -199,11 +214,19 @@ def create_nn_function(
         nn_model = NeuralNet(layer_sizes)
 
         def nn_function():
-            variable_values = [getattr(item, "value", item) for item in inputs]
-            x = torch.tensor(np.concatenate(variable_values), dtype=torch.float32)
+            # Flatten and concatenate input values
+            variable_values = [
+                var.value.reshape(var.value.shape[0], -1) for var in inputs
+            ]
+            x = np.concatenate(
+                variable_values, axis=1
+            )  # Shape: (batch_size, input_dim)
+            x_tensor = torch.tensor(x, dtype=torch.float32)  # Convert to PyTorch tensor
             with torch.no_grad():
-                output = nn_model(x)
-            return add_noise_to_mechanism(output.numpy(), extra_inputs, noise_mode)
+                output_tensor = nn_model(x_tensor)  # Shape: (batch_size, output_dim)
+            output = output_tensor.numpy()  # Convert back to numpy array
+            # Add noise according to noise mode
+            return add_noise_to_mechanism(output, extra_inputs, noise_mode)
 
         return nn_function
 
