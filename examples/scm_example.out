@@ -1,19 +1,21 @@
 Example 1: Linear SCM with Additive Noise
-X: [-0.23413696]
-Y: [2.25927414]
-Z: [3.97422332]
+X: [[0.2625772]]
+Y: [[2.1905963]]
+Z: [[3.86962492]]
 Example 2: SCM with Neural Network Mechanism and Multiplicative Noise
-A: [-0.46341769]
-B: [0.10853481]
-C: [0.11895004]
+A: [[-0.46341769]]
+B: [[0.10853481]]
+C: [[0.11895004]]
 Example 3: Discrete SCM with Tabular Mechanism
-X: 1
-Y: 1
-Z: 3
+X: [[1]]
+Y: [[1]]
+Z: [[3.]]
 Example 4: SCM with Gaussian Mixture Noise
-D: [3.46564877]
-E: [-4.45164045]
-Example 2: SCM with Neural Network Mechanism and Functional Noise
-A: [-0.1704575]
-B: [0.25980422]
-C: [2.64960345]
+D: [[1.55236852]]
+E: [[-3.63266837]]
+Example 5: SCM with Neural Network Mechanism and Functional Noise
+A: [[-0.1704575]]
+B: [[0.25980422]]
+C: [[2.64960345]]
+Example 6: Including multidimensional variables
+A: [[-0.3553656 -0.5375899]]

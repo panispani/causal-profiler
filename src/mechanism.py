@@ -105,7 +105,9 @@ def create_linear_function(
             # No inputs; linear expression is just the bias broadcasted over the batch
             batch_size = extra_inputs[0].value.shape[0] if extra_inputs else 1
             linear_expression = np.tile(
-                bias, (batch_size, 1)
+                bias,
+                (batch_size, 1),
+                # np.zeros_like(bias), (batch_size, 1)
             )  # Shape: (batch_size, output_dim)
             # or one of np.zeros((batch_size, output_dim)) and np.ones((batch_size, output_dim)), as in:
             # linear_expression = 1 if noise_mode == NoiseMode.MULTIPLICATIVE else 0
