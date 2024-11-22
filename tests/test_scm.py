@@ -36,10 +36,11 @@ class TestSCM(unittest.TestCase):
         self.assertEqual(len(self.scm.variables), 6)  # 3 variables + 3 noise variables
         self.assertEqual(len(self.scm.noise_variables), 3)
         for var in self.variables:
-            noise_var = self.scm.parents[var][0]
+            noise_var_id = self.scm.parents[var.name][0]
+            noise_var = self.scm.variables[noise_var_id]
             self.assertTrue(noise_var.exogenous)
             self.assertEqual(noise_var.name, f"U_{var.name}")
-            self.assertIn(var, self.scm.children[noise_var])
+            self.assertIn(var.name, self.scm.children[noise_var_id])
 
     def test_add_exogenous_variable(self):
         # Test that you can add an exogenous variable without adding
@@ -55,22 +56,22 @@ class TestSCM(unittest.TestCase):
     def test_add_edge(self):
         # Test adding a single edge
         self.scm.add_edge(self.X, self.Y)
-        self.assertIn(self.X, self.scm.parents[self.Y])
-        self.assertIn(self.Y, self.scm.children[self.X])
+        self.assertIn(self.X.name, self.scm.parents[self.Y.name])
+        self.assertIn(self.Y.name, self.scm.children[self.X.name])
 
     def test_add_edges(self):
         # Test adding multiple edges
         edges = [(self.X, self.Y), (self.Y, self.Z)]
         self.scm.add_edges(edges)
-        self.assertIn(self.X, self.scm.parents[self.Y])
-        self.assertIn(self.Y, self.scm.parents[self.Z])
+        self.assertIn(self.X.name, self.scm.parents[self.Y.name])
+        self.assertIn(self.Y.name, self.scm.parents[self.Z.name])
 
     def test_set_function_linear(self):
         # Test setting a linear mechanism
         self.scm.add_edge(self.X, self.Y)
         self.scm.set_function(self.Y, MechanismFamily.LINEAR)
-        self.assertIn(self.Y, self.scm.mechanisms)
-        self.assertTrue(callable(self.scm.mechanisms[self.Y]))
+        self.assertIn(self.Y.name, self.scm.mechanisms)
+        self.assertTrue(callable(self.scm.mechanisms[self.Y.name]))
 
     def test_set_function_nn(self):
         # Test setting a neural network mechanism
@@ -80,8 +81,8 @@ class TestSCM(unittest.TestCase):
             MechanismFamily.NEURAL_NETWORK,
             mechanism_args=[NeuralNetworkType.FEEDFORWARD, 10, 5],
         )
-        self.assertIn(self.Y, self.scm.mechanisms)
-        self.assertTrue(callable(self.scm.mechanisms[self.Y]))
+        self.assertIn(self.Y.name, self.scm.mechanisms)
+        self.assertTrue(callable(self.scm.mechanisms[self.Y.name]))
 
     def test_set_function_tabular(self):
         # Test setting a tabuluar mechanism
@@ -91,13 +92,14 @@ class TestSCM(unittest.TestCase):
         self.scm.set_function(
             self.Y, MechanismFamily.TABULAR, mechanism_args=[([(0, 0)], 1)]
         )
-        self.assertIn(self.Y, self.scm.mechanisms)
-        self.assertTrue(callable(self.scm.mechanisms[self.Y]))
+        self.assertIn(self.Y.name, self.scm.mechanisms)
+        self.assertTrue(callable(self.scm.mechanisms[self.Y.name]))
 
     def test_sample_noise_variables(self):
         # Test sampling noise variables
         self.scm.sample_noise_variables()
-        for noise_var in self.scm.noise_variables:
+        for noise_var_id in self.scm.noise_variables:
+            noise_var = self.scm.variables[noise_var_id]
             self.assertIsNotNone(noise_var.value)
 
     def test_compute_variable_linear(self):
@@ -153,7 +155,8 @@ class TestSCM(unittest.TestCase):
         self.scm.add_variable(D)
         self.scm.set_function(D, MechanismFamily.TABULAR, mechanism_args=[])
         self.scm.sample_noise_variables()
-        noise_var = self.scm.parents[D][0]
+        noise_var_id = self.scm.parents[D.name][0]
+        noise_var = self.scm.variables[noise_var_id]
         self.assertIn(noise_var.value, [0, 1])
 
     def test_tabular_function(self):
@@ -195,7 +198,8 @@ class TestSCM(unittest.TestCase):
         self.scm.reset_values()
         self.assertIsNone(self.X.value)
         self.assertIsNone(self.Y.value)
-        for noise_var in self.scm.noise_variables:
+        for noise_var_id in self.scm.noise_variables:
+            noise_var = self.scm.variables[noise_var_id]
             self.assertIsNone(noise_var.value)
 
     def test_invalid_mechanism_family(self):

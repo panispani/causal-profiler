@@ -6,7 +6,7 @@ import torch.nn as nn
 from variable import Variable
 from mechanism import create_mechanism
 import operator
-from constants import NoiseDistribution, NoiseMode, VariableType
+from constants import NoiseDistribution, NoiseMode, VariableType, MechanismFamily
 
 
 class SCM:
@@ -20,15 +20,17 @@ class SCM:
         self.noise_distribution = noise_distribution
         self.noise_mode = noise_mode
         self.noise_args = noise_args if noise_args is not None else []
-        self.parents: Dict[Variable, List[Variable]] = {}
-        self.children: Dict[Variable, List[Variable]] = {}
-        # From variable to its function
-        self.mechanisms: Dict[Variable, Any] = {}
-        self.noise_variables: List[Variable] = []
 
-        # Add variables and their noise variables
-        self.variables = []
-        for var in variables:
+        # Store variables in a dict from id to Variable
+        self.variables: Dict[str, Variable] = {}
+        # Parents and children map variable ID to lists of variable IDs
+        self.parents: Dict[str, List[str]] = {}
+        self.children: Dict[str, List[str]] = {}
+        # From variable id to its function
+        self.mechanisms: Dict[str, Any] = {}
+        self.noise_variables: List[str] = []
+
+        for var in variables or []:
             self.add_variable(var)
 
     def add_variable(self, variable: Variable):
@@ -38,12 +40,13 @@ class SCM:
         Args:
             variable: The variable to add
         """
-        self.variables.append(variable)
-        self.parents[variable] = []
-        self.children[variable] = []
+        var_id = variable.name
+        self.variables[var_id] = variable
+        self.parents[var_id] = []
+        self.children[var_id] = []
 
         if not variable.exogenous:
-            # Create a exogenous variable for this variable
+            # Create an exogenous variable for this variable
             noise_var = Variable(
                 name=f"U_{variable.name}",
                 dimensionality=variable.dimensionality,
@@ -51,14 +54,15 @@ class SCM:
                 variable_type=variable.variable_type,
                 noise_regions=variable.noise_regions,
             )
-            self.variables.append(noise_var)
+            noise_var_id = noise_var.name
+            self.variables[noise_var_id] = noise_var
 
             # Update the adjacency lists
-            self.parents[variable] = [noise_var]
-            self.parents[noise_var] = []
-            self.children[noise_var] = [variable]
-            self.children[variable] = []
-            self.noise_variables.append(noise_var)
+            self.parents[var_id] = [noise_var_id]
+            self.parents[noise_var_id] = []
+            self.children[noise_var_id] = [var_id]
+            self.children[var_id] = []
+            self.noise_variables.append(noise_var_id)
 
     def add_edge(self, from_variable: Variable, to_variable: Variable):
         """
@@ -70,16 +74,19 @@ class SCM:
             from_variable: variable where the edge starts from.
             to_variable: variable where the edges ends at.
         """
+        from_id = from_variable.name
+        to_id = to_variable.name
+
         # Assert that variables are part of this graph
         assert (
-            from_variable in self.parents and from_variable in self.children
-        ), "from_variable isn't part of the SCM"
+            from_id in self.parents and from_id in self.children
+        ), f"{from_variable} isn't part of the SCM"
         assert (
-            to_variable in self.parents and to_variable in self.children
-        ), "to_variable isn't part of the SCM"
+            to_id in self.parents and to_id in self.children
+        ), f"{to_variable} isn't part of the SCM"
 
-        self.parents[to_variable].append(from_variable)
-        self.children[from_variable].append(to_variable)
+        self.parents[to_id].append(from_id)
+        self.children[from_id].append(to_id)
 
     def add_edges(self, edges: List[Tuple[Variable, Variable]]):
         """
@@ -94,7 +101,7 @@ class SCM:
     def set_function(
         self,
         variable: Variable,
-        mechanism_family: str,
+        mechanism_family: MechanismFamily,
         mechanism_args: List[Any] = None,
     ):
         """
@@ -114,9 +121,12 @@ class SCM:
                     ([(1, 1)], 1)   # Z = 1 when X = 1 and Y = 1
                 ]
         """
-        self.mechanisms[variable] = create_mechanism(
+        var_id = variable.name
+        parent_vars = [self.variables[parent_id] for parent_id in self.parents[var_id]]
+
+        self.mechanisms[var_id] = create_mechanism(
             variable=variable,
-            parents=self.parents[variable],
+            parents=parent_vars,
             mechanism_family=mechanism_family,
             noise_mode=self.noise_mode,
             mechanism_args=mechanism_args,
@@ -178,7 +188,8 @@ class SCM:
         Sample all noise (exogenous) variables of the SCM.
         To sample a new datapoint using the SCM one typically starts by sampling all the noise values (this function) and then propagating them with the mechanisms to the whole graph, by calling compute_variables
         """
-        for noise_var in self.noise_variables:
+        for noise_var_id in self.noise_variables:
+            noise_var = self.variables[noise_var_id]
             self.sample_noise_variable(noise_var)
 
     def compute_variable(self, variable: Variable):
@@ -192,19 +203,20 @@ class SCM:
         if variable.exogenous:
             return variable.value
         # Get the function
-        func = self.mechanisms.get(variable)
-        if func is None:
+        mechanism = self.mechanisms.get(variable.name)
+        if mechanism is None:
             raise ValueError(f"Function not set for variable {variable.name}")
         # Get input variables
-        input_vars = self.parents[variable]
+        input_vars_ids = self.parents[variable.name]
         # Compute the values of input variables
-        for var in input_vars:
+        for var_id in input_vars_ids:
             # Exogenous variables are sampled not computed from others
+            var = self.variables[var_id]
             if not var.exogenous:
                 if var.value is None:
                     self.compute_variable(var)
         # Compute the value of the variable
-        variable.value = func()
+        variable.value = mechanism()
         return variable.value
 
     def compute_variables(self):
@@ -213,7 +225,7 @@ class SCM:
         """
         # Forward compute all variables in SCM, assume sample_noise_variables was called
         # Loop through each variable and compute its value
-        for var in self.variables:
+        for var in self.variables.values():
             # If not already computed
             if var.value is None:
                 self.compute_variable(var)
@@ -222,5 +234,5 @@ class SCM:
         """
         Clean the value of all variables of the SCM.
         """
-        for var in self.variables:
+        for var in self.variables.values():
             var.value = None
