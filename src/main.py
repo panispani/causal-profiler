@@ -21,8 +21,8 @@ class Config:
     # SCM space
     number_of_nodes: Tuple[int, int] = (5, 15)
     """Range of the number of nodes allowed, both numbers should be >= 1"""
-    variable_dimensionality: int = 1  # variable dimensionlity (1, 10)
-    """Should be >= 1"""
+    variable_dimensionality: Tuple[int, int] = (1, 10)
+    """Range of possible variable dimensionality, should be >= 1"""
     mechanism_family: MechanismFamily = MechanismFamily.LINEAR
     """'nn' or 'linear' or 'tabular'"""
     mechanism_args: str = "FF,4"

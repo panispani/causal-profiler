@@ -29,7 +29,7 @@ class TestMain(unittest.TestCase):
         """Test running the script with no arguments (all defaults)."""
         result = self.run_script([])
         self.assertEqual(result["number_of_nodes"], [5, 15])
-        self.assertEqual(result["variable_dimensionality"], 1)
+        self.assertEqual(result["variable_dimensionality"], [1, 10])
         self.assertEqual(result["mechanism_family"], MechanismFamily.LINEAR.value)
         self.assertEqual(
             result["mechanism_args"], [NeuralNetworkType.FEEDFORWARD.value, 4]
@@ -57,6 +57,7 @@ class TestMain(unittest.TestCase):
                 "20",
                 "--variable_dimensionality",
                 "3",
+                "5",
                 "--mechanism_family",
                 "NEURAL_NETWORK",
                 "--mechanism_args",
@@ -87,7 +88,7 @@ class TestMain(unittest.TestCase):
         )
 
         self.assertEqual(result["number_of_nodes"], [10, 20])
-        self.assertEqual(result["variable_dimensionality"], 3)
+        self.assertEqual(result["variable_dimensionality"], [3, 5])
         self.assertEqual(
             result["mechanism_family"], MechanismFamily.NEURAL_NETWORK.value
         )

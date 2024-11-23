@@ -14,7 +14,7 @@ class SpaceOfInterest:
         self,
         # SCM space
         number_of_nodes=(5, 15),
-        variable_dimensionality=1,
+        variable_dimensionality=(1, 10),
         mechanism_family=MechanismFamily.LINEAR,
         mechanism_args=None,
         expected_degree="",
@@ -42,7 +42,9 @@ class SpaceOfInterest:
                 e.g. [1, 10] for 1 to 10.
                 To be sampled on each generated graph.
             variable_dimensionality:
-                Dimensionality of the variables of this grahp.
+                Range of the possible dimensionalities of the variables of the
+                graphs of interest. Both numbers should be >= 1
+                with the second one bigger than the first one.
             mechanism_family: (enum)
                 Takes values in the MechanismFamily enum (constants.py)
                 What type of function to have for mechanisms
@@ -104,7 +106,12 @@ class SpaceOfInterest:
             and number_of_nodes[0] >= 1
             and number_of_nodes[1] >= 1
         ), "number_of_nodes must be a tuple with values >= 1"
-        assert variable_dimensionality >= 1, "variable_dimensionality must be >= 1"
+        assert (
+            isinstance(variable_dimensionality, tuple)
+            and len(variable_dimensionality) == 2
+            and all(x >= 1 for x in variable_dimensionality)
+            and variable_dimensionality[1] >= variable_dimensionality[0]
+        ), "variable_dimensionality must be a tuple of two numbers >= 1, with the second not smaller than the first"
         assert (
             mechanism_family in MechanismFamily
         ), f"mechanism_family must be in {MechanismFamily}"
@@ -200,7 +207,7 @@ class SpaceOfInterest:
             data = json.load(f)
         return cls(
             number_of_nodes=tuple(data["number_of_nodes"]),
-            variable_dimensionality=data["variable_dimensionality"],
+            variable_dimensionality=tuple(data["variable_dimensionality"]),
             mechanism_family=MechanismFamily(data["mechanism_family"]),
             mechanism_args=data.get("mechanism_args"),
             expected_degree=data["expected_degree"],

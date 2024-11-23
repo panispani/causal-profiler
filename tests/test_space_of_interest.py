@@ -17,7 +17,7 @@ class TestSpaceOfInterest(unittest.TestCase):
     def test_default_initialization(self):
         space = SpaceOfInterest()
         self.assertEqual(space.number_of_nodes, (5, 15))
-        self.assertEqual(space.variable_dimensionality, 1)
+        self.assertEqual(space.variable_dimensionality, (1, 10))
         self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
         self.assertEqual(space.mechanism_args, [])
         self.assertEqual(space.expected_degree, "")
@@ -46,11 +46,14 @@ class TestSpaceOfInterest(unittest.TestCase):
             SpaceOfInterest(number_of_nodes=(-1, -5))
 
     def test_variable_dimensionality(self):
-        space = SpaceOfInterest(variable_dimensionality=5)
-        self.assertEqual(space.variable_dimensionality, 5)
+        space = SpaceOfInterest(variable_dimensionality=(1, 5))
+        self.assertEqual(space.variable_dimensionality, (1, 5))
 
         with self.assertRaises(AssertionError):
-            SpaceOfInterest(variable_dimensionality=0)
+            SpaceOfInterest(variable_dimensionality=(0, 0))
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(variable_dimensionality=5)
 
     def test_mechanism_family(self):
         for mechanism_family in MechanismFamily:
@@ -121,7 +124,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         filename = "test_space_config.json"
         space = SpaceOfInterest(
             number_of_nodes=(8, 12),
-            variable_dimensionality=2,
+            variable_dimensionality=(2, 2),
             mechanism_family=MechanismFamily.NEURAL_NETWORK,
             mechanism_args=[NeuralNetworkType.RNN, 8],
             expected_degree="log(N)",
@@ -144,7 +147,7 @@ class TestSpaceOfInterest(unittest.TestCase):
 
         # Check all attributes match
         self.assertEqual(loaded_space.number_of_nodes, (8, 12))
-        self.assertEqual(loaded_space.variable_dimensionality, 2)
+        self.assertEqual(loaded_space.variable_dimensionality, (2, 2))
         self.assertEqual(loaded_space.mechanism_family, MechanismFamily.NEURAL_NETWORK)
         self.assertEqual(loaded_space.mechanism_args, [NeuralNetworkType.RNN.value, 8])
         self.assertEqual(loaded_space.expected_degree, "log(N)")
