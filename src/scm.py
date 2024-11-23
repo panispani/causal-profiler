@@ -8,6 +8,7 @@ from mechanism import create_mechanism
 import operator
 from constants import NoiseDistribution, NoiseMode, VariableDataType, MechanismFamily
 from collections import deque
+from utils import broadcast_value_to_batch
 
 
 class SCM:
@@ -269,7 +270,7 @@ class SCM:
             value:
                 Value to set the variable to.
         """
-        variable.set_value(value)
+        variable.set_value(broadcast_value_to_batch(value, self.n_samples))
 
     def compute_variables(self):
         """
