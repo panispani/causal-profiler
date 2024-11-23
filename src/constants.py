@@ -72,3 +72,10 @@ class QueryType(EnumUtilities):
     CTF_DE = "Ctf-DE"
     CTF_IE = "Ctf-IE"
     CTF_SE = "Ctf-SE"
+
+
+class VariableRole(Enum):
+    UNKNOWN = "unknown"
+    OBSERVED = "observed"
+    INTERVENED = "intervened"
+    CONDITIONED = "conditioned"

@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional, Any
-from constants import VariableType
+from constants import VariableType, VariableRole
 import numpy as np
 
 
@@ -14,6 +14,7 @@ class Variable:
         # Noise_regions default the noise variable to be integer with no bounds
         # Specify bounds from 0 to 1 to indicate a categorical variable
         noise_regions: Optional[List[float]] = None,
+        variable_role: VariableRole = VariableRole.UNKNOWN,
     ):
         if not isinstance(name, str):
             raise TypeError("Variable name should be a string")
@@ -25,6 +26,7 @@ class Variable:
         self.dimensionality: int = dimensionality
         self.exogenous = exogenous
         self.variable_type = variable_type
+        self.variable_role = variable_role
         if self.variable_type == VariableType.DISCRETE:
             self.noise_regions = noise_regions
         else:
@@ -55,6 +57,10 @@ class Variable:
     def set_value(self, new_value: Any):
         """Sets a new value for the variable, ensuring correct shape."""
         self.value = self._process_value(new_value, self.dimensionality)
+
+    def set_role(self, new_role: VariableRole):
+        """Sets a new role for the variable."""
+        self.variable_role = new_role
 
     def __repr__(self) -> str:
         return f"Variable(name={self.name}, value={self.value}, dimensionality={self.dimensionality}, exogenous={self.exogenous}, variable_type={self.variable_type})"

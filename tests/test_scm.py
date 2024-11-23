@@ -8,6 +8,7 @@ from constants import (
     NoiseMode,
     NeuralNetworkType,
     VariableType,
+    VariableRole,
 )
 
 
@@ -41,6 +42,8 @@ class TestSCM(unittest.TestCase):
             self.assertTrue(noise_var.exogenous)
             self.assertEqual(noise_var.name, f"U_{var.name}")
             self.assertIn(var.name, self.scm.children[noise_var_id])
+            self.assertEqual(var.variable_role, VariableRole.UNKNOWN)
+            self.assertEqual(noise_var.variable_role, VariableRole.UNKNOWN)
 
     def test_add_exogenous_variable(self):
         # Test that you can add an exogenous variable without adding
@@ -52,6 +55,15 @@ class TestSCM(unittest.TestCase):
 
         num_variables_after = len(self.scm.variables)
         self.assertTrue(num_variables_before + 3 == num_variables_after)
+
+    def test_add_variable_roles(self):
+        A = Variable(name="A", exogenous=False, variable_role=VariableRole.CONDITIONED)
+        B = Variable(name="B", exogenous=True)
+        self.scm.add_variable(A)
+        self.scm.add_variable(B)
+
+        self.assertEqual(A.variable_role, VariableRole.CONDITIONED)
+        self.assertEqual(B.variable_role, VariableRole.UNKNOWN)
 
     def test_add_edge(self):
         # Test adding a single edge
