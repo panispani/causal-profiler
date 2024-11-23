@@ -1,6 +1,7 @@
 from typing import List, Dict, Any
 from variable import Variable
 from constants import QueryType
+from utils import ensure_list
 
 
 class Query:
@@ -86,6 +87,7 @@ class Query:
     def createL1Conditional(
         cls, Y: List[Variable], T: List[Variable], Y_value: Any, T_value: Any
     ) -> "Query":
+        Y, T, Y_value, T_value = ensure_list(Y, T, Y_value, T_value)
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
         vars_values: Dict[str, Any] = {"Y": Y_value, "T": T_value}
         return cls(QueryType.CONDITIONAL, vars, vars_values)
@@ -94,6 +96,7 @@ class Query:
     def createL2ATE(
         cls, Y: List[Variable], T: List[Variable], T1_value: Any, T0_value: Any
     ) -> "Query":
+        Y, T, T1_value, T0_value = ensure_list(Y, T, T1_value, T0_value)
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
         vars_values: Dict[str, Any] = {"T": (T1_value, T0_value)}
         return cls(QueryType.ATE, vars, vars_values)
@@ -108,12 +111,14 @@ class Query:
         T0_value: Any,
         X_value: Any,
     ) -> "Query":
+        Y, T, X = ensure_list(Y, T, X)
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "X": X}
         vars_values: Dict[str, Any] = {"T": (T1_value, T0_value), "X": X_value}
         return cls(QueryType.CATE, vars, vars_values)
 
     @classmethod
     def createL2ITE(cls, Y: List[Variable], T: List[Variable]) -> "Query":
+        Y, T = ensure_list(Y, T)
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
         return cls(QueryType.ITE, vars)
 
@@ -121,6 +126,7 @@ class Query:
     def createL3CtfDE(
         cls, Y: List[Variable], S: List[Variable], M: List[Variable]
     ) -> "Query":
+        Y, S, M = ensure_list(Y, S, M)
         vars: Dict[str, List[Variable]] = {"Y": Y, "S": S, "M": M}
         return cls(QueryType.CTF_DE, vars)
 
@@ -128,11 +134,13 @@ class Query:
     def createL3CtfIE(
         cls, Y: List[Variable], S: List[Variable], M: List[Variable]
     ) -> "Query":
+        Y, S, M = ensure_list(Y, S, M)
         vars: Dict[str, List[Variable]] = {"Y": Y, "S": S, "M": M}
         return cls(QueryType.CTF_IE, vars)
 
     @classmethod
     def createL3CtfSE(cls, Y: List[Variable], S: List[Variable]) -> "Query":
+        Y, S = ensure_list(Y, S)
         vars: Dict[str, List[Variable]] = {"Y": Y, "S": S}
         return cls(QueryType.CTF_SE, vars)
 
