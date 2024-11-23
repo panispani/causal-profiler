@@ -1,12 +1,35 @@
-from typing import List, Dict
+from typing import List, Dict, Any
 from variable import Variable
 from constants import QueryType
 
 
 class Query:
-    def __init__(self, query_type: QueryType, vars: Dict[str, List[Variable]]):
-        self.type: QueryType = query_type
-        self.vars: Dict[str, List[Variable]] = vars
+    def __init__(
+        self,
+        query_type: QueryType,
+        vars: Dict[str, List[Variable]],
+        vars_values: Dict[str, Any] = {},
+    ):
+        """
+        Args:
+            query_type
+            vars:
+                dictionary from variable "label" to variable object.
+                The labels are used to identify the different positions in each query.
+                For the different queries see below. e.g. "T" is a label for tratment.
+                vars_values: dictionary that maps any labels to set values.
+                Any variable not set to any value won't have a key in this dict
+                (e.g. Y in ATE - left side of an expectation).
+                Counterfactuals aren't implemented yet but probably in that case the variable value
+                will include the noise variable values.
+                Note that the variable.value has nothing to do with the provided values.
+                The variable.value will be reset once we sample once, the provided value
+                is what we want to use in the query to estimate it.
+        """
+        assert query_type in QueryType, f"Invalid query type {query_type}"
+        self.type = query_type
+        self.vars = vars
+        self.vars_values = vars_values
 
     def __str__(self) -> str:
         """
@@ -17,17 +40,23 @@ class Query:
             # P(Y | T)
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
-            return f"P({Y_vars} | {T_vars})"
+            Y_value = self.vars_values["Y"]
+            T_value = self.vars_values["T"]
+            return f"P({Y_vars}={Y_value} | {T_vars}={T_value})"
         elif self.type == QueryType.ATE:
-            # E[Y | do(T=1)] - E[Y | do(T=0)]
+            # E[Y | do(T=T1)] - E[Y | do(T=T0)]
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
-            return f"E[{Y_vars} | do(T=1)] - E[{Y_vars} | do(T=0)]"
+            T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
+            T_values = self.vars_values.get("T", [1, 0])
+            return f"E[{Y_vars} | do({T_vars}={T_values[0]})] - E[{Y_vars} | do({T_vars}={T_values[1]})]"
         elif self.type == QueryType.CATE:
-            # E[Y | do(T), X]
+            # E[Y | do(T=T1), X] - E[Y | do(T=T0, X)]
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
             X_vars = ", ".join(str(v) for v in self.vars.get("X", []))
-            return f"E[{Y_vars} | do({T_vars}), {X_vars}] - ..."
+            T_values = self.vars_values.get("T", [1, 0])
+            X_value = self.vars_values["X"]
+            return f"E[{Y_vars} | do({T_vars}={T_values[0]}), {X_vars}={X_value}] - E[{Y_vars} | do({T_vars}={T_values[1]}), {X_vars}={X_value}]"
         elif self.type == QueryType.ITE:
             # Y_i(T=1) - Y_i(T=0)
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
@@ -54,21 +83,34 @@ class Query:
 
     # Factory methods for creating queries
     @classmethod
-    def createL1Conditional(cls, Y: List[Variable], T: List[Variable]) -> "Query":
+    def createL1Conditional(
+        cls, Y: List[Variable], T: List[Variable], Y_value: Any, T_value: Any
+    ) -> "Query":
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
-        return cls(QueryType.CONDITIONAL, vars)
+        vars_values: Dict[str, Any] = {"Y": Y_value, "T": T_value}
+        return cls(QueryType.CONDITIONAL, vars, vars_values)
 
     @classmethod
-    def createL2ATE(cls, Y: List[Variable], T: List[Variable]) -> "Query":
+    def createL2ATE(
+        cls, Y: List[Variable], T: List[Variable], T1_value: Any, T0_value: Any
+    ) -> "Query":
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
-        return cls(QueryType.ATE, vars)
+        vars_values: Dict[str, Any] = {"T": (T1_value, T0_value)}
+        return cls(QueryType.ATE, vars, vars_values)
 
     @classmethod
     def createL2CATE(
-        cls, Y: List[Variable], T: List[Variable], X: List[Variable]
+        cls,
+        Y: List[Variable],
+        T: List[Variable],
+        X: List[Variable],
+        T1_value: Any,
+        T0_value: Any,
+        X_value: Any,
     ) -> "Query":
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "X": X}
-        return cls(QueryType.CATE, vars)
+        vars_values: Dict[str, Any] = {"T": (T1_value, T0_value), "X": X_value}
+        return cls(QueryType.CATE, vars, vars_values)
 
     @classmethod
     def createL2ITE(cls, Y: List[Variable], T: List[Variable]) -> "Query":
