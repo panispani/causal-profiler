@@ -22,7 +22,7 @@ sys.path.insert(0, project_root)
 from scm import SCM
 from variable import Variable
 from constants import (
-    VariableType,
+    VariableDataType,
     MechanismFamily,
     NoiseDistribution,
     NoiseMode,
@@ -33,9 +33,9 @@ from constants import (
 def example_linear_scm():
     """Linear SCM with Additive Noise"""
     # Define variables
-    X = Variable(name="X", variable_type=VariableType.CONTINUOUS)
-    Y = Variable(name="Y", variable_type=VariableType.CONTINUOUS)
-    Z = Variable(name="Z", variable_type=VariableType.CONTINUOUS)
+    X = Variable(name="X", variable_type=VariableDataType.CONTINUOUS)
+    Y = Variable(name="Y", variable_type=VariableDataType.CONTINUOUS)
+    Z = Variable(name="Z", variable_type=VariableDataType.CONTINUOUS)
 
     # Initialize SCM
     scm = SCM(
@@ -69,9 +69,9 @@ def example_linear_scm():
 def example_nn_scm_multiplicative():
     """SCM with Neural Network Mechanism and Multiplicative Noise"""
     # Define variables
-    A = Variable(name="A", variable_type=VariableType.CONTINUOUS)
-    B = Variable(name="B", variable_type=VariableType.CONTINUOUS)
-    C = Variable(name="C", variable_type=VariableType.CONTINUOUS)
+    A = Variable(name="A", variable_type=VariableDataType.CONTINUOUS)
+    B = Variable(name="B", variable_type=VariableDataType.CONTINUOUS)
+    C = Variable(name="C", variable_type=VariableDataType.CONTINUOUS)
 
     # Initialize SCM
     scm = SCM(
@@ -114,9 +114,9 @@ def example_nn_scm_multiplicative():
 def example_discrete_tabular_scm():
     """Discrete SCM with Tabular Mechanism"""
     # Define variables
-    X = Variable(name="X", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
-    Y = Variable(name="Y", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
-    Z = Variable(name="Z", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
+    X = Variable(name="X", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0])
+    Y = Variable(name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0])
+    Z = Variable(name="Z", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0])
 
     # Initialize SCM
     scm = SCM(
@@ -154,8 +154,8 @@ def example_discrete_tabular_scm():
 def example_gaussian_mixture_scm():
     """SCM with Gaussian Mixture Noise"""
     # Define variables
-    D = Variable(name="D", variable_type=VariableType.CONTINUOUS)
-    E = Variable(name="E", variable_type=VariableType.CONTINUOUS)
+    D = Variable(name="D", variable_type=VariableDataType.CONTINUOUS)
+    E = Variable(name="E", variable_type=VariableDataType.CONTINUOUS)
 
     # Initialize SCM
     scm = SCM(
@@ -193,9 +193,9 @@ def example_gaussian_mixture_scm():
 def example_nn_scm_functional():
     """SCM with Neural Network Mechanism and Functional Noise"""
     # Define variables
-    A = Variable(name="A", variable_type=VariableType.CONTINUOUS)
-    B = Variable(name="B", variable_type=VariableType.CONTINUOUS)
-    C = Variable(name="C", variable_type=VariableType.CONTINUOUS)
+    A = Variable(name="A", variable_type=VariableDataType.CONTINUOUS)
+    B = Variable(name="B", variable_type=VariableDataType.CONTINUOUS)
+    C = Variable(name="C", variable_type=VariableDataType.CONTINUOUS)
 
     # Initialize SCM
     scm = SCM(
@@ -236,8 +236,8 @@ def example_nn_scm_functional():
 
 
 def example_multi_dim_variable():
-    A = Variable(name="A", variable_type=VariableType.CONTINUOUS, dimensionality=2)
-    B = Variable(name="B", variable_type=VariableType.CONTINUOUS, dimensionality=3)
+    A = Variable(name="A", variable_type=VariableDataType.CONTINUOUS, dimensionality=2)
+    B = Variable(name="B", variable_type=VariableDataType.CONTINUOUS, dimensionality=3)
     scm = SCM(
         variables=[A, B],
         noise_distribution=NoiseDistribution.GAUSSIAN,
@@ -262,9 +262,9 @@ def example_multi_dim_variable():
 
 def example_sample_linear_scm():
     # Define variables
-    X = Variable(name="X", variable_type=VariableType.CONTINUOUS)
-    Y = Variable(name="Y", variable_type=VariableType.CONTINUOUS)
-    Z = Variable(name="Z", variable_type=VariableType.CONTINUOUS)
+    X = Variable(name="X", variable_type=VariableDataType.CONTINUOUS)
+    Y = Variable(name="Y", variable_type=VariableDataType.CONTINUOUS)
+    Z = Variable(name="Z", variable_type=VariableDataType.CONTINUOUS)
     scm = SCM(
         variables=[X, Y, Z],
         noise_distribution=NoiseDistribution.GAUSSIAN,

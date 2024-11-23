@@ -23,7 +23,7 @@ project_root = os.path.abspath(os.path.join(current_dir, os.pardir, "src"))
 # Add the project root directory to the Python path
 sys.path.insert(0, project_root)
 
-from constants import NoiseDistribution, NoiseMode, VariableType, MechanismFamily
+from constants import NoiseDistribution, NoiseMode, VariableDataType, MechanismFamily
 from scm import SCM
 from variable import Variable
 
@@ -58,7 +58,7 @@ def generate_random_scm(num_variables: int) -> SCM:
             name=f"X{i}",
             dimensionality=10,
             exogenous=False,
-            variable_type=VariableType.CONTINUOUS,
+            variable_type=VariableDataType.CONTINUOUS,
         )
         variables.append(var)
 

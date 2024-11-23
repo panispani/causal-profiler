@@ -22,7 +22,7 @@ sys.path.insert(0, project_root)
 from scm import SCM
 from variable import Variable
 from constants import (
-    VariableType,
+    VariableDataType,
     MechanismFamily,
     NoiseDistribution,
     NoiseMode,

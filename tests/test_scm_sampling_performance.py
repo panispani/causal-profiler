@@ -4,7 +4,7 @@ import multiprocessing as mp
 import numpy as np
 import random
 from collections import defaultdict, deque
-from constants import NoiseDistribution, NoiseMode, VariableType, MechanismFamily
+from constants import NoiseDistribution, NoiseMode, VariableDataType, MechanismFamily
 from scm import SCM
 from variable import Variable
 from functools import partial
@@ -34,7 +34,7 @@ def generate_random_scm(num_variables: int) -> SCM:
             name=f"X{i}",
             dimensionality=VAR_DIMENSIONALITY,
             exogenous=False,
-            variable_type=VariableType.CONTINUOUS,
+            variable_type=VariableDataType.CONTINUOUS,
         )
         variables.append(var)
 

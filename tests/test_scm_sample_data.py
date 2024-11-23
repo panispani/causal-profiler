@@ -8,7 +8,7 @@ from constants import (
     NoiseDistribution,
     NoiseMode,
     NeuralNetworkType,
-    VariableType,
+    VariableDataType,
 )
 
 
@@ -20,13 +20,13 @@ class TestSCMSampleData(unittest.TestCase):
             name="X",
             dimensionality=1,
             exogenous=False,
-            variable_type=VariableType.CONTINUOUS,
+            variable_type=VariableDataType.CONTINUOUS,
         )
         self.var_y = Variable(
             name="Y",
             dimensionality=1,
             exogenous=False,
-            variable_type=VariableType.CONTINUOUS,
+            variable_type=VariableDataType.CONTINUOUS,
         )
 
         self.scm = SCM(

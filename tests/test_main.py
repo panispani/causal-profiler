@@ -6,7 +6,7 @@ from constants import (
     MechanismFamily,
     NoiseMode,
     NoiseDistribution,
-    VariableType,
+    VariableDataType,
     QueryType,
     NeuralNetworkType,
 )
@@ -38,7 +38,7 @@ class TestMain(unittest.TestCase):
         self.assertEqual(result["noise_distribution"], NoiseDistribution.UNIFORM.value)
         self.assertEqual(result["noise_mode"], NoiseMode.ADDITIVE.value)
         self.assertEqual(result["noise_args"], [-1, 1])
-        self.assertEqual(result["variable_type"], VariableType.CONTINUOUS.value)
+        self.assertEqual(result["variable_type"], VariableDataType.CONTINUOUS.value)
         self.assertFalse(result["markovian"])
         self.assertFalse(result["semi_markovian"])
         self.assertIsNone(result["causal_graph"])
@@ -97,7 +97,7 @@ class TestMain(unittest.TestCase):
         self.assertEqual(result["noise_distribution"], NoiseDistribution.GAUSSIAN.value)
         self.assertEqual(result["noise_mode"], NoiseMode.MULTIPLICATIVE.value)
         self.assertEqual(result["noise_args"], [0, 1])
-        self.assertEqual(result["variable_type"], VariableType.DISCRETE.value)
+        self.assertEqual(result["variable_type"], VariableDataType.DISCRETE.value)
         self.assertTrue(result["markovian"])
         self.assertFalse(result["semi_markovian"])
         self.assertEqual(result["causal_graph"], "graph_file.txt")

@@ -7,7 +7,7 @@ from constants import (
     NoiseDistribution,
     NoiseMode,
     NeuralNetworkType,
-    VariableType,
+    VariableDataType,
     VariableRole,
 )
 
@@ -16,13 +16,13 @@ class TestSCM(unittest.TestCase):
     def setUp(self):
         # Set up variables and SCM instance for tests
         self.X = Variable(
-            name="X", dimensionality=1, variable_type=VariableType.CONTINUOUS
+            name="X", dimensionality=1, variable_type=VariableDataType.CONTINUOUS
         )
         self.Y = Variable(
-            name="Y", dimensionality=1, variable_type=VariableType.CONTINUOUS
+            name="Y", dimensionality=1, variable_type=VariableDataType.CONTINUOUS
         )
         self.Z = Variable(
-            name="Z", dimensionality=1, variable_type=VariableType.CONTINUOUS
+            name="Z", dimensionality=1, variable_type=VariableDataType.CONTINUOUS
         )
         self.variables = [self.X, self.Y, self.Z]
         self.scm = SCM(
@@ -161,7 +161,7 @@ class TestSCM(unittest.TestCase):
         D = Variable(
             name="D",
             dimensionality=1,
-            variable_type=VariableType.DISCRETE,
+            variable_type=VariableDataType.DISCRETE,
             noise_regions=[0],
         )
         self.scm.add_variable(D)
@@ -173,9 +173,15 @@ class TestSCM(unittest.TestCase):
 
     def test_tabular_function(self):
         # Test setting a tabular mechanism
-        A = Variable(name="A", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
-        B = Variable(name="B", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
-        C = Variable(name="C", variable_type=VariableType.DISCRETE, noise_regions=[1.0])
+        A = Variable(
+            name="A", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0]
+        )
+        B = Variable(
+            name="B", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0]
+        )
+        C = Variable(
+            name="C", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0]
+        )
         self.scm = SCM(
             variables=[A, B, C],
             noise_distribution=NoiseDistribution.UNIFORM,

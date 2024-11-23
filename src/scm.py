@@ -6,7 +6,7 @@ import torch.nn as nn
 from variable import Variable
 from mechanism import create_mechanism
 import operator
-from constants import NoiseDistribution, NoiseMode, VariableType, MechanismFamily
+from constants import NoiseDistribution, NoiseMode, VariableDataType, MechanismFamily
 from collections import deque
 
 
@@ -190,7 +190,7 @@ class SCM:
         else:
             raise ValueError(f"Unknown noise type: {self.noise_distribution}")
 
-        if noise_variable.variable_type == VariableType.DISCRETE:
+        if noise_variable.variable_type == VariableDataType.DISCRETE:
             assert (
                 noise_variable.noise_regions is not None
                 and len(noise_variable.noise_regions) > 0

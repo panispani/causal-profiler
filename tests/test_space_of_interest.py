@@ -6,7 +6,7 @@ from constants import (
     MechanismFamily,
     NoiseMode,
     NoiseDistribution,
-    VariableType,
+    VariableDataType,
     QueryType,
     NeuralNetworkType,
 )
@@ -24,7 +24,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
         self.assertEqual(space.noise_mode, NoiseMode.ADDITIVE)
         self.assertEqual(space.noise_args, [-1, 1])
-        self.assertEqual(space.variable_type, VariableType.CONTINUOUS)
+        self.assertEqual(space.variable_type, VariableDataType.CONTINUOUS)
         self.assertTrue(space.markovian)
         self.assertFalse(space.semi_markovian)
         self.assertIsNone(space.causal_graph)
@@ -131,7 +131,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             noise_distribution=NoiseDistribution.GAUSSIAN,
             noise_mode=NoiseMode.MULTIPLICATIVE,
             noise_args=[0, 1],
-            variable_type=VariableType.DISCRETE,
+            variable_type=VariableDataType.DISCRETE,
             markovian=False,
             semi_markovian=True,
             causal_graph="graph_file.txt",
@@ -154,7 +154,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.noise_distribution, NoiseDistribution.GAUSSIAN)
         self.assertEqual(loaded_space.noise_mode, NoiseMode.MULTIPLICATIVE)
         self.assertEqual(loaded_space.noise_args, [0, 1])
-        self.assertEqual(loaded_space.variable_type, VariableType.DISCRETE)
+        self.assertEqual(loaded_space.variable_type, VariableDataType.DISCRETE)
         self.assertFalse(loaded_space.markovian)
         self.assertTrue(loaded_space.semi_markovian)
         self.assertEqual(loaded_space.causal_graph, "graph_file.txt")

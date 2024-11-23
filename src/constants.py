@@ -56,7 +56,7 @@ class NoiseDistribution(EnumUtilities):
     GAUSSIAN_MIXTURE = "gaussian-mixture"
 
 
-class VariableType(EnumUtilities):
+class VariableDataType(EnumUtilities):
     CONTINUOUS = "continuous"
     DISCRETE = "discrete"
 

@@ -2,7 +2,7 @@ import json
 from constants import (
     MechanismFamily,
     NoiseDistribution,
-    VariableType,
+    VariableDataType,
     QueryType,
     NoiseMode,
     EnumEncoder,
@@ -21,7 +21,7 @@ class SpaceOfInterest:
         noise_mode=NoiseMode.ADDITIVE,
         noise_distribution=NoiseDistribution.UNIFORM,
         noise_args=[-1, 1],
-        variable_type=VariableType.CONTINUOUS,
+        variable_type=VariableDataType.CONTINUOUS,
         markovian=True,
         semi_markovian=False,
         causal_graph=None,
@@ -129,7 +129,9 @@ class SpaceOfInterest:
         assert (
             isinstance(noise_args, list) and len(noise_args) == 2
         ), "noise_args must be a list of two elements"
-        assert variable_type in VariableType, f"variable_type must be in {VariableType}"
+        assert (
+            variable_type in VariableDataType
+        ), f"variable_type must be in {VariableDataType}"
         assert isinstance(markovian, bool), "markovian must be a boolean"
         assert isinstance(semi_markovian, bool), "semi_markovian must be a boolean"
         assert not (
@@ -214,7 +216,7 @@ class SpaceOfInterest:
             noise_distribution=NoiseDistribution(data["noise_distribution"]),
             noise_mode=NoiseMode(data["noise_mode"]),
             noise_args=data["noise_args"],
-            variable_type=VariableType(data["variable_type"]),
+            variable_type=VariableDataType(data["variable_type"]),
             markovian=data["markovian"],
             semi_markovian=data["semi_markovian"],
             causal_graph=data.get("causal_graph"),

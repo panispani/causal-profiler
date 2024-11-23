@@ -7,7 +7,7 @@ import numpy as np
 import random
 import torch
 from constants import (
-    VariableType,
+    VariableDataType,
     MechanismFamily,
     NoiseMode,
     NoiseDistribution,
@@ -38,7 +38,7 @@ class Config:
     """Distribution of noise variables"""
     noise_args: str = "-1,1"
     """Comma-separated values (e.g., '-1,1') to be converted to a list"""
-    variable_type: VariableType = VariableType.CONTINUOUS
+    variable_type: VariableDataType = VariableDataType.CONTINUOUS
     """'continuous' or 'discrete'. We assume a variable and its noise have the same type"""
     markovian: bool = False
     """Binary"""
