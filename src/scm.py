@@ -75,7 +75,8 @@ class SCM:
         """
         Add a directed edge from one variable (from_variable) to another (to_variable)
         Both variables need to be part of the graph.
-        It's possible that either variable is exogenous but it's not adviced to add an edge from an endogenous to an exogenous variable.
+        It's possible that either variable is exogenous but it's not adviced to add an
+        edge from an endogenous to an exogenous variable.
 
         Args:
             from_variable: variable where the edge starts from.
@@ -101,7 +102,9 @@ class SCM:
         Add edges between a list of variables.
 
         Args:
-            edges: List of pairs of variables. For each pair (a, b) the function adds a directed edge from a to b
+            edges:
+                List of pairs of variables.
+                For each pair (a, b) the function adds a directed edge from a to b
         """
         for from_variable, to_variable in edges:
             self.add_edge(from_variable, to_variable)
@@ -113,7 +116,8 @@ class SCM:
         mechanism_args: List[Any] = None,
     ):
         """
-        Set the mechanism that produces a variable that is already in the SCM. Provide the function family and the arguments of the mechanism.
+        Set the mechanism that produces a variable that is already in the SCM.
+        Provide the function family and the arguments of the mechanism.
 
         variable: the variable in question. All the variable's parents
             will be automatically read from the SCM
@@ -142,7 +146,8 @@ class SCM:
 
     def sample_noise_variable(self, noise_variable: Variable):
         """
-        Sample value for the noise_variable provided. This has to be an exogenous variable.
+        Sample value for the noise_variable provided.
+        This has to be an exogenous variable.
 
         Args:
             noise_variable: The exogenous variable to be sampled.
@@ -199,7 +204,9 @@ class SCM:
     def sample_noise_variables(self):
         """
         Sample all noise (exogenous) variables of the SCM.
-        To sample a new datapoint using the SCM one typically starts by sampling all the noise values (this function) and then propagating them with the mechanisms to the whole graph, by calling compute_variables
+        To sample a new datapoint using the SCM one typically starts by sampling all
+        the noise values (this function) and then propagating them with the mechanisms
+        to the whole graph, by calling compute_variables
         """
         for noise_var_id in self.noise_variables:
             noise_var = self.variables[noise_var_id]
@@ -224,7 +231,9 @@ class SCM:
 
     def compute_variable(self, variable: Variable, backwards: bool = False):
         """
-        Compute the value of the provided variable for all samples in the batch. This is called after the ancestor (or all) exogenous variables have been sampled. The values are then propagated to compute the value of this variable.
+        Compute the value of the provided variable for all samples in the batch.
+        This is called after the ancestor (or all) exogenous variables have been sampled.
+        The values are then propagated to compute the value of this variable.
 
         Args:
             variable: variable who's value is to be computed
@@ -247,9 +256,27 @@ class SCM:
         )  # Should return an array of shape (batch_size, dimensionality)
         return variable.value
 
+    def do(self, variable: Variable, value: Any):
+        """
+        Performs an intervention.
+        The graph is recomputed only when a variable value isn't set,
+        so setting a value is equivalent to an intervention (incoming edges have no
+        effect because value won't be recomputed).
+
+        Args:
+            variable:
+                Variable to be intervened.
+            value:
+                Value to set the variable to.
+        """
+        variable.set_value(value)
+
     def compute_variables(self):
         """
-        Compute the values of all variables. This is usually called after  all the noise variables have been sampled with sample_noise_variables. This function then propagates their values to the entire SCM using the mechanisms and computes the values of all variables.
+        Compute the values of all variables. This is usually called after all the noise
+        variables have been sampled with sample_noise_variables. This function then
+        propagates their values to the entire SCM using the mechanisms and computes the
+        values of all variables.
         """
         # Forward compute all variables in SCM, assume sample_noise_variables was called
         if self.topological_sort_stale:
@@ -262,13 +289,18 @@ class SCM:
     def reset_values(self):
         """
         Clean the value of all variables of the SCM.
+        Resetting the values also nullifies interventions.
         """
         for var in self.variables.values():
             var.value = None
 
     def sample_data(self, total_samples: int, batch_size: int = None):
         """
-        Samples total_samples samples using the causal graph. This is done in batches of size batch_size. This defaults to n_samples that is provided on initialization of the SCM. The caller has the freedom to change the batch dimension of the variables in the SCM.
+        Samples total_samples samples using the causal graph.
+        This is done in batches of size batch_size.
+        This defaults to n_samples that is provided on initialization of the SCM.
+        The caller has the freedom to change the batch dimension of the variables
+        in the SCM.
         For now the total_samples HAVE TO BE DIVISIBLE by batch_size.
 
         Args:
