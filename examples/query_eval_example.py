@@ -63,9 +63,44 @@ def evaluate_ATE_simple_SCM():
     print(f"Estimate: {estimate}")
 
 
+def evaluate_CONDITIONAL_discrete_SCM():
+    X = Variable(name="X", variable_type=VariableDataType.DISCRETE, noise_regions=[0.2])
+    Y = Variable(
+        name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.1, 0.6]
+    )
+    scm = SCM(
+        variables=[X, Y],
+        noise_distribution=NoiseDistribution.UNIFORM,
+        noise_mode=NoiseMode.ADDITIVE,
+        noise_args=[0, 1],
+    )
+    scm.add_edges([(Y, X)])
+    # Set mechanism for Y using a tabular function (includes U_Y)
+    mechanism_args_y = [
+        ([(0,), (2,)], 1),
+        ([(1,)], 0),
+    ]
+    scm.set_function(Y, MechanismFamily.TABULAR, mechanism_args=mechanism_args_y)
+    mechanism_args_x = [
+        ([(0, 0), (1, 1)], 0),
+        ([(1, 0), (0, 1)], 1),
+    ]
+    scm.set_function(X, MechanismFamily.TABULAR, mechanism_args=mechanism_args_x)
+
+    # Create CONDITIONAL Query: P(Y=1 | X=0)
+    query = Query.createL1Conditional(Y=Y, T=X, Y_value=1, T_value=0)
+
+    # Evaluate query
+    sampler = Sampler(space_of_interest=SpaceOfInterest)
+    estimate = sampler.evaluate_query(scm, query)
+    print(f"Estimate: {estimate}")
+
+
 def main():
     print("1. Evaluating ATE on a simple SCM")
     evaluate_ATE_simple_SCM()
+    print("2. Evaluate Conditional on a discrete SCM")
+    evaluate_CONDITIONAL_discrete_SCM()
 
 
 if __name__ == "__main__":

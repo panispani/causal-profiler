@@ -55,6 +55,46 @@ class Sampler:
         Y_variable_id = query.vars["Y"][0].name
         return np.nanmean(data_t1[Y_variable_id]) - np.nanmean(data_t0[Y_variable_id])
 
+    def evaluate_CONDITIONAL(self, scm: SCM, query: Query):
+        """
+        Sample data and filter out ones not matching the conditional
+        """
+        # Sample data
+        scm.n_samples = self.n_samples
+        scm.reset_values()
+        scm.sample_noise_variables()
+        scm.compute_variables()
+        # Collect data and concat along batch dimension
+        data = {variable_id: [] for variable_id in scm.variables.keys()}
+        for variable_id, variable in scm.variables.items():
+            data[variable_id].append(variable.value)
+        for variable_id in data:
+            data[variable_id] = np.concatenate(data[variable_id], axis=0)
+
+        # Filter data points to match the conditional, create a boolean mask over all data points
+        mask = np.ones(scm.n_samples, dtype=bool)
+        for variable, target_value in zip(query.vars["T"], query.vars_values["T"]):
+            variable_id = variable.name
+            mask &= (data[variable_id] == target_value).flatten()
+
+        # Filter data using the mask
+        filtered_data = {variable_id: data[variable_id][mask] for variable_id in data}
+
+        # Compute the proportion or statistics for query.vars["Y"]
+        # Assuming query.vars["Y"] has a single variable
+        y_variable_id = query.vars["Y"][0].name
+        y_values = filtered_data[y_variable_id]
+
+        # Return a metric, e.g., mean or proportion of a specific value
+        # Assuming we want the proportion of a specific value (e.g., query.vars_values["Y"][0])
+        assert (
+            query.vars_values.get("Y", None) is not None
+        ), f"Conditional has no specified Y values {query.vars_values['Y']}"
+
+        target_y_value = query.vars_values["Y"][0]
+        proportion = np.mean(y_values == target_y_value)
+        return proportion
+
     def evaluate_query(self, scm: SCM, query: Query):
         if query.type == QueryType.ATE:
             return self.evaluate_ATE(scm, query)
