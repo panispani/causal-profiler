@@ -287,13 +287,21 @@ class SCM:
             var = self.variables[var_id]
             self.compute_variable(var)
 
-    def reset_values(self):
+    def reset_values(self, reset_noise=True):
         """
         Clean the value of all variables of the SCM.
         Resetting the values also nullifies interventions.
+
+        Args:
+            reset_noise:
+                Whether to reset noise variables or not. This is useful if one
+                needs to regenerate data with the same noise e.g. in a counterfactual
+                or when needing to evaluate 2 interventions with the same noise
+                (as in the average treatment effect).
         """
-        for var in self.variables.values():
-            var.value = None
+        for variable in self.variables.values():
+            if reset_noise or not variable.exogenous:
+                variable.value = None
 
     def sample_data(self, total_samples: int, batch_size: int = None):
         """
@@ -399,7 +407,6 @@ class SCM:
         ]
         # Create mapping from variable names to unique indices
         var_to_idx = {var_id: idx for idx, var_id in enumerate(endogenous_sorted_vars)}
-        print(var_to_idx)
 
         n = len(endogenous_sorted_vars)
         matrix = [[0] * n for _ in range(n)]  # Initialize adjacency matrix with 0s

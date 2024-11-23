@@ -42,6 +42,7 @@ class Sampler:
             data_t1[variable_id] = np.concatenate(data_t1[variable_id], axis=0)
 
         # Do T0
+        scm.reset_values(reset_noise=False)
         for variable, t0_value in zip(query.vars["T"], query.vars_values["T"][1]):
             scm.do(variable, t0_value)
         scm.compute_variables()
