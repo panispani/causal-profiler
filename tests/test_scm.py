@@ -234,6 +234,75 @@ class TestSCM(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.scm.compute_variable(self.Y, backwards=True)
 
+    def test_extract_adjacency_list(self):
+        # Case 1: Simple linear graph
+        X = Variable("X")
+        Y = Variable("Y")
+        Z = Variable("Z")
+        scm = SCM(variables=[X, Y, Z])
+        scm.add_edge(X, Y)
+        scm.add_edge(Y, Z)
+
+        expected_adjacency = [(0, 1), (1, 2)]
+        result = scm.extract_adjacency_list()
+        assert sorted(result) == sorted(
+            expected_adjacency
+        ), f"Test case 1 failed: {result}"
+
+        # Case 2: Graph with exogenous variables and a clique
+        U_XW = Variable("U_XW", exogenous=True)
+        U_YW = Variable("U_YW", exogenous=True)
+        X = Variable("X")
+        Y = Variable("Y")
+        W = Variable("W")
+        Z = Variable("Z")
+        scm = SCM(variables=[U_XW, U_YW, X, Y, W, Z])
+        scm.add_edge(U_XW, X)
+        scm.add_edge(U_XW, W)
+        scm.add_edge(X, Y)
+        scm.add_edge(Y, Z)
+        scm.add_edge(U_YW, Y)
+        scm.add_edge(U_YW, W)
+
+        expected_adjacency = [
+            (0, 1),  # Clique edge X -> W
+            (1, 2),  # Clique edge W -> Y
+            (2, 1),  # Clique edge Y -> W
+            (2, 3),  # Y -> Z
+            (0, 2),  # X -> Y
+            (1, 0),  # Clique edge W -> X
+        ]
+        result = scm.extract_adjacency_list()
+        assert sorted(result) == sorted(
+            expected_adjacency
+        ), f"Test case 2 failed: {result}"
+
+        # Case 3: Fully connected graph with one exogenous variable
+        U = Variable("U", exogenous=True)
+        A = Variable("A")
+        B = Variable("B")
+        C = Variable("C")
+        scm = SCM(variables=[U, A, B, C])
+        scm.add_edge(U, A)
+        scm.add_edge(U, B)
+        scm.add_edge(U, C)
+        scm.add_edge(A, B)
+        scm.add_edge(B, C)
+
+        expected_adjacency = [
+            (0, 1),
+            (1, 0),
+            (1, 2),
+            (2, 1),
+            (0, 2),
+            (2, 0),
+        ]
+        result = scm.extract_adjacency_list()
+        print(result)
+        assert sorted(result) == sorted(
+            expected_adjacency
+        ), f"Test case 3 failed: {result}"
+
 
 if __name__ == "__main__":
     unittest.main()

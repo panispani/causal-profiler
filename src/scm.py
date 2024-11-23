@@ -327,3 +327,58 @@ class SCM:
         for var_id in data:
             data[var_id] = np.concatenate(data[var_id], axis=0)
         return data
+
+    def extract_adjacency_list(self):
+        """
+        Extract adjacency list from SCM graph to be given to the user.
+        Exogenous noises that affect more than one endogenous variable are represented by
+        a bidirectinal arrow between them (C-component).
+        """
+        if self.topological_sort_stale:
+            self.sorted_vars = self.topological_sort()
+            self.topological_sort_stale = False
+
+        # Mapping of variable names to unique numbers
+        var_to_idx = {
+            var_id: idx
+            for idx, var_id in enumerate(
+                var_id
+                for var_id in self.sorted_vars
+                if not self.variables[var_id].exogenous
+            )
+        }
+        adjacency_list = []  # Store the adjacency list as pairs of [source, target]
+        # Temporary structure to map exogenous variables to their non-exogenous children
+        exogenous_to_children = {}
+        for exogenous_var in self.noise_variables:
+            # Only consider exogenous variables
+            if self.variables[exogenous_var].exogenous:
+                # Get its children
+                children = [
+                    child
+                    for child in self.children[exogenous_var]
+                    if not self.variables[child].exogenous
+                ]
+                if len(children) > 1:
+                    exogenous_to_children[exogenous_var] = children
+
+        # Process each variable for normal edges
+        for parent, children in self.children.items():
+            if not self.variables[parent].exogenous:
+                for child in children:
+                    if not self.variables[child].exogenous:  # maybe not needed
+                        adjacency_list.append([var_to_idx[parent], var_to_idx[child]])
+
+        # Handle cliques for common exogenous parents
+        for exogenous_var, children in exogenous_to_children.items():
+            for i, child_a in enumerate(children):
+                for j, child_b in enumerate(children):
+                    if i != j:
+                        adjacency_list.append(
+                            [var_to_idx[child_a], var_to_idx[child_b]]
+                        )
+
+        # Remove duplicates in adjacency list
+        adjacency_list = list(set(tuple(edge) for edge in adjacency_list))
+
+        return adjacency_list
