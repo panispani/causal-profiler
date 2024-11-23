@@ -382,3 +382,53 @@ class SCM:
         adjacency_list = list(set(tuple(edge) for edge in adjacency_list))
 
         return adjacency_list
+
+    def extract_adjacency_matrix(self):
+        """
+        Extract adjacency matrix from SCM graph to be given to the user.
+        Exogenous noises that affect more than one endogenous variable are represented by
+        a bidirectinal arrow between them (C-component).
+        """
+        if self.topological_sort_stale:
+            self.sorted_vars = self.topological_sort()
+            self.topological_sort_stale = False
+        endogenous_sorted_vars = [
+            var_id
+            for var_id in self.sorted_vars
+            if not self.variables[var_id].exogenous
+        ]
+        # Create mapping from variable names to unique indices
+        var_to_idx = {var_id: idx for idx, var_id in enumerate(endogenous_sorted_vars)}
+        print(var_to_idx)
+
+        n = len(endogenous_sorted_vars)
+        matrix = [[0] * n for _ in range(n)]  # Initialize adjacency matrix with 0s
+
+        # Temporary storage for cliques
+        exogenous_to_children = {}
+
+        # Identify cliques among non-exogenous children of exogenous variables
+        for exogenous_var in self.noise_variables:
+            children = [
+                child
+                for child in self.children[exogenous_var]
+                if not self.variables[child].exogenous
+            ]
+            if len(children) > 1:
+                exogenous_to_children[exogenous_var] = children
+
+        # Add edges for normal parent-child relationships
+        for parent_name, children_names in self.children.items():
+            if not self.variables[parent_name].exogenous:
+                for child_name in children_names:
+                    if not self.variables[child_name].exogenous:
+                        matrix[var_to_idx[parent_name]][var_to_idx[child_name]] = 1
+
+        # Add edges for cliques
+        for _, children in exogenous_to_children.items():
+            for i, child_a in enumerate(children):
+                for j, child_b in enumerate(children):
+                    if i != j:  # Ensure no self-loops
+                        matrix[var_to_idx[child_a]][var_to_idx[child_b]] = 1
+
+        return matrix

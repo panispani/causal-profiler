@@ -303,6 +303,70 @@ class TestSCM(unittest.TestCase):
             expected_adjacency
         ), f"Test case 3 failed: {result}"
 
+    def test_extract_adjacency_matrix(self):
+        # Case 1: Simple linear graph
+        X = Variable("X")
+        Y = Variable("Y")
+        Z = Variable("Z")
+        scm = SCM(variables=[X, Y, Z])
+        scm.add_edge(X, Y)
+        scm.add_edge(Y, Z)
+
+        expected_matrix = [
+            [0, 1, 0],  # X -> Y
+            [0, 0, 1],  # Y -> Z
+            [0, 0, 0],  # Z has no outgoing edges
+        ]
+        result = scm.extract_adjacency_matrix()
+        print(result)
+        assert result == expected_matrix, f"Test case 1 failed: {result}"
+
+        # Case 2: Graph with exogenous variables and a clique
+        U_XW = Variable("U_XW", exogenous=True)
+        U_YW = Variable("U_YW", exogenous=True)
+        X = Variable("X")
+        Y = Variable("Y")
+        W = Variable("W")
+        Z = Variable("Z")
+        scm = SCM(variables=[U_XW, U_YW, X, Y, W, Z])
+        scm.add_edge(U_XW, X)
+        scm.add_edge(U_XW, W)
+        scm.add_edge(X, Y)
+        scm.add_edge(Y, Z)
+        scm.add_edge(U_YW, Y)
+        scm.add_edge(U_YW, W)
+
+        expected_matrix = [
+            [0, 1, 1, 0],  # X: W, Y
+            [1, 0, 1, 0],  # W: X, Y
+            [0, 1, 0, 1],  # Y: W, Z
+            [0, 0, 0, 0],
+        ]
+        result = scm.extract_adjacency_matrix()
+        assert result == expected_matrix, f"Test case 2 failed: {result}"
+
+        # Case 3: Fully connected graph with one exogenous variable
+        U = Variable("U", exogenous=True)
+        A = Variable("A")
+        B = Variable("B")
+        C = Variable("C")
+        scm = SCM(variables=[U, A, B, C])
+        scm.add_edge(U, A)
+        scm.add_edge(U, B)
+        scm.add_edge(U, C)
+        scm.add_edge(A, B)
+        scm.add_edge(B, C)
+
+        expected_matrix = [
+            [0, 1, 1],
+            [1, 0, 1],
+            [1, 1, 0],
+        ]
+        result = scm.extract_adjacency_matrix()
+        assert result == expected_matrix, f"Test case 3 failed: {result}"
+
+        print("All test cases passed!")
+
 
 if __name__ == "__main__":
     unittest.main()
