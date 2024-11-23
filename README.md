@@ -19,6 +19,9 @@ pytest tests/test_space_of_interest.py::test_number_of_data_points # Runs a spec
 pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points
 # To see stdout
 pytest -s tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points
+pytest --ignore=tests/test_scm_sampling_performance.py
+pytest --ignore=tests/test_scm_sampling_performance.py --ignore=anotherOne.py
+pytest $(ls tests | grep -v "test_file_to_exclude.py")
 ```
 
 # Examples
