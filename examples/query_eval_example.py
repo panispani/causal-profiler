@@ -58,7 +58,7 @@ def evaluate_ATE_simple_SCM():
     query = Query.createL2ATE(Y=Y, T=X, T1_value=1, T0_value=0)
 
     # Evaluate query
-    sampler = Sampler(space_of_interest=SpaceOfInterest)
+    sampler = Sampler(space_of_interest=SpaceOfInterest())
     estimate = sampler.evaluate_query(scm, query)
     print(f"Estimate: {estimate}")
 
@@ -91,7 +91,7 @@ def evaluate_CONDITIONAL_discrete_SCM():
     query = Query.createL1Conditional(Y=Y, T=X, Y_value=1, T_value=0)
 
     # Evaluate query
-    sampler = Sampler(space_of_interest=SpaceOfInterest)
+    sampler = Sampler(space_of_interest=SpaceOfInterest())
     estimate = sampler.evaluate_query(scm, query)
     print(f"Estimate: {estimate}")
 
