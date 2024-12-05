@@ -111,7 +111,9 @@ class Query:
         T0_value: Any,
         X_value: Any,
     ) -> "Query":
-        Y, T, X = ensure_list(Y, T, X)
+        Y, T, X, T1_value, T0_value, X_value = ensure_list(
+            Y, T, X, T1_value, T0_value, X_value
+        )
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "X": X}
         vars_values: Dict[str, Any] = {"T": (T1_value, T0_value), "X": X_value}
         return cls(QueryType.CATE, vars, vars_values)

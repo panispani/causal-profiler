@@ -93,6 +93,29 @@ class QueryEvaluator:
         target_y_value = query.vars_values["Y"][0]
         return np.mean(y_values == target_y_value)
 
+    def evaluate_CATE(self, scm: SCM, query: Query):
+        """
+        Evaluates the Conditional Average Treatment Effect (CATE).
+        """
+        self.reset_and_sample(scm)
+
+        # Do(T1) and filter by X
+        self.apply_intervention(scm, query.vars["T"], query.vars_values["T"][0])
+        data_t1 = self.compute_data(scm)
+        mask_t1 = self.filter_data(data_t1, query.vars["X"], [query.vars_values["X"]])
+        Y_variable_id = query.vars["Y"][0].name
+        avg_t1 = np.nanmean(data_t1[Y_variable_id][mask_t1])
+
+        # Do(T0) and filter by X
+        self.reset_and_sample(scm, reset_noise=False)
+        self.apply_intervention(scm, query.vars["T"], query.vars_values["T"][1])
+        data_t0 = self.compute_data(scm)
+        mask_t0 = self.filter_data(data_t0, query.vars["X"], [query.vars_values["X"]])
+        avg_t0 = np.nanmean(data_t0[Y_variable_id][mask_t0])
+
+        # Compute CATE
+        return avg_t1 - avg_t0
+
     def evaluate_query(self, scm: SCM, query: Query):
         if query.type == QueryType.ATE:
             return self.evaluate_ATE(scm, query)
