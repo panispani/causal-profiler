@@ -62,6 +62,16 @@ class Query:
             # Y_i(T=1) - Y_i(T=0)
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             return f"{Y_vars}(T=1) - {Y_vars}(T=0)"
+        elif self.type == QueryType.CTF_TE:
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
+            V_F_vars = ", ".join(str(v) for v in self.vars.get("V_F", []))
+            T_values = self.vars_values.get("T", [1, 0])
+            V_F_value = self.vars_values["V_F"]
+            return (
+                f"P({Y_vars}_{{do({T_vars}={T_values[0]})}} | {V_F_vars}={V_F_value}) - "
+                f"P({Y_vars}_{{do({T_vars}={T_values[1]})}} | {V_F_vars}={V_F_value})"
+            )
         elif self.type == QueryType.CTF_DE:
             # [Y(M_S, S') - Y(M_S', S')]_{S}
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
@@ -74,11 +84,6 @@ class Query:
             S_vars = ", ".join(str(v) for v in self.vars.get("S", []))
             M_vars = ", ".join(str(v) for v in self.vars.get("M", []))
             return f"[{Y_vars}(M_{S_vars}', S) - {Y_vars}(M_{S_vars}', S')]"
-        elif self.type == QueryType.CTF_SE:
-            # [Y(S) - Y(S')]_{S}
-            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
-            S_vars = ", ".join(str(v) for v in self.vars.get("S", []))
-            return f"[{Y_vars}({S_vars}) - {Y_vars}({S_vars}')]"
         else:
             return "Unknown Query Type"
 
@@ -144,7 +149,32 @@ class Query:
     def createL3CtfSE(cls, Y: List[Variable], S: List[Variable]) -> "Query":
         Y, S = ensure_list(Y, S)
         vars: Dict[str, List[Variable]] = {"Y": Y, "S": S}
-        return cls(QueryType.CTF_SE, vars)
+        return cls(QueryType.CTF_TE, vars)
+
+    @classmethod
+    def createL3CtfTE(
+        cls,
+        Y: List[Variable],
+        T: List[Variable],
+        V_F: List[Variable],
+        T1_value: Any,
+        T0_value: Any,
+        V_F_value: List[Any],
+        Y_value: Any,
+    ) -> "Query":
+        """
+        Creates a Level 3 Counterfactual Total Effect (Ctf-TE) query.
+        """
+        Y, T, V_F, T1_value, T0_value, V_F_value, Y_value = ensure_list(
+            Y, T, V_F, T1_value, T0_value, V_F_value, Y_value
+        )
+        vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "V_F": V_F}
+        vars_values: Dict[str, Any] = {
+            "T": (T1_value, T0_value),
+            "V_F": V_F_value,
+            "Y": Y_value,  # Target value of Y
+        }
+        return cls(QueryType.CTF_TE, vars, vars_values)
 
 
 if __name__ == "__main__":

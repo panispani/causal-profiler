@@ -2,6 +2,7 @@ import unittest
 from query import Query
 from variable import Variable
 from constants import QueryType
+from constants import VariableDataType
 
 
 class TestQuery(unittest.TestCase):
@@ -16,13 +17,13 @@ class TestQuery(unittest.TestCase):
     def test_conditional_query(self):
         """Test the string representation of a CONDITIONAL query"""
         query = Query.createL1Conditional(Y=self.Y, T=self.T, Y_value=5, T_value=1)
-        expected_str = "P(Y=5 | T=1)"
+        expected_str = "P(Y=[5] | T=[1])"
         self.assertEqual(str(query), expected_str)
 
     def test_ate_query(self):
         """Test the string representation of an ATE query"""
         query = Query.createL2ATE(Y=self.Y, T=self.T, T1_value=1, T0_value=0)
-        expected_str = "E[Y | do(T=1)] - E[Y | do(T=0)]"
+        expected_str = "E[Y | do(T=[1])] - E[Y | do(T=[0])]"
         self.assertEqual(str(query), expected_str)
 
     def test_cate_query(self):
@@ -30,7 +31,7 @@ class TestQuery(unittest.TestCase):
         query = Query.createL2CATE(
             Y=self.Y, T=self.T, X=self.X, T1_value=1, T0_value=0, X_value=2
         )
-        expected_str = "E[Y | do(T=1), X=2] - E[Y | do(T=0), X=2]"
+        expected_str = "E[Y | do(T=[1]), X=[2]] - E[Y | do(T=[0]), X=[2]]"
         self.assertEqual(str(query), expected_str)
 
     def test_invalid_query_type(self):
@@ -44,8 +45,8 @@ class TestQuery(unittest.TestCase):
         self.assertEqual(query.type, QueryType.CONDITIONAL)
         self.assertIn("Y", query.vars)
         self.assertIn("T", query.vars)
-        self.assertEqual(query.vars_values["Y"], 5)
-        self.assertEqual(query.vars_values["T"], 1)
+        self.assertEqual(query.vars_values["Y"], [5])
+        self.assertEqual(query.vars_values["T"], [1])
 
     def test_ate_query_factory(self):
         """Test factory method for ATE query"""
@@ -53,7 +54,7 @@ class TestQuery(unittest.TestCase):
         self.assertEqual(query.type, QueryType.ATE)
         self.assertIn("Y", query.vars)
         self.assertIn("T", query.vars)
-        self.assertEqual(query.vars_values["T"], (1, 0))
+        self.assertEqual(query.vars_values["T"], ([1], [0]))
 
     def test_cate_query_factory(self):
         """Test factory method for CATE query"""
@@ -64,8 +65,8 @@ class TestQuery(unittest.TestCase):
         self.assertIn("Y", query.vars)
         self.assertIn("T", query.vars)
         self.assertIn("X", query.vars)
-        self.assertEqual(query.vars_values["T"], (1, 0))
-        self.assertEqual(query.vars_values["X"], 2)
+        self.assertEqual(query.vars_values["T"], ([1], [0]))
+        self.assertEqual(query.vars_values["X"], [2])
 
     # TODO: to be added back when these queries are fixed
     # def test_L2ITE(self):
@@ -86,11 +87,34 @@ class TestQuery(unittest.TestCase):
     #     expected_str = "[Y(M_S', S) - Y(M_S', S')]"
     #     self.assertEqual(str(query), expected_str)
 
-    # def test_L3CtfSE(self):
-    #     query = Query.createL3CtfSE(Y=self.Y, S=self.S)
-    #     self.assertEqual(query.type, QueryType.CTF_SE)
-    #     expected_str = "[Y(S) - Y(S')]"
-    #     self.assertEqual(str(query), expected_str)
+    def test_create_CtfTE_query(self):
+        """
+        Test creation of Ctf-TE query.
+        """
+        # Create variables
+        Y = Variable(name="Y", variable_type=VariableDataType.DISCRETE)
+        T = Variable(name="T", variable_type=VariableDataType.DISCRETE)
+        V_F = [
+            Variable(name="X1", variable_type=VariableDataType.DISCRETE),
+            Variable(name="X2", variable_type=VariableDataType.DISCRETE),
+        ]
+
+        # Create query
+        query = Query.createL3CtfTE(
+            Y=Y,
+            T=T,
+            V_F=V_F,
+            T1_value=1,
+            T0_value=0,
+            V_F_value=[1, 0],
+            Y_value=1,
+        )
+
+        # Check query representation
+        expected_str = (
+            "P(Y_{do(T=[1])} | X1, X2=[1, 0]) - P(Y_{do(T=[0])} | X1, X2=[1, 0])"
+        )
+        self.assertEqual(str(query), expected_str)
 
     def test_VariableStr(self):
         var = Variable(name="X")
@@ -112,7 +136,7 @@ class TestQuery(unittest.TestCase):
             Variable(name=123)  # name should be a string
 
     def test_QueryTypeEnum(self):
-        self.assertEqual(QueryType.CTF_SE.name, "CTF_SE")
+        self.assertEqual(QueryType.CTF_TE.name, "CTF_TE")
 
     def test_CreateMethods(self):
         # Test that create methods return instances of Query

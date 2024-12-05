@@ -72,7 +72,7 @@ class QueryType(EnumUtilities):
     # Level 3
     CTF_DE = "Ctf-DE"
     CTF_IE = "Ctf-IE"
-    CTF_SE = "Ctf-SE"
+    CTF_TE = "Ctf-TE"
 
 
 class VariableRole(Enum):
