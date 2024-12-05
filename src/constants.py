@@ -40,6 +40,7 @@ class MechanismFamily(EnumUtilities):
     LINEAR = "linear"
     NEURAL_NETWORK = "nn"
     TABULAR = "tabular"
+    CUSTOM = "custom"  # provide your own python function
 
 
 class NeuralNetworkType(EnumUtilities):

@@ -121,6 +121,7 @@ class SCM:
         variable: Variable,
         mechanism_family: MechanismFamily,
         mechanism_args: List[Any] = None,
+        custom_function: Callable[[List[Variable]], Any] = None,
     ):
         """
         Set the mechanism that produces a variable that is already in the SCM.
@@ -149,6 +150,7 @@ class SCM:
             mechanism_family=mechanism_family,
             noise_mode=self.noise_mode,
             mechanism_args=mechanism_args,
+            custom_function=custom_function,
         )
 
     def sample_noise_variable(self, noise_variable: Variable):

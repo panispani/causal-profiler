@@ -1,4 +1,4 @@
-from typing import List, Tuple, Any, Optional, Dict, Set
+from typing import List, Tuple, Any, Optional, Dict, Set, Callable
 import numpy as np
 from functools import wraps, reduce
 import torch
@@ -282,6 +282,7 @@ def create_mechanism(
     mechanism_family: MechanismFamily,
     noise_mode: NoiseMode,
     mechanism_args: List[Any] = None,
+    custom_function: Callable[[List[Variable]], Any] = None,
 ):
     """
     Create and return a function that serves as the mechanism for the passed variable.
@@ -308,5 +309,7 @@ def create_mechanism(
         )
     elif mechanism_family == MechanismFamily.TABULAR:
         return create_tabular_function(parents, mechanism_args)
+    elif mechanism_family == MechanismFamily.CUSTOM:
+        return lambda: custom_function(parents)
     else:
         raise ValueError(f"Unknown function family: {mechanism_family}")
