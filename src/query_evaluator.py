@@ -109,6 +109,79 @@ class QueryEvaluator:
         # Compute CATE
         return avg_t1 - avg_t0
 
+    def compute_counterfactuals(
+        self, scm: SCM, exogenous_realizations: Dict[str, Any], target_variable_id: str
+    ):
+        """
+        Computes the target variable given exogenous realizations.
+        """
+        # Set the exogenous variables to the stored exogenous realizations
+        for noise_var_name, values in exogenous_realizations.items():
+            noise_var = scm.variables[noise_var_name]
+            noise_var.value = values  # Set values for all samples
+
+        # Reset variable values except noise variables
+        scm.reset_values(reset_noise=False)
+        # Compute variables
+        scm.compute_variables()
+        # Get the target variable values
+        target_values = scm.variables[target_variable_id].value
+        return target_values
+
+    def evaluate_CTF_TE(self, scm: SCM, query: Query):
+        """
+        Evaluates the Counterfactual Total Effect (Ctf-TE).
+        """
+        # These might change because of having a conditional in the counterfactual
+        scm_samples = scm.n_samples
+
+        # Step 1: Sample N observations from the original SCM
+        self.reset_and_sample(scm)
+        data = self.compute_data(scm)
+
+        # Step 2: Keep observations where V_F = v_F and store exogenous realizations
+        V_F_variables = query.vars["V_F"]
+        V_F_values = query.vars_values["V_F"]
+        mask = self.filter_data(data, V_F_variables, V_F_values)
+        # If no observations match, return NaN or handle appropriately
+        if not np.any(mask):
+            return np.nan
+
+        # Store exogenous realizations (noise variables) for the matching observations
+        exogenous_realizations = {}
+        for noise_var_name in scm.noise_variables:
+            noise_var = scm.variables[noise_var_name]
+            exogenous_realizations[noise_var_name] = noise_var.value[mask]
+        # Shrink SCM to only consider the masked examples
+        scm.n_samples = np.sum(mask)
+
+        # Target Y variable and target Y value
+        Y_variable_id = query.vars["Y"][0].name
+        target_y_value = query.vars_values["Y"][0]
+
+        # Step 3: Modify the SCM with the intervention do(T=t)
+        scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][0])
+        # Step 4: Compute Y under the intervention do(T=t) using exogenous realizations
+        Y_values_t = self.compute_counterfactuals(
+            scm, exogenous_realizations, Y_variable_id
+        )
+        # No need to remove intervention because we intervene on the same variable again
+
+        # Step 5: Compute P(y_{do(T=t)} | V_F = v_F)
+        P_t = np.mean(Y_values_t == target_y_value)
+
+        # Step 6: Repeat steps 3 to 5 with do(T=c)
+        scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][1])
+        Y_values_c = self.compute_counterfactuals(
+            scm, exogenous_realizations, Y_variable_id
+        )
+        P_c = np.mean(Y_values_c == target_y_value)
+
+        # Restore SCM to original sample size
+        scm.n_samples = scm_samples
+        # Step 7: Return the difference
+        return P_t - P_c
+
     def evaluate_query(self, scm: SCM, query: Query):
         if query.type == QueryType.ATE:
             return self.evaluate_ATE(scm, query)
@@ -116,5 +189,7 @@ class QueryEvaluator:
             return self.evaluate_conditional(scm, query)
         elif query.type == QueryType.CATE:
             return self.evaluate_CATE(scm, query)
+        elif query.type == QueryType.CTF_TE:
+            return self.evaluate_CTF_TE(scm, query)
         else:
             raise ValueError(f"Unsupported query type {query.type}")

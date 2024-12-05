@@ -161,6 +161,62 @@ class TestQueryEvaluator(unittest.TestCase):
         self.assertIsNotNone(estimate, "CATE estimate should not be None")
         print(f"CATE Estimate: {estimate}")
 
+    def test_evaluate_CTF_TE_discrete_SCM(self):
+        """
+        Test CTF-TE evaluation on a simple discrete SCM.
+        """
+        # Create variables
+        T = Variable(
+            name="T", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+        )
+        Y = Variable(
+            name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.4]
+        )
+        X1 = Variable(
+            name="X1", variable_type=VariableDataType.DISCRETE, noise_regions=[0.6]
+        )
+        X2 = Variable(
+            name="X2", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+        )
+
+        # Create SCM
+        scm = SCM(
+            variables=[T, Y, X1, X2],
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_args=[0, 1],
+        )
+        scm.add_edges([(X1, T), (X2, T), (T, Y), (X1, Y), (X2, Y)])
+
+        # Set mechanisms
+        def sum_mod_2(parents: List[Variable]):  # [U_T, X1, X2]
+            return sum([parent.value for parent in parents]) % 2  # binary outcome
+
+        scm.set_function(T, MechanismFamily.CUSTOM, custom_function=sum_mod_2)
+        scm.set_function(Y, MechanismFamily.CUSTOM, custom_function=sum_mod_2)
+        scm.set_function(
+            X1, MechanismFamily.CUSTOM, custom_function=lambda x: x[0].value
+        )
+        scm.set_function(
+            X2, MechanismFamily.CUSTOM, custom_function=lambda x: x[0].value
+        )
+
+        # Create Ctf-TE Query: P(Y_{do(T=1)} | X1=1, X2=0) - P(Y_{do(T=0)} | X1=1, X2=0)
+        query = Query.createL3CtfTE(
+            Y=Y,
+            T=T,
+            V_F=[X1, X2],
+            T1_value=1,
+            T0_value=0,
+            V_F_value=[1, 0],
+            Y_value=1,  # Target Y value
+        )
+
+        # Evaluate query
+        estimate = self.query_evaluator.evaluate_query(scm, query)
+        self.assertIsNotNone(estimate, "CTF-TE estimate should not be None")
+        print(f"CTF-TE Estimate: {estimate}")
+
 
 if __name__ == "__main__":
     unittest.main()
