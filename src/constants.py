@@ -75,6 +75,7 @@ class QueryType(EnumUtilities):
 
 
 class VariableRole(Enum):
+    # TODO: if not used remove, set it when intervened for example
     UNKNOWN = "unknown"
     OBSERVED = "observed"
     INTERVENED = "intervened"

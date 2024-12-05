@@ -33,6 +33,10 @@ class Variable:
             self.noise_regions = None
 
     def _process_value(self, value: Any, dimensionality: int) -> Optional[np.ndarray]:
+        """
+        This function is useful for handling cases where the batch dimension in 1
+        and don't want to bother adding extra dimensions before setting a variable's values
+        """
         if value is None:
             return None
 
@@ -44,7 +48,6 @@ class Variable:
         if isinstance(value, np.ndarray):
             if value.ndim == 1:
                 value = value.reshape(1, -1)
-                print(value.shape)
 
         # Validate dimensionality
         if value.shape[-1] != dimensionality:

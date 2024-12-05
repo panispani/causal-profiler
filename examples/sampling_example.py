@@ -111,7 +111,9 @@ def sample_from_scm(scm_index):
 
 def sample_data_from_scm_list(num_scms: int):
     with mp.Pool(processes=mp.cpu_count()) as pool:
-        results = pool.map(sample_from_scm_new, range(num_scms))
+        results = pool.map(
+            sample_from_scm_new, range(num_scms)
+        )  # queue of SCMs and sample in parallel?
         # results = pool.map(sample_from_scm, range(num_scms))
     data_all_scms = {}
     for scm_index, data in results:

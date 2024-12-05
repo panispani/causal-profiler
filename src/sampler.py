@@ -78,13 +78,11 @@ class Sampler:
             variable_id = variable.name
             mask &= (data[variable_id] == target_value).flatten()
 
-        # Filter data using the mask
-        filtered_data = {variable_id: data[variable_id][mask] for variable_id in data}
-
         # Compute the proportion or statistics for query.vars["Y"]
         # Assuming query.vars["Y"] has a single variable
         y_variable_id = query.vars["Y"][0].name
-        y_values = filtered_data[y_variable_id]
+        # Filter data using the mask
+        y_values = data[y_variable_id][mask]
 
         # Return a metric, e.g., mean or proportion of a specific value
         # Assuming we want the proportion of a specific value (e.g., query.vars_values["Y"][0])
