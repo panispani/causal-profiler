@@ -257,7 +257,7 @@ class SCM:
         )  # Should return an array of shape (batch_size, dimensionality)
         return variable.value
 
-    def do(self, variable: Variable, value: Any):
+    def hard_intervention(self, variable: Variable, value: Any):
         """
         Performs an intervention.
         The graph is recomputed only when a variable value isn't set,

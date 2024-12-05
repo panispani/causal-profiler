@@ -33,7 +33,7 @@ class Sampler:
         scm.sample_noise_variables()
         # Do T1
         for variable, t1_value in zip(query.vars["T"], query.vars_values["T"][0]):
-            scm.do(variable, t1_value)
+            scm.hard_intervention(variable, t1_value)
         scm.compute_variables()
         data_t1 = {variable_id: [] for variable_id in scm.variables.keys()}
         for variable_id, variable in scm.variables.items():
@@ -42,9 +42,9 @@ class Sampler:
             data_t1[variable_id] = np.concatenate(data_t1[variable_id], axis=0)
 
         # Do T0
-        scm.reset_values(reset_noise=False)
+        scm.reset_values(reset_noise=False)  # is this bad bias?
         for variable, t0_value in zip(query.vars["T"], query.vars_values["T"][1]):
-            scm.do(variable, t0_value)
+            scm.hard_intervention(variable, t0_value)
         scm.compute_variables()
         data_t0 = {variable_id: [] for variable_id in scm.variables.keys()}
         for variable_id, variable in scm.variables.items():

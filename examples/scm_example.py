@@ -140,8 +140,8 @@ def example_discrete_tabular_scm():
 
     scm.sample_noise_variables()
     # Assign values to X and Y (Intervention)
-    scm.do(X, 1)
-    scm.do(Y, 1)
+    scm.hard_intervention(X, 1)
+    scm.hard_intervention(Y, 1)
     # Compute Z
     scm.compute_variable(Z, backwards=True)
 
