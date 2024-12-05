@@ -22,15 +22,6 @@ class QueryEvaluator:
         if reset_noise:
             scm.sample_noise_variables()
 
-    def apply_intervention(
-        self, scm: SCM, variables: List[Variable], values: List[Any]
-    ):
-        """
-        Applies hard interventions to the specified variables.
-        """
-        for variable, value in zip(variables, values):
-            scm.hard_intervention(variable, value)
-
     def compute_data(self, scm: SCM) -> Dict[str, np.ndarray]:
         """
         Computes all variables in the SCM and collects their values.
@@ -65,12 +56,13 @@ class QueryEvaluator:
         self.reset_and_sample(scm)
 
         # Do(T1)
-        self.apply_intervention(scm, query.vars["T"], query.vars_values["T"][0])
+        scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][0])
         data_t1 = self.compute_data(scm)
+        scm.remove_interventions(query.vars["T"])
 
         # Do(T0)
         self.reset_and_sample(scm, reset_noise=False)
-        self.apply_intervention(scm, query.vars["T"], query.vars_values["T"][1])
+        scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][1])
         data_t0 = self.compute_data(scm)
 
         # Compute ATE
@@ -100,15 +92,16 @@ class QueryEvaluator:
         self.reset_and_sample(scm)
 
         # Do(T1) and filter by X
-        self.apply_intervention(scm, query.vars["T"], query.vars_values["T"][0])
+        scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][0])
         data_t1 = self.compute_data(scm)
         mask_t1 = self.filter_data(data_t1, query.vars["X"], [query.vars_values["X"]])
         Y_variable_id = query.vars["Y"][0].name
         avg_t1 = np.nanmean(data_t1[Y_variable_id][mask_t1])
+        scm.remove_interventions(query.vars["T"])
 
         # Do(T0) and filter by X
         self.reset_and_sample(scm, reset_noise=False)
-        self.apply_intervention(scm, query.vars["T"], query.vars_values["T"][1])
+        scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][1])
         data_t0 = self.compute_data(scm)
         mask_t0 = self.filter_data(data_t0, query.vars["X"], [query.vars_values["X"]])
         avg_t0 = np.nanmean(data_t0[Y_variable_id][mask_t0])

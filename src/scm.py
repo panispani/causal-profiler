@@ -1,4 +1,4 @@
-from typing import List, Tuple, Any, Optional, Dict, Set
+from typing import List, Tuple, Any, Optional, Dict, Set, Callable
 import numpy as np
 from functools import wraps, reduce
 import torch
@@ -6,7 +6,13 @@ import torch.nn as nn
 from variable import Variable
 from mechanism import create_mechanism
 import operator
-from constants import NoiseDistribution, NoiseMode, VariableDataType, MechanismFamily
+from constants import (
+    NoiseDistribution,
+    NoiseMode,
+    VariableDataType,
+    MechanismFamily,
+    VariableRole,
+)
 from collections import deque
 from utils import broadcast_value_to_batch
 
@@ -257,7 +263,14 @@ class SCM:
         )  # Should return an array of shape (batch_size, dimensionality)
         return variable.value
 
-    def hard_intervention(self, variable: Variable, value: Any):
+    def do_hard_interventions(self, variables: List[Variable], values: List[Any]):
+        """
+        Applies hard interventions to the specified variables.
+        """
+        for variable, value in zip(variables, values):
+            self.do_hard_intervention(variable, value)
+
+    def do_hard_intervention(self, variable: Variable, value: Any):
         """
         Performs an intervention.
         The graph is recomputed only when a variable value isn't set,
@@ -271,6 +284,14 @@ class SCM:
                 Value to set the variable to.
         """
         variable.set_value(broadcast_value_to_batch(value, self.n_samples))
+        variable.variable_role = VariableRole.INTERVENED
+
+    def remove_interventions(self, variables: List[Variable]):
+        for variable in variables:
+            self.remove_intervention(variable)
+
+    def remove_intervention(self, variable: Variable):
+        variable.variable_role = VariableRole.UNKNOWN
 
     def compute_variables(self):
         """
@@ -300,7 +321,9 @@ class SCM:
                 (as in the average treatment effect).
         """
         for variable in self.variables.values():
-            if reset_noise or not variable.exogenous:
+            if (
+                reset_noise or not variable.exogenous
+            ) and not variable.variable_role == VariableRole.INTERVENED:
                 variable.value = None
 
     def sample_data(self, total_samples: int, batch_size: int = None):

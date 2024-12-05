@@ -15,6 +15,7 @@ from constants import (
 import random
 import numpy as np
 import torch
+from typing import List, Any, Dict, Callable
 
 
 class TestQueryEvaluator(unittest.TestCase):

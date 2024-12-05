@@ -201,8 +201,8 @@ class TestSCM(unittest.TestCase):
         self.scm.set_function(C, MechanismFamily.TABULAR, mechanism_args=mechanism_args)
         self.scm.sample_noise_variables()
         # Intervention
-        self.scm.hard_intervention(A, 1)
-        self.scm.hard_intervention(B, 0)
+        self.scm.do_hard_intervention(A, 1)
+        self.scm.do_hard_intervention(B, 0)
         self.scm.compute_variable(C, backwards=True)
         self.assertEqual(C.value, 2)
 
