@@ -322,9 +322,9 @@ class TestSCM(unittest.TestCase):
             [0, 0, 1],  # Y -> Z
             [0, 0, 0],  # Z has no outgoing edges
         ]
-        result = scm.extract_adjacency_matrix()
-        print(result)
-        assert result == expected_matrix, f"Test case 1 failed: {result}"
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        assert adj_matrix == expected_matrix, f"Test case 1 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["X", "Y", "Z"]
 
         # Case 2: Graph with exogenous variables and a clique
         U_XW = Variable("U_XW", exogenous=True)
@@ -347,8 +347,9 @@ class TestSCM(unittest.TestCase):
             [0, 1, 0, 1],  # Y: W, Z
             [0, 0, 0, 0],
         ]
-        result = scm.extract_adjacency_matrix()
-        assert result == expected_matrix, f"Test case 2 failed: {result}"
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        assert adj_matrix == expected_matrix, f"Test case 2 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["X", "W", "Y", "Z"]
 
         # Case 3: Fully connected graph with one exogenous variable
         U = Variable("U", exogenous=True)
@@ -367,8 +368,9 @@ class TestSCM(unittest.TestCase):
             [1, 0, 1],
             [1, 1, 0],
         ]
-        result = scm.extract_adjacency_matrix()
-        assert result == expected_matrix, f"Test case 3 failed: {result}"
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        assert adj_matrix == expected_matrix, f"Test case 3 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["A", "B", "C"]
 
         print("All test cases passed!")
 

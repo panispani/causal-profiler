@@ -474,4 +474,4 @@ class SCM:
                     if i != j:  # Ensure no self-loops
                         matrix[var_to_idx[child_a]][var_to_idx[child_b]] = 1
 
-        return matrix
+        return matrix, endogenous_sorted_vars
