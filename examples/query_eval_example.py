@@ -35,9 +35,11 @@ from variable import Variable
 from sampler import Sampler
 from query import Query
 from space_of_interest import SpaceOfInterest
+from query_evaluator import QueryEvaluator
 
 
 def evaluate_ATE_simple_SCM():
+    query_evaluator = QueryEvaluator(n_samples=10000)
     # Create SCM
     X = Variable(name="X", variable_type=VariableDataType.CONTINUOUS)
     Y = Variable(name="Y", variable_type=VariableDataType.CONTINUOUS)
@@ -58,12 +60,12 @@ def evaluate_ATE_simple_SCM():
     query = Query.createL2ATE(Y=Y, T=X, T1_value=1, T0_value=0)
 
     # Evaluate query
-    sampler = Sampler(space_of_interest=SpaceOfInterest())
-    estimate = sampler.evaluate_query(scm, query)
+    estimate = query_evaluator.evaluate_query(scm, query)
     print(f"Estimate: {estimate}")
 
 
 def evaluate_CONDITIONAL_discrete_SCM():
+    query_evaluator = QueryEvaluator(n_samples=10000)
     X = Variable(name="X", variable_type=VariableDataType.DISCRETE, noise_regions=[0.2])
     Y = Variable(
         name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.1, 0.6]
@@ -91,8 +93,7 @@ def evaluate_CONDITIONAL_discrete_SCM():
     query = Query.createL1Conditional(Y=Y, T=X, Y_value=1, T_value=0)
 
     # Evaluate query
-    sampler = Sampler(space_of_interest=SpaceOfInterest())
-    estimate = sampler.evaluate_query(scm, query)
+    estimate = query_evaluator.evaluate_query(scm, query)
     print(f"Estimate: {estimate}")
 
 

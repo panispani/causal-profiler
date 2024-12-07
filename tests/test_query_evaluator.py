@@ -98,8 +98,7 @@ class TestQueryEvaluator(unittest.TestCase):
         self.assertIsNotNone(estimate, "ATE estimate should not be None")
         print(f"ATE Estimate: {estimate}")
 
-        sampler = Sampler(space_of_interest=SpaceOfInterest())
-        estimate = sampler.evaluate_query(scm, query)
+        estimate = self.query_evaluator.evaluate_query(scm, query)
         print(f"Estimate: {estimate}")
 
     def test_evaluate_CATE_discrete_SCM(self):
