@@ -243,11 +243,13 @@ class TestSCM(unittest.TestCase):
         scm.add_edge(X, Y)
         scm.add_edge(Y, Z)
 
-        expected_adjacency = [(0, 1), (1, 2)]
-        result = scm.extract_adjacency_list()
-        assert sorted(result) == sorted(
-            expected_adjacency
-        ), f"Test case 1 failed: {result}"
+        expected_edge_list = [(0, 1), (1, 2)]
+        expected_adjacency = {node: [] for node in [0, 1, 2]}
+        for u, v in sorted(expected_edge_list):
+            expected_adjacency[u].append(v)
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 1 failed: {adj_list}"
+        assert idx_to_variable_id == ["X", "Y", "Z"]
 
         # Case 2: Graph with exogenous variables and a clique
         U_XW = Variable("U_XW", exogenous=True)
@@ -264,7 +266,7 @@ class TestSCM(unittest.TestCase):
         scm.add_edge(U_YW, Y)
         scm.add_edge(U_YW, W)
 
-        expected_adjacency = [
+        expected_edge_list = [
             (0, 1),  # Clique edge X -> W
             (1, 2),  # Clique edge W -> Y
             (2, 1),  # Clique edge Y -> W
@@ -272,10 +274,12 @@ class TestSCM(unittest.TestCase):
             (0, 2),  # X -> Y
             (1, 0),  # Clique edge W -> X
         ]
-        result = scm.extract_adjacency_list()
-        assert sorted(result) == sorted(
-            expected_adjacency
-        ), f"Test case 2 failed: {result}"
+        expected_adjacency = {node: [] for node in [0, 1, 2, 3]}
+        for u, v in sorted(expected_edge_list):
+            expected_adjacency[u].append(v)
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 2 failed: {adj_list}"
+        assert idx_to_variable_id == ["X", "W", "Y", "Z"]
 
         # Case 3: Fully connected graph with one exogenous variable
         U = Variable("U", exogenous=True)
@@ -289,7 +293,7 @@ class TestSCM(unittest.TestCase):
         scm.add_edge(A, B)
         scm.add_edge(B, C)
 
-        expected_adjacency = [
+        expected_edge_list = [
             (0, 1),
             (1, 0),
             (1, 2),
@@ -297,11 +301,12 @@ class TestSCM(unittest.TestCase):
             (0, 2),
             (2, 0),
         ]
-        result = scm.extract_adjacency_list()
-        print(result)
-        assert sorted(result) == sorted(
-            expected_adjacency
-        ), f"Test case 3 failed: {result}"
+        expected_adjacency = {node: [] for node in [0, 1, 2]}
+        for u, v in sorted(expected_edge_list):
+            expected_adjacency[u].append(v)
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 3 failed: {adj_list}"
+        assert idx_to_variable_id == ["A", "B", "C"]
 
     def test_extract_adjacency_matrix(self):
         # Case 1: Simple linear graph

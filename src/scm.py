@@ -380,7 +380,8 @@ class SCM:
                 if not self.variables[var_id].exogenous
             )
         }
-        adjacency_list = []  # Store the adjacency list as pairs of [source, target]
+        # Dictionary to store adjacency list as idx -> [list of children indices]
+        adjacency_dict = {idx: [] for idx in var_to_idx.values()}
         # Temporary structure to map exogenous variables to their non-exogenous children
         exogenous_to_children = {}
         for exogenous_var in self.noise_variables:
@@ -400,21 +401,31 @@ class SCM:
             if not self.variables[parent].exogenous:
                 for child in children:
                     if not self.variables[child].exogenous:  # maybe not needed
-                        adjacency_list.append([var_to_idx[parent], var_to_idx[child]])
+                        # Add child index to the parent in adjacency_dict
+                        adjacency_dict.setdefault(var_to_idx[parent], []).append(
+                            var_to_idx[child]
+                        )
 
         # Handle cliques for common exogenous parents
         for exogenous_var, children in exogenous_to_children.items():
             for i, child_a in enumerate(children):
                 for j, child_b in enumerate(children):
                     if i != j:
-                        adjacency_list.append(
-                            [var_to_idx[child_a], var_to_idx[child_b]]
+                        # Add edges between children of the same exogenous parent
+                        adjacency_dict.setdefault(var_to_idx[child_a], []).append(
+                            var_to_idx[child_b]
                         )
 
-        # Remove duplicates in adjacency list
-        adjacency_list = list(set(tuple(edge) for edge in adjacency_list))
+        # Remove duplicate edges in the adjacency dictionary
+        for parent, child_list in adjacency_dict.items():
+            adjacency_dict[parent] = list(set(child_list))
 
-        return adjacency_list
+        endogenous_sorted_vars = [
+            var_id
+            for var_id in self.sorted_vars
+            if not self.variables[var_id].exogenous
+        ]
+        return adjacency_dict, endogenous_sorted_vars
 
     def extract_adjacency_matrix(self):
         """
