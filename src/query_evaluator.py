@@ -27,12 +27,7 @@ class QueryEvaluator:
         Computes all variables in the SCM and collects their values.
         """
         scm.compute_variables()
-        data = {variable_id: [] for variable_id in scm.variables.keys()}
-        for variable_id, variable in scm.variables.items():
-            data[variable_id].append(variable.value)
-        for variable_id in data:
-            data[variable_id] = np.concatenate(data[variable_id], axis=0)
-        return data
+        return {var_id: var.value for var_id, var in scm.variables.items()}
 
     def filter_data(
         self,
