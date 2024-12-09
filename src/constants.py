@@ -75,9 +75,18 @@ class QueryType(EnumUtilities):
     CTF_TE = "Ctf-TE"
 
 
-class VariableRole(Enum):
+class VariableRole(EnumUtilities):
     # TODO: if not used remove, set it when intervened for example
     UNKNOWN = "unknown"
     OBSERVED = "observed"
     INTERVENED = "intervened"
     CONDITIONED = "conditioned"
+
+
+class ErrorMetric(EnumUtilities):
+    L1 = "L1"
+    L2 = "L2"
+    HAMMING = "hamming"
+    COSINE = "cosine"
+    MSE = "MSE"
+    MAPE = "MAPE"

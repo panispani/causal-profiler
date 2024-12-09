@@ -180,7 +180,7 @@ class Sampler:
             if variable.variable_type == VariableDataType.DISCRETE:
                 value = np.random.randint(variable.num_discrete_values)
             else:
-                raise NotImplemented("Continuous queries not supported yet")
+                # raise NotImplemented("Continuous queries not supported yet")
                 value = np.random.uniform(0, 1, (variable.dimensionality))
 
             sampled_values.append(value)

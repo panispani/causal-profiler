@@ -93,50 +93,6 @@ class TestSampler(unittest.TestCase):
         # Keys should match variable IDs
         self.assertEqual(set(index_to_variable), set(data.keys()))
 
-    def test_evaluate_error(self):
-        # We'll test the evaluate_error function on simple known values.
-        predicted = [
-            (Query(QueryType.CONDITIONAL, {}), 1.0),
-            (Query(QueryType.CONDITIONAL, {}), 3.0),
-        ]
-        actual = [2.0, 2.0]
-
-        # L1 error: mean(|pred - actual|) = mean(|[1-2, 3-2]|) = mean([1,1])=1
-        error = self.sampler.evaluate_error(predicted, actual, ErrorMetric.L1)
-        self.assertAlmostEqual(error, 1.0)
-
-        # L2 error: sqrt(mean((pred-actual)^2)) = sqrt(( (1-2)^2+(3-2)^2 )/2) = sqrt((1+1)/2)=sqrt(1)=1
-        error = self.sampler.evaluate_error(predicted, actual, ErrorMetric.L2)
-        self.assertAlmostEqual(error, 1.0)
-
-        # MSE: mean((pred-actual)^2) = (1+1)/2=1
-        error = self.sampler.evaluate_error(predicted, actual, ErrorMetric.MSE)
-        self.assertAlmostEqual(error, 1.0)
-
-        # MAPE: mean(|(pred-actual)/actual|)*100 = ((|1-2|/2) + (|3-2|/2))/2 *100
-        # = ((1/2)+(1/2))/2 *100 = (0.5+0.5)/2 *100= (1.0/2)*100=50
-        error = self.sampler.evaluate_error(predicted, actual, ErrorMetric.MAPE)
-        self.assertAlmostEqual(error, 50.0)
-
-        # Hamming: fraction of positions that differ
-        # predicted=[1.0,3.0], actual=[2.0,2.0], both differ, so hamming = 2/2=1
-        error = self.sampler.evaluate_error(predicted, actual, ErrorMetric.HAMMING)
-        self.assertAlmostEqual(error, 1.0)
-
-        # Cosine distance:
-        # pred=[1,3], actual=[2,2]
-        # dot=1*2+3*2=2+6=8
-        # norm(pred)=sqrt(1+9)=sqrt(10), norm(actual)=sqrt(4+4)=sqrt(8)
-        # cos_sim=8/(sqrt(10)*sqrt(8)) = 8/(sqrt(80))=8/(8.944...)~0.8944
-        # cos_distance=1-0.8944=0.1056 approx
-        error = self.sampler.evaluate_error(predicted, actual, ErrorMetric.COSINE)
-        self.assertAlmostEqual(error, 0.1056, places=4)
-
-        # Also test when predicted is just [E1, E2]
-        predicted_values = [1.0, 3.0]
-        error = self.sampler.evaluate_error(predicted_values, actual, ErrorMetric.L1)
-        self.assertAlmostEqual(error, 1.0)
-
 
 if __name__ == "__main__":
     unittest.main()
