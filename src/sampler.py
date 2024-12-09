@@ -27,12 +27,282 @@ from query_evaluator import QueryEvaluator
 
 class Sampler:
     def __init__(
-        self, space_of_interest: SpaceOfInterest, return_adjacency_matrix: bool = False
+        self,
+        space_of_interest: SpaceOfInterest,
+        return_adjacency_matrix: bool = False,
+        n_samples=10000,
     ):
         self.space_of_interest = space_of_interest
-        self.n_samples = 10000  # 10k, for queries evaluation
+        self.n_samples = n_samples  # for queries evaluation
         self.query_evaluator = QueryEvaluator(self.n_samples)
         self.return_adjacency_matrix = return_adjacency_matrix
+
+    def _sample_number_of_nodes(self) -> int:
+        """
+        Sample the number of nodes from the specified range.
+        """
+        num_vars_min, num_vars_max = self.space_of_interest.number_of_nodes
+        return random.randint(num_vars_min, num_vars_max)
+
+    def _compute_edge_probability(self, N: int) -> float:
+        """
+        Compute the probability of an edge given the expected degree and number of nodes N.
+        expected_degree could be a number, a range, or an expression like "log(N)".
+        For simplicity, we handle numeric or range. For expressions like 'log(N)',
+        you might need an eval with a proper safe parser.
+        """
+        expected_degree = self.space_of_interest.expected_degree
+        # Handle if expected_degree is a tuple range or a single number.
+        if isinstance(expected_degree, tuple):
+            # sample expected_degree from range
+            expected_degree = random.uniform(expected_degree[0], expected_degree[1])
+        elif isinstance(expected_degree, str):
+            # Provide a safe namespace including common math functions and N
+            safe_namespace = {"__builtins__": None, "N": N}
+            safe_namespace.update(vars(math))  # Add all functions from the math module
+            # e.g. expected_degree="log(N)+cos(N)"
+            expected_degree = eval(expected_degree, safe_namespace)
+        elif not isinstance(expected_degree, int):
+            raise ValueError("expected_degree must be a numeric or recognized formula.")
+
+        edge_probability = (
+            2 * expected_degree / (N * (N - 1))
+        )  # that's all the edges in a graph
+        # ensure the probability is between 0 and 1
+        edge_probability = min(max(edge_probability, 0.0), 1.0)
+        return edge_probability
+
+    def _sample_dag(self, N: int, edge_probability: float) -> Dict[str, List[str]]:
+        """
+        Sample a DAG using the provided algorithm:
+        - Nodes: [X1, X2, ..., XN] with a causal order (1,...,N)
+        - For i in [1..N]:
+            number_parents_i ~ Binomial(i-1, edge_probability)
+            Then sample parents from [X1,...,X_(i-1)].
+        """
+        node_names = [f"X{i}" for i in range(1, N + 1)]
+        # adjacency list: node -> children
+        graph = {node_name: [] for node_name in node_names}
+        for i in range(1, N + 1):
+            i_node = f"X{i}"
+            possible_parents = [f"X{j}" for j in range(1, i)]
+            if len(possible_parents) == 0:
+                continue
+            number_parents_i = np.random.binomial(
+                len(possible_parents), edge_probability
+            )
+            if number_parents_i > 0:
+                chosen_parents = random.sample(possible_parents, number_parents_i)
+                # Add edges parent->child (parent->i_node)
+                # We know this won't introduce a cycle by construction because parents < i_node
+                for p in chosen_parents:
+                    graph[p].append(i_node)
+        return graph
+
+    def _init_scm(self, graph: Dict[str, List[str]]) -> SCM:
+        """
+        Initialize the SCM with given parameters from the space of interest.
+        """
+        # Sample variable dimensionality
+        var_dim_min, var_dim_max = self.space_of_interest.variable_dimensionality
+        variable_dimensionality = random.randint(var_dim_min, var_dim_max)
+
+        variables = []
+        for var_name in graph.keys():
+            noise_regions = None
+            if self.space_of_interest.variable_type == VariableDataType.DISCRETE:
+                num_categories = self.space_of_interest.number_of_categories
+                if isinstance(self.space_of_interest.number_of_categories, tuple):
+                    num_categories = random.randint(
+                        *self.space_of_interest.number_of_categories
+                    )
+                # TODO: probably need a different way to specify this
+                noise_regions = np.sort(np.random.rand(num_categories - 1)).tolist()
+
+            var = Variable(
+                name=var_name,
+                dimensionality=variable_dimensionality,
+                exogenous=False,  # For a Markovian SCM, typically internal vars are not exogenous
+                variable_type=self.space_of_interest.variable_type,  # TODO: support for mixed SCMs
+                noise_regions=noise_regions,
+            )
+            variables.append(var)
+
+        scm = SCM(
+            variables=variables,
+            noise_distribution=self.space_of_interest.noise_distribution,
+            noise_mode=self.space_of_interest.noise_mode,
+            noise_args=self.space_of_interest.noise_args,
+            n_samples=self.space_of_interest.number_of_data_points,
+        )
+
+        # Add edges
+        # graph is currently parent->children, so we can directly add them
+        var_dict = {v.name: v for v in variables}
+        for parent_name, children in graph.items():
+            for child_name in children:
+                scm.add_edge(var_dict[parent_name], var_dict[child_name])
+
+        mechanism_family = self.space_of_interest.mechanism_family
+        for var in variables:
+            mechanism_args = self.space_of_interest.mechanism_args
+            if mechanism_args is None and mechanism_family == MechanismFamily.TABULAR:
+                parent_vars = [
+                    scm.variables[parent_id] for parent_id in scm.parents[var.name]
+                ]
+                mechanism_args = self.sample_discrete_function(
+                    input_vars=parent_vars, output_var=var
+                )
+
+            scm.set_function(
+                variable=var,
+                mechanism_family=mechanism_family,
+                mechanism_args=mechanism_args,
+            )
+
+        return scm
+
+    def _sample_single_sample_for_vars(self, scm: SCM, *variables):
+        """
+        Samples one value per variable from an SCM.
+
+        Parameters:
+            scm: Structural Causal Model with a 'sample_variable' method.
+            *variables: Variable objects to sample.
+
+        Returns:
+            list: List of sampled values, one per input variable.
+        """
+        sampled_values = []
+
+        for variable in variables:
+            # Sample one value for the given variable
+            if variable.variable_type == VariableDataType.DISCRETE:
+                value = np.random.randint(variable.num_discrete_values)
+            else:
+                raise NotImplemented("Continuous queries not supported yet")
+                value = np.random.uniform(0, 1, (variable.dimensionality))
+
+            sampled_values.append(value)
+
+        return sampled_values
+
+    def _sample_queries(self, scm: SCM) -> List[Query]:
+        """
+        Sample queries given the space_of_interest parameters.
+        """
+        queries = []
+        query_type = self.space_of_interest.query_type
+        num_queries = self.space_of_interest.number_of_queries
+        variables = [
+            variable for variable in scm.variables.values() if not variable.exogenous
+        ]
+
+        for _ in range(num_queries):
+            if query_type == QueryType.CONDITIONAL:
+                # conditional query: P(Y=y|T=t)
+                # pick Y and T
+                Y = random.choice(variables)
+                T = random.choice([v for v in variables if v != Y])
+                Y_value, T_value = self._sample_single_sample_for_vars(scm, Y, T)
+                new_query = Query.createL1Conditional(
+                    Y=Y, T=T, Y_value=Y_value, T_value=T_value
+                )
+
+            elif query_type == QueryType.ATE:
+                # ATE: E[Y|do(T=1)] - E[Y|do(T=0)]
+                Y = random.choice(variables)
+                T = random.choice([v for v in variables if v != Y])
+                T1_value, T0_value = self._sample_single_sample_for_vars(scm, T, T)
+                new_query = Query.createL2ATE(
+                    Y=Y, T=T, T1_value=T1_value, T0_value=T0_value
+                )
+
+            elif query_type == QueryType.CATE:
+                # CATE: E[Y|X=x, do(T=1)] - E[Y|X=x, do(T=0)]
+                Y = random.choice(variables)
+                T = random.choice([v for v in variables if v != Y])
+                X = random.choice([v for v in variables if v not in [Y, T]])
+                T1_value, T0_value, X_value = self._sample_single_sample_for_vars(
+                    scm, T, T, X
+                )
+                new_query = Query.createL2CATE(
+                    Y=Y, T=T, X=X, T1_value=T1_value, T0_value=T0_value, X_value=X_value
+                )
+
+            elif query_type == QueryType.CTF_TE:
+                # Counterfactual TE: Need a V_F and Y-value, etc.
+                Y = random.choice(variables)
+                T = random.choice([v for v in variables if v != Y])
+                V_F = random.choice([v for v in variables if v not in [Y, T]])
+                # TODO: assumes V_F is a single variable, can be fixed by extending _sample_vars
+                T1_value, T0_value, V_F_value, Y_value = (
+                    self._sample_single_sample_for_vars(scm, T, T, V_F, Y)
+                )
+                new_query = Query.createL3CtfTE(
+                    Y=Y,
+                    T=T,
+                    V_F=V_F,
+                    T1_value=T1_value,
+                    T0_value=T0_value,
+                    V_F_value=V_F_value,
+                    Y_value=Y_value,
+                )
+            else:
+                raise NotImplemented(f"{query_type} not supported!")
+
+            queries.append(copy.deepcopy(new_query))
+
+        return queries
+
+    def generate_samples_and_queries(
+        self,
+    ) -> Tuple[
+        Dict[str, np.ndarray],
+        List[Tuple[Query, float]],
+        Union[Dict[str, List[str]], np.ndarray],
+    ]:
+        """
+        Generates an SCM and queries from the space_of_interest, samples data,
+        evaluates queries, and returns (data, [(query, estimate), ...], graph).
+        """
+        # 1. Sample number of nodes
+        N = self._sample_number_of_nodes()
+        # 2. Compute edge_probability
+        edge_probability = self._compute_edge_probability(N)
+        # 3. Sample causal graph
+        if self.space_of_interest.markovian:
+            cg = self._sample_dag(N, edge_probability)
+        else:
+            raise NotImplementedError("Only markovian DAGs are supported for now")
+        # 4. Initialize SCM
+        scm = self._init_scm(cg)
+
+        # 5. Generate data
+        scm.reset_values(reset_noise=True)
+        scm.sample_noise_variables()
+        scm.compute_variables()
+        data = {
+            var_id: var.value
+            for var_id, var in scm.variables.items()
+            if not var.exogenous
+        }
+        # 6. Sample queries
+        queries = self._sample_queries(scm)
+
+        # 7. Evaluate queries
+        results = []
+        for query in queries:
+            estimate = self.query_evaluator.evaluate_query(scm, query)
+            results.append((query, estimate))
+
+        # 8. Return graph representation
+        if self.return_adjacency_matrix:
+            graph_repr = scm.extract_adjacency_matrix()
+        else:
+            graph_repr = scm.extract_adjacency_list()
+
+        return data, results, graph_repr
 
     def sample_discrete_function(
         self, input_vars: List[Variable], output_var: List[Variable]
