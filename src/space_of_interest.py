@@ -196,7 +196,7 @@ class SpaceOfInterest:
         self.number_of_nodes = number_of_nodes
         self.variable_dimensionality = variable_dimensionality
         self.mechanism_family = mechanism_family
-        self.mechanism_args = mechanism_args or []
+        self.mechanism_args = mechanism_args
         self.expected_degree = expected_degree
         self.number_of_categories = (
             tuple(number_of_categories)
