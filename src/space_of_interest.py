@@ -18,6 +18,7 @@ class SpaceOfInterest:
         mechanism_family=MechanismFamily.LINEAR,
         mechanism_args=None,
         expected_degree="",
+        number_of_categories=2,
         noise_mode=NoiseMode.ADDITIVE,
         noise_distribution=NoiseDistribution.UNIFORM,
         noise_args=[-1, 1],
@@ -66,7 +67,10 @@ class SpaceOfInterest:
                 An expression that evaluates to the expeted degree
                 This is to be able to define expected degree in terms of the sampled nodes V or edges E.
                 Numeric values and ranges are also accepted.
-                e.g. (1, 5), 6, log(V) where V is the number of nodes and (x, y) is range
+                e.g. (1, 5), 6, log(N) where V is the number of nodes and (x, y) is range
+            number_of_categories:
+                Only used when the variables are discrete. Specify a range of values for the number
+                of categories of each discrete variable e.g. (2, 3), (2, 2)
             noise_mode: (enum)
                 How noise variables are incorporated in the structural equation
                 e.g. additive, multiplicative, etc.
@@ -99,7 +103,31 @@ class SpaceOfInterest:
                 These data points are used to answer causal queries.
                 The value should be greater than 0.
         """
+
         # Validate
+        def normalize_tuple_and_int_from_str(value):
+            """
+            Attempt to cast the input string to an int, or a tuple of the form '(a, b)', or leave it as a string.
+            """
+            if not isinstance(value, str):
+                return value
+            try:
+                # Attempt to cast to int
+                return int(value)
+
+            except (ValueError, TypeError):
+                # Attempt to cast to a tuple of the form '(a, b)'
+                if value.startswith("(") and value.endswith(")"):
+                    try:
+                        stripped = value.strip("()")
+                        a, b = map(int, stripped.split(","))
+                        return (a, b)
+                    except (ValueError, TypeError):
+                        pass
+
+            # If all parsing fails, return the original string
+            return value
+
         assert (
             isinstance(number_of_nodes, tuple)
             and len(number_of_nodes) == 2
@@ -120,6 +148,14 @@ class SpaceOfInterest:
         assert isinstance(
             expected_degree, str
         ), "expected_degree must be a string e.g. '2' or math.log(N)"
+        number_of_categories = normalize_tuple_and_int_from_str(number_of_categories)
+        assert isinstance(
+            number_of_categories, (int, tuple)
+        ), "number_of_categories must be a number or a range (tuple)"
+        if isinstance(number_of_categories, tuple):
+            assert (
+                number_of_categories[0] <= number_of_categories[1]
+            ), "you need 'from <= to' when specifying a range for the number of categories"
         assert (
             noise_mode in NoiseMode
         ), "noise_mode must be in one of ['functional', 'additive', 'multiplicative']"
@@ -155,6 +191,11 @@ class SpaceOfInterest:
         self.mechanism_family = mechanism_family
         self.mechanism_args = mechanism_args or []
         self.expected_degree = expected_degree
+        self.number_of_categories = (
+            tuple(number_of_categories)
+            if isinstance(number_of_categories, (tuple, list))
+            else number_of_categories
+        )
         self.noise_distribution = noise_distribution
         self.noise_mode = noise_mode
         self.noise_args = noise_args
@@ -178,6 +219,7 @@ class SpaceOfInterest:
             "mechanism_family": self.mechanism_family,
             "mechanism_args": self.mechanism_args,
             "expected_degree": self.expected_degree,
+            "number_of_categories": self.number_of_categories,
             "noise_distribution": self.noise_distribution,
             "noise_mode": self.noise_mode,
             "noise_args": self.noise_args,
@@ -202,6 +244,12 @@ class SpaceOfInterest:
 
     @classmethod
     def load_from_file(cls, filename):
+        def ensure_tuple_if_list(arg):
+            """
+            Convert input to a tuple if it is a list. Otherwise, return it unchanged.
+            """
+            return tuple(arg) if isinstance(arg, list) else arg
+
         """
         Load the Space of Interest from a file.
         """
@@ -213,6 +261,7 @@ class SpaceOfInterest:
             mechanism_family=MechanismFamily(data["mechanism_family"]),
             mechanism_args=data.get("mechanism_args"),
             expected_degree=data["expected_degree"],
+            number_of_categories=ensure_tuple_if_list(data["number_of_categories"]),
             noise_distribution=NoiseDistribution(data["noise_distribution"]),
             noise_mode=NoiseMode(data["noise_mode"]),
             noise_args=data["noise_args"],
@@ -238,6 +287,7 @@ class SpaceOfInterest:
             f"  mechanism_family='{self.mechanism_family}',\n"
             f"  mechanism_args={self.mechanism_args},\n"
             f"  expected_degree='{self.expected_degree}',\n"
+            f"  number_of_categories:'{self.number_of_categories}',\n"
             f"  noise_mode='{self.noise_mode}',\n"
             f"  noise_distribution='{self.noise_distribution}',\n"
             f"  noise_args={self.noise_args},\n"
@@ -267,6 +317,7 @@ class SpaceOfInterest:
             and self.mechanism_family == other.mechanism_family
             and self.mechanism_args == other.mechanism_args
             and self.expected_degree == other.expected_degree
+            and self.number_of_categories == other.number_of_categories
             and self.noise_mode == other.noise_mode
             and self.noise_distribution == other.noise_distribution
             and self.noise_args == other.noise_args

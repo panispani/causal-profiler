@@ -21,6 +21,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
         self.assertEqual(space.mechanism_args, [])
         self.assertEqual(space.expected_degree, "")
+        self.assertEqual(space.number_of_categories, 2)
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
         self.assertEqual(space.noise_mode, NoiseMode.ADDITIVE)
         self.assertEqual(space.noise_args, [-1, 1])
@@ -54,6 +55,16 @@ class TestSpaceOfInterest(unittest.TestCase):
 
         with self.assertRaises(AssertionError):
             SpaceOfInterest(variable_dimensionality=5)
+
+    def test_number_of_categories(self):
+        space = SpaceOfInterest(number_of_categories=(1, 5))
+        self.assertEqual(space.number_of_categories, (1, 5))
+
+        space = SpaceOfInterest(number_of_categories=2)
+        self.assertEqual(space.number_of_categories, 2)
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(number_of_categories=(4, 3))
 
     def test_mechanism_family(self):
         for mechanism_family in MechanismFamily:
@@ -128,6 +139,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             mechanism_family=MechanismFamily.NEURAL_NETWORK,
             mechanism_args=[NeuralNetworkType.RNN, 8],
             expected_degree="log(N)",
+            number_of_categories=(1, 5),
             noise_distribution=NoiseDistribution.GAUSSIAN,
             noise_mode=NoiseMode.MULTIPLICATIVE,
             noise_args=[0, 1],
@@ -151,6 +163,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.mechanism_family, MechanismFamily.NEURAL_NETWORK)
         self.assertEqual(loaded_space.mechanism_args, [NeuralNetworkType.RNN.value, 8])
         self.assertEqual(loaded_space.expected_degree, "log(N)")
+        self.assertEqual(loaded_space.number_of_categories, (1, 5))
         self.assertEqual(loaded_space.noise_distribution, NoiseDistribution.GAUSSIAN)
         self.assertEqual(loaded_space.noise_mode, NoiseMode.MULTIPLICATIVE)
         self.assertEqual(loaded_space.noise_args, [0, 1])

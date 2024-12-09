@@ -34,6 +34,7 @@ class TestMain(unittest.TestCase):
         self.assertEqual(
             result["mechanism_args"], [NeuralNetworkType.FEEDFORWARD.value, 4]
         )
+        self.assertEqual(result["number_of_categories"], 2)
         self.assertEqual(result["expected_degree"], "")
         self.assertEqual(result["noise_distribution"], NoiseDistribution.UNIFORM.value)
         self.assertEqual(result["noise_mode"], NoiseMode.ADDITIVE.value)
@@ -66,6 +67,8 @@ class TestMain(unittest.TestCase):
                 "log(N)",
                 "--noise_distribution",
                 "GAUSSIAN",
+                "--number_of_categories",
+                "4",
                 "--noise_mode",
                 "MULTIPLICATIVE",
                 "--noise_args",
@@ -94,6 +97,7 @@ class TestMain(unittest.TestCase):
         )
         self.assertEqual(result["mechanism_args"], [NeuralNetworkType.RNN.value, 8])
         self.assertEqual(result["expected_degree"], "log(N)")
+        self.assertEqual(result["number_of_categories"], 4)
         self.assertEqual(result["noise_distribution"], NoiseDistribution.GAUSSIAN.value)
         self.assertEqual(result["noise_mode"], NoiseMode.MULTIPLICATIVE.value)
         self.assertEqual(result["noise_args"], [0, 1])

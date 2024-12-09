@@ -2,7 +2,7 @@ import tyro
 import json
 from space_of_interest import SpaceOfInterest
 from dataclasses import dataclass
-from typing import Tuple, Optional
+from typing import Tuple, Optional, Union
 import numpy as np
 import random
 import torch
@@ -30,7 +30,12 @@ class Config:
     expected_degree: str = ""
     """
     An expression that evaluates to the expeted degree
-    e.g. (1, 5), 6, log(V) where V is the number of nodes and (x, y) is range
+    e.g. (1, 5), 6, log(N) where V is the number of nodes and (x, y) is range
+    """
+    number_of_categories: str = "2"
+    """
+    Only used when the variables are discrete. Specify a range of values for the number
+    of categories of each discrete variable e.g. (2, 3), (2, 2)
     """
     noise_mode: NoiseMode = NoiseMode.ADDITIVE
     """How noise variables are incorporated in the structural equation"""
@@ -68,6 +73,7 @@ class Config:
 
 def main():
     args = tyro.cli(Config)
+
     # Seed for reproducility
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -93,6 +99,7 @@ def main():
         mechanism_args=args.mechanism_args,
         expected_degree=args.expected_degree,
         noise_mode=args.noise_mode,
+        number_of_categories=args.number_of_categories,
         noise_distribution=args.noise_distribution,
         noise_args=args.noise_args,
         variable_type=args.variable_type,
