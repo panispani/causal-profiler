@@ -92,11 +92,19 @@ class TestQuery(unittest.TestCase):
         Test creation of Ctf-TE query.
         """
         # Create variables
-        Y = Variable(name="Y", variable_type=VariableDataType.DISCRETE)
-        T = Variable(name="T", variable_type=VariableDataType.DISCRETE)
+        Y = Variable(
+            name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+        )
+        T = Variable(
+            name="T", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+        )
         V_F = [
-            Variable(name="X1", variable_type=VariableDataType.DISCRETE),
-            Variable(name="X2", variable_type=VariableDataType.DISCRETE),
+            Variable(
+                name="X1", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+            ),
+            Variable(
+                name="X2", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+            ),
         ]
 
         # Create query
@@ -120,7 +128,11 @@ class TestQuery(unittest.TestCase):
         var = Variable(name="X")
         self.assertEqual(str(var), "X")
         var_with_value = Variable(name="X", value=5)
-        self.assertEqual(str(var_with_value), "X=5")
+        self.assertEqual(str(var_with_value), "X")
+        self.assertEqual(
+            repr(var_with_value),
+            "Variable(name=X, value=[[5]], dimensionality=1, exogenous=False, variable_type=VariableDataType.CONTINUOUS)",
+        )
 
     def test_UnknownQueryType(self):
         with self.assertRaises(ValueError):

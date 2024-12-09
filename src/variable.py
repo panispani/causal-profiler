@@ -29,8 +29,10 @@ class Variable:
         self.variable_role = variable_role
         if self.variable_type == VariableDataType.DISCRETE:
             self.noise_regions = noise_regions
+            self.num_discrete_values = len(self.noise_regions) + 1
         else:
             self.noise_regions = None
+            self.num_discrete_values = 0
 
     def _process_value(self, value: Any, dimensionality: int) -> Optional[np.ndarray]:
         """
@@ -69,10 +71,4 @@ class Variable:
         return f"Variable(name={self.name}, value={self.value}, dimensionality={self.dimensionality}, exogenous={self.exogenous}, variable_type={self.variable_type})"
 
     def __str__(self) -> str:
-        if self.value is not None:
-            value = self.value
-            if self.value.shape == (1, 1):
-                value = self.value[0][0]
-            return f"{self.name}={value}"
-        else:
-            return self.name
+        return self.name
