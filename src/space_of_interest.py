@@ -64,10 +64,10 @@ class SpaceOfInterest:
                             ([(1, 1)], 1)   # Z = 1 when X = 1 and Y = 1
                         ]
             expected_degree:
-                An expression that evaluates to the expeted degree
+                An expression that evaluates to the expected degree
                 This is to be able to define expected degree in terms of the sampled nodes V or edges E.
                 Numeric values and ranges are also accepted.
-                e.g. (1, 5), 6, log(N) where V is the number of nodes and (x, y) is range
+                e.g. (1, 5), 6, log(N) where N is the number of nodes and (x, y) is range
             number_of_categories:
                 Only used when the variables are discrete. Specify a range of values for the number
                 of categories of each discrete variable e.g. (2, 3), (2, 2)
@@ -145,9 +145,14 @@ class SpaceOfInterest:
         ), f"mechanism_family must be in {MechanismFamily}"
         if mechanism_args is not None:
             assert isinstance(mechanism_args, list), "mechanism_args must be a list"
+        expected_degree = normalize_tuple_and_int_from_str(expected_degree)
         assert isinstance(
-            expected_degree, str
-        ), "expected_degree must be a string e.g. '2' or math.log(N)"
+            expected_degree, (str, tuple, int)
+        ), "expected_degree must be a number, a range or a formula e.g. 2 or (5, 10) or log(N)"
+        if isinstance(expected_degree, tuple):
+            assert (
+                expected_degree[0] <= expected_degree[1]
+            ), "you need 'from <= to' when specifying a range for the expected degree"
         number_of_categories = normalize_tuple_and_int_from_str(number_of_categories)
         assert isinstance(
             number_of_categories, (int, tuple)
@@ -260,7 +265,7 @@ class SpaceOfInterest:
             variable_dimensionality=tuple(data["variable_dimensionality"]),
             mechanism_family=MechanismFamily(data["mechanism_family"]),
             mechanism_args=data.get("mechanism_args"),
-            expected_degree=data["expected_degree"],
+            expected_degree=ensure_tuple_if_list(data["expected_degree"]),
             number_of_categories=ensure_tuple_if_list(data["number_of_categories"]),
             noise_distribution=NoiseDistribution(data["noise_distribution"]),
             noise_mode=NoiseMode(data["noise_mode"]),

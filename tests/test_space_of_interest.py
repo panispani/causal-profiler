@@ -56,6 +56,19 @@ class TestSpaceOfInterest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             SpaceOfInterest(variable_dimensionality=5)
 
+    def test_expected_degree(self):
+        space = SpaceOfInterest(expected_degree=(1, 5))
+        self.assertEqual(space.expected_degree, (1, 5))
+
+        space = SpaceOfInterest(expected_degree=2)
+        self.assertEqual(space.expected_degree, 2)
+
+        space = SpaceOfInterest(expected_degree="log(N)")
+        self.assertEqual(space.expected_degree, "log(N)")
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(expected_degree=(4, 3))
+
     def test_number_of_categories(self):
         space = SpaceOfInterest(number_of_categories=(1, 5))
         self.assertEqual(space.number_of_categories, (1, 5))
