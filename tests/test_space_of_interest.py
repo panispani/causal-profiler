@@ -19,7 +19,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.number_of_nodes, (5, 15))
         self.assertEqual(space.variable_dimensionality, (1, 10))
         self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
-        self.assertEqual(space.mechanism_args, [])
+        self.assertEqual(space.mechanism_args, None)
         self.assertEqual(space.expected_degree, "")
         self.assertEqual(space.number_of_categories, 2)
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)

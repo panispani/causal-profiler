@@ -200,13 +200,13 @@ class Sampler:
 
         for _ in range(num_queries):
             if query_type == QueryType.CONDITIONAL:
-                # conditional query: P(Y=y|T=t)
-                # pick Y and T
+                # conditional query: P(Y=y|X=x)
+                # pick Y and X
                 Y = random.choice(variables)
-                T = random.choice([v for v in variables if v != Y])
-                Y_value, T_value = self._sample_single_sample_for_vars(scm, Y, T)
+                X = random.choice([v for v in variables if v != Y])
+                Y_value, X_value = self._sample_single_sample_for_vars(scm, Y, X)
                 new_query = Query.createL1Conditional(
-                    Y=Y, T=T, Y_value=Y_value, T_value=T_value
+                    Y=Y, X=X, Y_value=Y_value, X_value=X_value
                 )
 
             elif query_type == QueryType.ATE:

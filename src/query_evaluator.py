@@ -72,7 +72,7 @@ class QueryEvaluator:
         data = self.compute_data(scm)
 
         # Filter data
-        mask = self.filter_data(data, query.vars["T"], query.vars_values["T"])
+        mask = self.filter_data(data, query.vars["X"], query.vars_values["X"])
         y_variable_id = query.vars["Y"][0].name
         y_values = data[y_variable_id][mask]
 

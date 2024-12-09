@@ -17,7 +17,7 @@ class Query:
             vars:
                 dictionary from variable "label" to variable object.
                 The labels are used to identify the different positions in each query.
-                For the different queries see below. e.g. "T" is a label for tratment.
+                For the different queries see below. e.g. "T" is a label for treatment.
                 vars_values: dictionary that maps any labels to set values.
                 Any variable not set to any value won't have a key in this dict
                 (e.g. Y in ATE - left side of an expectation).
@@ -38,12 +38,12 @@ class Query:
         TODO: HANDLE IF VARIABLE HAS BATCH DIMENSION, PRINT SEPARATE QUERIES
         """
         if self.type == QueryType.CONDITIONAL:
-            # P(Y | T)
+            # P(Y | X)
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
-            T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
+            X_vars = ", ".join(str(v) for v in self.vars.get("X", []))
             Y_value = self.vars_values["Y"]
-            T_value = self.vars_values["T"]
-            return f"P({Y_vars}={Y_value} | {T_vars}={T_value})"
+            X_value = self.vars_values["X"]
+            return f"P({Y_vars}={Y_value} | {X_vars}={X_value})"
         elif self.type == QueryType.ATE:
             # E[Y | do(T=T1)] - E[Y | do(T=T0)]
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
@@ -59,7 +59,7 @@ class Query:
             X_value = self.vars_values["X"]
             return f"E[{Y_vars} | do({T_vars}={T_values[0]}), {X_vars}={X_value}] - E[{Y_vars} | do({T_vars}={T_values[1]}), {X_vars}={X_value}]"
         elif self.type == QueryType.ITE:
-            # Y_i(T=1) - Y_i(T=0)
+            # TODO Y_i(T=1) - Y_i(T=0)
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             return f"{Y_vars}(T=1) - {Y_vars}(T=0)"
         elif self.type == QueryType.CTF_TE:
@@ -73,12 +73,14 @@ class Query:
                 f"P({Y_vars}_{{do({T_vars}={T_values[1]})}} | {V_F_vars}={V_F_value})"
             )
         elif self.type == QueryType.CTF_DE:
+            # TODO
             # [Y(M_S, S') - Y(M_S', S')]_{S}
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             S_vars = ", ".join(str(v) for v in self.vars.get("S", []))
             M_vars = ", ".join(str(v) for v in self.vars.get("M", []))
             return f"[{Y_vars}(M_{S_vars}, S') - {Y_vars}(M_{S_vars}', S')]"
         elif self.type == QueryType.CTF_IE:
+            # TODO
             # [Y(M_S', S) - Y(M_S', S')]_{S}
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             S_vars = ", ".join(str(v) for v in self.vars.get("S", []))
@@ -90,11 +92,11 @@ class Query:
     # Factory methods for creating queries
     @classmethod
     def createL1Conditional(
-        cls, Y: List[Variable], T: List[Variable], Y_value: Any, T_value: Any
+        cls, Y: List[Variable], X: List[Variable], Y_value: Any, X_value: Any
     ) -> "Query":
-        Y, T, Y_value, T_value = ensure_list(Y, T, Y_value, T_value)
-        vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
-        vars_values: Dict[str, Any] = {"Y": Y_value, "T": T_value}
+        Y, X, Y_value, X_value = ensure_list(Y, X, Y_value, X_value)
+        vars: Dict[str, List[Variable]] = {"Y": Y, "X": X}
+        vars_values: Dict[str, Any] = {"Y": Y_value, "X": X_value}
         return cls(QueryType.CONDITIONAL, vars, vars_values)
 
     @classmethod
@@ -179,7 +181,7 @@ class Query:
 
 if __name__ == "__main__":
     Y = [Variable(name="Y")]
-    T = [Variable(name="T")]
+    X = [Variable(name="X")]
 
-    query = Query.createL1Conditional(Y=Y, T=T)
-    print(query)  # Outputs: P(Y | T)
+    query = Query.createL1Conditional(Y=Y, X=X)
+    print(query)  # Outputs: P(Y | X)

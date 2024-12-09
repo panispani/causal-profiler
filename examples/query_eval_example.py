@@ -90,7 +90,7 @@ def evaluate_CONDITIONAL_discrete_SCM():
     scm.set_function(X, MechanismFamily.TABULAR, mechanism_args=mechanism_args_x)
 
     # Create CONDITIONAL Query: P(Y=1 | X=0)
-    query = Query.createL1Conditional(Y=Y, T=X, Y_value=1, T_value=0)
+    query = Query.createL1Conditional(Y=Y, X=X, Y_value=1, X_value=0)
 
     # Evaluate query
     estimate = query_evaluator.evaluate_query(scm, query)

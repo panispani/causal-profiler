@@ -16,8 +16,8 @@ class TestQuery(unittest.TestCase):
 
     def test_conditional_query(self):
         """Test the string representation of a CONDITIONAL query"""
-        query = Query.createL1Conditional(Y=self.Y, T=self.T, Y_value=5, T_value=1)
-        expected_str = "P(Y=[5] | T=[1])"
+        query = Query.createL1Conditional(Y=self.Y, X=self.X, Y_value=5, X_value=1)
+        expected_str = "P(Y=[5] | X=[1])"
         self.assertEqual(str(query), expected_str)
 
     def test_ate_query(self):
@@ -41,12 +41,12 @@ class TestQuery(unittest.TestCase):
 
     def test_conditional_query_factory(self):
         """Test factory method for CONDITIONAL query"""
-        query = Query.createL1Conditional(Y=self.Y, T=self.T, Y_value=5, T_value=1)
+        query = Query.createL1Conditional(Y=self.Y, X=self.X, Y_value=5, X_value=1)
         self.assertEqual(query.type, QueryType.CONDITIONAL)
         self.assertIn("Y", query.vars)
-        self.assertIn("T", query.vars)
+        self.assertIn("X", query.vars)
         self.assertEqual(query.vars_values["Y"], [5])
-        self.assertEqual(query.vars_values["T"], [1])
+        self.assertEqual(query.vars_values["X"], [1])
 
     def test_ate_query_factory(self):
         """Test factory method for ATE query"""
@@ -152,7 +152,7 @@ class TestQuery(unittest.TestCase):
 
     def test_CreateMethods(self):
         # Test that create methods return instances of Query
-        query = Query.createL1Conditional(Y=self.Y, T=self.T, T_value=1, Y_value=0)
+        query = Query.createL1Conditional(Y=self.Y, X=self.X, X_value=1, Y_value=0)
         self.assertIsInstance(query, Query)
 
     def test_QueryVarsContent(self):
