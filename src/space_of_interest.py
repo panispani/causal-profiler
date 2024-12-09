@@ -56,7 +56,9 @@ class SpaceOfInterest:
                 Breakdown of how these work:
                     - nn: first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers
                     - linear: unsupported
-                    - tabular: List every single case as a List[Tuple[List[Tuple], Any]]
+                    - tabular: Only provide this if you want ALL tabular functions to be exactly the same.
+                        Otherwise leaving this empty will cause the sampler to sample random discrete functions.
+                        List every single case as a List[Tuple[List[Tuple], Any]]
                         For example:
                         mechanism_args=[
                             ([(0, 0)], 1),  # Z = 1 when X = 0 and Y = 0
@@ -65,7 +67,7 @@ class SpaceOfInterest:
                         ]
             expected_degree:
                 An expression that evaluates to the expected degree
-                This is to be able to define expected degree in terms of the sampled nodes V or edges E.
+                This is to be able to define expected degree in terms of the sampled nodes N.
                 Numeric values and ranges are also accepted.
                 e.g. (1, 5), 6, log(N) where N is the number of nodes and (x, y) is range
             number_of_categories:
