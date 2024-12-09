@@ -153,6 +153,42 @@ class SCM:
             custom_function=custom_function,
         )
 
+    def sample_variable(self, variable: Variable, n_samples: Optional[int] = None):
+        n_samples = n_samples or self.n_samples
+        if self.noise_distribution == NoiseDistribution.UNIFORM:
+            # noise_args: [low, high]
+            low, high = self.noise_args
+            return np.random.uniform(
+                low, high, size=(n_samples, variable.dimensionality)
+            )
+        elif self.noise_distribution == NoiseDistribution.GAUSSIAN:
+            # noise_args: [mean, std]
+            mean, std = self.noise_args
+            return np.random.normal(
+                mean, std, size=(n_samples, variable.dimensionality)
+            )
+        elif self.noise_distribution == NoiseDistribution.GAUSSIAN_MIXTURE:
+            # noise_args: [mean1, std1, weight1, mean2, std2, weight2, ...]
+            means = self.noise_args[::3]
+            stds = self.noise_args[1::3]
+            weights = self.noise_args[2::3]
+            weights = np.array(weights)
+            weights /= weights.sum()  # Normalize weights
+            # Sample which component to use for each of the n_samples
+            components = np.random.choice(len(weights), size=n_samples, p=weights)
+            # Preallocate a noise array
+            noise_values = np.empty((n_samples, variable.dimensionality))
+            # Sample from the chosen components
+            for i, component in enumerate(components):
+                mean = means[component]
+                std = stds[component]
+                noise_values[i] = np.random.normal(
+                    mean, std, size=variable.dimensionality
+                )
+            return noise_values
+        else:
+            raise ValueError(f"Unknown noise type: {self.noise_distribution}")
+
     def sample_noise_variable(self, noise_variable: Variable):
         """
         Sample value for the noise_variable provided.
@@ -165,40 +201,7 @@ class SCM:
             noise_variable.exogenous
         ), f"To sample a noise variable, it must be exogenous but {noise_variable} isn't"
         # Assign value to noise_variable.value based on self.noise_distribution and self.noise_args
-        if self.noise_distribution == NoiseDistribution.UNIFORM:
-            # noise_args: [low, high]
-            low, high = self.noise_args
-            noise_variable.value = np.random.uniform(
-                low, high, size=(self.n_samples, noise_variable.dimensionality)
-            )
-        elif self.noise_distribution == NoiseDistribution.GAUSSIAN:
-            # noise_args: [mean, std]
-            mean, std = self.noise_args
-            noise_variable.value = np.random.normal(
-                mean, std, size=(self.n_samples, noise_variable.dimensionality)
-            )
-        elif self.noise_distribution == NoiseDistribution.GAUSSIAN_MIXTURE:
-            # noise_args: [mean1, std1, weight1, mean2, std2, weight2, ...]
-            means = self.noise_args[::3]
-            stds = self.noise_args[1::3]
-            weights = self.noise_args[2::3]
-            weights = np.array(weights)
-            weights /= weights.sum()  # Normalize weights
-            # Sample which component to use for each of the n_samples
-            components = np.random.choice(len(weights), size=self.n_samples, p=weights)
-            # Preallocate a noise array
-            noise_values = np.empty((self.n_samples, noise_variable.dimensionality))
-            # Sample from the chosen components
-            for i, component in enumerate(components):
-                mean = means[component]
-                std = stds[component]
-                noise_values[i] = np.random.normal(
-                    mean, std, size=noise_variable.dimensionality
-                )
-            noise_variable.value = noise_values
-        else:
-            raise ValueError(f"Unknown noise type: {self.noise_distribution}")
-
+        noise_variable.value = self.sample_variable(noise_variable)
         if noise_variable.variable_type == VariableDataType.DISCRETE:
             assert (
                 noise_variable.noise_regions is not None
