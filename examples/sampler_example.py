@@ -53,7 +53,7 @@ def continuous_scm():
     sampler = Sampler(space1, return_adjacency_matrix=False)
 
     # Step 3: Sample an SCM and get the results
-    data, queries_and_estimates, (graph, index_to_variable) = (
+    data, (queries, estimates), (graph, index_to_variable) = (
         sampler.generate_samples_and_queries()
     )
 
@@ -63,7 +63,7 @@ def continuous_scm():
         print(f"{var_id}: {values[:5]}")  # Show the first 5 values for each variable
 
     print("\nSampled Queries and Their Estimates:")
-    for query, estimate in queries_and_estimates:
+    for query, estimate in zip(queries, estimates):
         print(f"Query: {query}, Estimate: {estimate}")
 
     print("\nGraph (Adjacency List):")
@@ -93,13 +93,17 @@ def discrete_scm():
     )
 
     sampler2 = Sampler(space2, return_adjacency_matrix=True)
-    data2, queries_and_estimates2, (graph2, index_to_variable2) = (
+    data2, (queries2, estimates2), (graph2, index_to_variable2) = (
         sampler2.generate_samples_and_queries()
     )
 
     print("\nSampled Data from Space 2 (first 5 rows):")
     for var_id, values in data2.items():
         print(f"{var_id}: {values[:5]}")
+
+    print("\nSampled Queries and Their Estimates:")
+    for query, estimate in zip(queries2, estimates2):
+        print(f"Query: {query}, Estimate: {estimate}")
 
     print("\nGraph (Adjacency Matrix):")
     print(graph2, index_to_variable2)

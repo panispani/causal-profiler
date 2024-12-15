@@ -53,7 +53,7 @@ def continuous_scm():
     profiler = CausalProfiler(space1, return_adjacency_matrix=False)
 
     # Step 3: Sample an SCM and get the results
-    data, queries_and_estimates, (graph, index_to_variable) = (
+    data, (queries, estimates), (graph, index_to_variable) = (
         profiler.generate_samples_and_queries()
     )
 
@@ -63,7 +63,7 @@ def continuous_scm():
         print(f"{var_id}: {values[:5]}")  # Show the first 5 values for each variable
 
     print("\nSampled Queries and Their Estimates:")
-    for query, estimate in queries_and_estimates:
+    for query, estimate in zip(queries, estimates):
         print(f"Query: {query}, Estimate: {estimate}")
 
     print("\nGraph (Adjacency List):")
@@ -75,11 +75,10 @@ def continuous_scm():
 
     # Step 5: Assume user provides their own estimates and evaluate error
     user_estimates = [
-        estimate + 0.1 * (i % 2 - 0.5)
-        for i, (_, estimate) in enumerate(queries_and_estimates)
+        estimate + 0.1 * (i % 2 - 0.5) for i, estimate in enumerate(estimates)
     ]  # Dummy user estimates
     error_l2 = profiler.evaluate_error(
-        queries_and_estimates, user_estimates, ErrorMetric.L2
+        estimated=user_estimates, target=estimates, metric=ErrorMetric.L2
     )
     print(f"\nL2 Error between sampled and user-provided estimates: {error_l2}")
 
@@ -103,7 +102,7 @@ def discrete_scm():
     )
 
     profiler2 = CausalProfiler(space2, return_adjacency_matrix=True)
-    data2, queries_and_estimates2, (graph2, index_to_variable2) = (
+    data2, (queries2, estimates2), (graph2, index_to_variable2) = (
         profiler2.generate_samples_and_queries()
     )
 
@@ -116,9 +115,9 @@ def discrete_scm():
 
     # Compute another metric
     error_mape = profiler2.evaluate_error(
-        queries_and_estimates2,
-        [e + 0.05 for _, e in queries_and_estimates2],
-        ErrorMetric.MAPE,
+        estimated=[e + 0.05 for e in estimates2],
+        target=estimates2,
+        metric=ErrorMetric.MAPE,
     )
     print(
         f"\nMAPE Error between sampled and user-provided estimates (Space 2): {error_mape}"

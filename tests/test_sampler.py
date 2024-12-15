@@ -72,7 +72,7 @@ class TestSampler(unittest.TestCase):
         )
 
         sampler = Sampler(soi, return_adjacency_matrix=False)
-        data, queries_and_estimates, (graph, index_to_variable) = (
+        data, (queries, estimates), (graph, index_to_variable) = (
             sampler.generate_samples_and_queries()
         )
 
@@ -82,8 +82,9 @@ class TestSampler(unittest.TestCase):
             self.assertEqual(values.shape[0], 100)
 
         # Check queries
-        self.assertEqual(len(queries_and_estimates), 2)
-        for q, e in queries_and_estimates:
+        self.assertEqual(len(queries), 2)
+        self.assertEqual(len(estimates), 2)
+        for q, e in zip(queries, estimates):
             print(f"Query: {q}, Estimate: {e}")
             self.assertTrue(isinstance(q, Query))
             self.assertTrue(isinstance(e, float) or isinstance(e, np.number))

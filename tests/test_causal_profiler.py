@@ -43,7 +43,7 @@ class TestCausalProfiler(unittest.TestCase):
         )
 
         profiler = CausalProfiler(soi, return_adjacency_matrix=False)
-        data, queries_and_estimates, (graph, index_to_variable) = (
+        data, (queries, estimates), (graph, index_to_variable) = (
             profiler.generate_samples_and_queries()
         )
 
@@ -53,8 +53,9 @@ class TestCausalProfiler(unittest.TestCase):
             self.assertEqual(values.shape[0], 100)
 
         # Check queries
-        self.assertEqual(len(queries_and_estimates), 2)
-        for q, e in queries_and_estimates:
+        self.assertEqual(len(queries), 2)
+        self.assertEqual(len(estimates), 2)
+        for q, e in zip(queries, estimates):
             print(f"Query: {q}, Estimate: {e}")
             self.assertTrue(isinstance(q, Query))
             self.assertTrue(isinstance(e, float) or isinstance(e, np.number))
@@ -67,32 +68,39 @@ class TestCausalProfiler(unittest.TestCase):
     def test_evaluate_error(self):
         profiler = CausalProfiler(SpaceOfInterest(), return_adjacency_matrix=False)
 
-        predicted = [
-            (Query(QueryType.CONDITIONAL, {}), 1.0),
-            (Query(QueryType.CONDITIONAL, {}), 3.0),
-        ]
+        predicted = [1.0, 3.0]
         actual = [2.0, 2.0]
 
         # L1 error: mean(|pred - actual|) = mean(|[1-2, 3-2]|) = mean([1,1])=1
-        error = profiler.evaluate_error(predicted, actual, ErrorMetric.L1)
+        error = profiler.evaluate_error(
+            estimated=predicted, target=actual, metric=ErrorMetric.L1
+        )
         self.assertAlmostEqual(error, 1.0)
 
         # L2 error: sqrt(mean((pred-actual)^2)) = sqrt(( (1-2)^2+(3-2)^2 )/2) = sqrt((1+1)/2)=sqrt(1)=1
-        error = profiler.evaluate_error(predicted, actual, ErrorMetric.L2)
+        error = profiler.evaluate_error(
+            estimated=predicted, target=actual, metric=ErrorMetric.L2
+        )
         self.assertAlmostEqual(error, 1.0)
 
         # MSE: mean((pred-actual)^2) = (1+1)/2=1
-        error = profiler.evaluate_error(predicted, actual, ErrorMetric.MSE)
+        error = profiler.evaluate_error(
+            estimated=predicted, target=actual, metric=ErrorMetric.MSE
+        )
         self.assertAlmostEqual(error, 1.0)
 
         # MAPE: mean(|(pred-actual)/actual|)*100 = ((|1-2|/2) + (|3-2|/2))/2 *100
         # = ((1/2)+(1/2))/2 *100 = (0.5+0.5)/2 *100= (1.0/2)*100=50
-        error = profiler.evaluate_error(predicted, actual, ErrorMetric.MAPE)
+        error = profiler.evaluate_error(
+            estimated=predicted, target=actual, metric=ErrorMetric.MAPE
+        )
         self.assertAlmostEqual(error, 50.0)
 
         # Hamming: fraction of positions that differ
         # predicted=[1.0,3.0], actual=[2.0,2.0], both differ, so hamming = 2/2=1
-        error = profiler.evaluate_error(predicted, actual, ErrorMetric.HAMMING)
+        error = profiler.evaluate_error(
+            estimated=predicted, target=actual, metric=ErrorMetric.HAMMING
+        )
         self.assertAlmostEqual(error, 1.0)
 
         # Cosine distance:

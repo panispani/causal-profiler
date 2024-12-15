@@ -50,32 +50,32 @@ class CausalProfiler:
 
     def evaluate_error(
         self,
-        predicted: Union[List[Tuple[Query, float]], List[float]],
-        actual: List[float],
-        metric: ErrorMetric,
+        estimated: List[float],
+        target: List[float],
+        metric: ErrorMetric,  # TODO: make this is a field of the profiler, provide your own metric paass your own python function
     ) -> float:
         """
         Evaluate error/distance between predicted and actual query estimates.
 
         Args:
-            predicted: either a list of floats [E1,...,EN] or a list of (Query, Est) tuples.
-            actual: a list of floats [E1',E2',...,EN'] of actual user estimates.
+            estimated: a list of floats [E1',E2',...,EN'] of user estimates.
+            target: a list of floats [E1,...,EN].
             metric: the chosen ErrorMetric.
         Returns:
             A single float representing the computed error.
         """
         # Extract predicted values if they come as (Q, E)
-        if len(predicted) == 0:
+        if len(target) == 0:
             raise ValueError("Predicted list is empty.")
-        if isinstance(predicted[0], tuple):
+        if isinstance(target[0], tuple):
             # means predicted is [(Q, E), ...]
-            pred_values = [pe[1] for pe in predicted]
+            pred_values = [pe[1] for pe in target]
         else:
             # predicted is already [E1, E2, ...]
-            pred_values = predicted
+            pred_values = estimated
 
         pred_values = np.array(pred_values, dtype=float)
-        actual_values = np.array(actual, dtype=float)
+        actual_values = np.array(target, dtype=float)
 
         if pred_values.shape != actual_values.shape:
             raise ValueError("predicted and actual must have the same length.")

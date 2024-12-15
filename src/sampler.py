@@ -326,7 +326,7 @@ class Sampler:
         else:
             graph_repr = scm.extract_adjacency_list()
 
-        return data, results, graph_repr
+        return data, (queries, estimates), graph_repr
 
     def sample_discrete_function(
         self, input_vars: List[Variable], output_var: List[Variable]
