@@ -31,11 +31,13 @@ class Sampler:
         space_of_interest: SpaceOfInterest,
         return_adjacency_matrix: bool = False,
         n_samples=10000,
+        max_query_attempts=10,  # Max number of times to retry sampling a query if the evaluation is NaN
     ):
         self.space_of_interest = space_of_interest
         self.n_samples = n_samples  # for queries evaluation
         self.query_evaluator = QueryEvaluator(self.n_samples)
         self.return_adjacency_matrix = return_adjacency_matrix
+        self.max_query_attempts = max_query_attempts
 
     def _sample_number_of_nodes(self) -> int:
         """
@@ -162,12 +164,13 @@ class Sampler:
 
         return scm
 
-    def _sample_single_sample_for_vars(self, scm: SCM, *variables):
+    def _sample_single_sample_for_vars(self, data: dict, *variables: Variable):
         """
         Samples one value per variable from an SCM.
 
         Parameters:
-            scm: Structural Causal Model with a 'sample_variable' method.
+            data: A dict from each variable name to a (M, N) np array where M is the number
+                    of samples and N is the dimensionality of the variable
             *variables: Variable objects to sample.
 
         Returns:
@@ -177,83 +180,109 @@ class Sampler:
 
         for variable in variables:
             # Sample one value for the given variable
-            if variable.variable_type == VariableDataType.DISCRETE:
-                value = np.random.randint(variable.num_discrete_values)
-            else:
+            variable_data = data[variable.name]
+            value = variable_data[np.random.randint(0, variable_data.shape[0]), :]
+            if variable.variable_type == VariableDataType.CONTINUOUS:
+                # TODO: introduce r-balls
                 # raise NotImplemented("Continuous queries not supported yet")
-                value = np.random.uniform(0, 1, (variable.dimensionality))
+                pass
 
             sampled_values.append(value)
 
         return sampled_values
 
-    def _sample_queries(self, scm: SCM) -> List[Query]:
+    def _sample_and_evaluate_queries(self, scm: SCM) -> Tuple[List[Query], List[float]]:
         """
         Sample queries given the space_of_interest parameters.
         """
         queries = []
+        estimates = []
         query_type = self.space_of_interest.query_type
         num_queries = self.space_of_interest.number_of_queries
         variables = [
             variable for variable in scm.variables.values() if not variable.exogenous
         ]
 
+        # Sample a dataset of values.
+        # From that dataset pick values for the queries from the domain of the variable as per the dataset.
+        scm.reset_values(reset_noise=True)
+        scm.sample_noise_variables()
+        scm.compute_variables()
+        data = {
+            # You need np.copy because evaluating queries will modify this
+            # since it's a reference to a single object that lives in the SCM
+            var_id: np.copy(var.value)
+            for var_id, var in scm.variables.items()
+            if not var.exogenous
+        }
+
         for _ in range(num_queries):
-            if query_type == QueryType.CONDITIONAL:
-                # conditional query: P(Y=y|X=x)
-                # pick Y and X
-                Y = random.choice(variables)
-                X = random.choice([v for v in variables if v != Y])
-                Y_value, X_value = self._sample_single_sample_for_vars(scm, Y, X)
-                new_query = Query.createL1Conditional(
-                    Y=Y, X=X, Y_value=Y_value, X_value=X_value
-                )
+            for _ in range(self.max_query_attempts):
+                if query_type == QueryType.CONDITIONAL:
+                    # conditional query: P(Y=y|X=x)
+                    # pick Y and X
+                    Y = random.choice(variables)
+                    X = random.choice([v for v in variables if v != Y])
+                    Y_value, X_value = self._sample_single_sample_for_vars(data, Y, X)
+                    new_query = Query.createL1Conditional(
+                        Y=Y, X=X, Y_value=Y_value, X_value=X_value
+                    )
 
-            elif query_type == QueryType.ATE:
-                # ATE: E[Y|do(T=1)] - E[Y|do(T=0)]
-                Y = random.choice(variables)
-                T = random.choice([v for v in variables if v != Y])
-                T1_value, T0_value = self._sample_single_sample_for_vars(scm, T, T)
-                new_query = Query.createL2ATE(
-                    Y=Y, T=T, T1_value=T1_value, T0_value=T0_value
-                )
+                elif query_type == QueryType.ATE:
+                    # ATE: E[Y|do(T=1)] - E[Y|do(T=0)]
+                    Y = random.choice(variables)
+                    T = random.choice([v for v in variables if v != Y])
+                    T1_value, T0_value = self._sample_single_sample_for_vars(data, T, T)
+                    new_query = Query.createL2ATE(
+                        Y=Y, T=T, T1_value=T1_value, T0_value=T0_value
+                    )
 
-            elif query_type == QueryType.CATE:
-                # CATE: E[Y|X=x, do(T=1)] - E[Y|X=x, do(T=0)]
-                Y = random.choice(variables)
-                T = random.choice([v for v in variables if v != Y])
-                X = random.choice([v for v in variables if v not in [Y, T]])
-                T1_value, T0_value, X_value = self._sample_single_sample_for_vars(
-                    scm, T, T, X
-                )
-                new_query = Query.createL2CATE(
-                    Y=Y, T=T, X=X, T1_value=T1_value, T0_value=T0_value, X_value=X_value
-                )
+                elif query_type == QueryType.CATE:
+                    # CATE: E[Y|X=x, do(T=1)] - E[Y|X=x, do(T=0)]
+                    Y = random.choice(variables)
+                    T = random.choice([v for v in variables if v != Y])
+                    X = random.choice([v for v in variables if v not in [Y, T]])
+                    T1_value, T0_value, X_value = self._sample_single_sample_for_vars(
+                        data, T, T, X
+                    )
+                    new_query = Query.createL2CATE(
+                        Y=Y,
+                        T=T,
+                        X=X,
+                        T1_value=T1_value,
+                        T0_value=T0_value,
+                        X_value=X_value,
+                    )
 
-            elif query_type == QueryType.CTF_TE:
-                # Counterfactual TE: Need a V_F and Y-value, etc.
-                Y = random.choice(variables)
-                T = random.choice([v for v in variables if v != Y])
-                V_F = random.choice([v for v in variables if v not in [Y, T]])
-                # TODO: assumes V_F is a single variable, can be fixed by extending _sample_vars
-                T1_value, T0_value, V_F_value, Y_value = (
-                    self._sample_single_sample_for_vars(scm, T, T, V_F, Y)
-                )
-                new_query = Query.createL3CtfTE(
-                    Y=Y,
-                    T=T,
-                    V_F=V_F,
-                    T1_value=T1_value,
-                    T0_value=T0_value,
-                    V_F_value=V_F_value,
-                    Y_value=Y_value,
-                )
-            else:
-                raise NotImplemented(f"{query_type} not supported!")
+                elif query_type == QueryType.CTF_TE:
+                    # Counterfactual TE: Need a V_F and Y-value, etc.
+                    Y = random.choice(variables)
+                    T = random.choice([v for v in variables if v != Y])
+                    V_F = random.choice([v for v in variables if v not in [Y, T]])
+                    # TODO: assumes V_F is a single variable, can be fixed by extending _sample_vars
+                    T1_value, T0_value, V_F_value, Y_value = (
+                        self._sample_single_sample_for_vars(data, T, T, V_F, Y)
+                    )
+                    new_query = Query.createL3CtfTE(
+                        Y=Y,
+                        T=T,
+                        V_F=V_F,
+                        T1_value=T1_value,
+                        T0_value=T0_value,
+                        V_F_value=V_F_value,
+                        Y_value=Y_value,
+                    )
+                else:
+                    raise NotImplemented(f"{query_type} not supported!")
 
-            queries.append(copy.deepcopy(new_query))
+                estimate = self.query_evaluator.evaluate_query(scm, new_query)
 
-        return queries
+                if not (math.isnan(estimate)):
+                    queries.append(copy.deepcopy(new_query))
+                    estimates.append(estimate)
+                    break
+
+        return (queries, estimates)
 
     def generate_samples_and_queries(
         self,
@@ -287,16 +316,11 @@ class Sampler:
             for var_id, var in scm.variables.items()
             if not var.exogenous
         }
-        # 6. Sample queries
-        queries = self._sample_queries(scm)
 
-        # 7. Evaluate queries
-        results = []
-        for query in queries:
-            estimate = self.query_evaluator.evaluate_query(scm, query)
-            results.append((query, estimate))
+        # 6. Sample and evaluate queries
+        (queries, estimates) = self._sample_and_evaluate_queries(scm)
 
-        # 8. Return graph representation
+        # 7. Return graph representation
         if self.return_adjacency_matrix:
             graph_repr = scm.extract_adjacency_matrix()
         else:
