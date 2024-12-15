@@ -46,28 +46,28 @@ class Sampler:
 
     def _compute_edge_probability(self, N: int) -> float:
         """
-        Compute the probability of an edge given the expected degree and number of nodes N.
-        expected_degree could be a number, a range, or an expression like "log(N)".
+        Compute the probability of an edge given the total expected edges and number of nodes N.
+        expected_edges could be a number, a range, or an expression like "log(N)".
         For simplicity, we handle numeric or range. For expressions like 'log(N)',
         you might need an eval with a proper safe parser.
         """
-        expected_degree = self.space_of_interest.expected_degree
-        # Handle if expected_degree is a tuple range or a single number.
-        if isinstance(expected_degree, tuple):
-            # sample expected_degree from range
-            expected_degree = random.uniform(expected_degree[0], expected_degree[1])
-        elif isinstance(expected_degree, str):
+        expected_edges = self.space_of_interest.expected_edges
+        # Handle if expected_edges is a tuple range or a single number.
+        if isinstance(expected_edges, tuple):
+            # sample expected_edges from range
+            expected_edges = random.uniform(expected_edges[0], expected_edges[1])
+        elif isinstance(expected_edges, str):
             # Provide a safe namespace including common math functions and N
             safe_namespace = {"__builtins__": None, "N": N}
             safe_namespace.update(vars(math))  # Add all functions from the math module
-            # e.g. expected_degree="log(N)+cos(N)"
-            expected_degree = eval(expected_degree, safe_namespace)
-        elif not isinstance(expected_degree, int):
-            raise ValueError("expected_degree must be a numeric or recognized formula.")
+            # e.g. expected_edges="log(N)+cos(N)"
+            expected_edges = eval(expected_edges, safe_namespace)
+        elif not isinstance(expected_edges, int):
+            raise ValueError("expected_edges must be a numeric or recognized formula.")
 
         edge_probability = (
-            2 * expected_degree / (N * (N - 1))
-        )  # that's all the edges in a graph
+            2 * expected_edges / (N * (N - 1))
+        )  # that divided by all the possible edges in a DAG
         # ensure the probability is between 0 and 1
         edge_probability = min(max(edge_probability, 0.0), 1.0)
         return edge_probability

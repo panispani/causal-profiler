@@ -17,7 +17,7 @@ class SpaceOfInterest:
         variable_dimensionality=(1, 10),
         mechanism_family=MechanismFamily.LINEAR,
         mechanism_args=None,
-        expected_degree="",
+        expected_edges="",
         number_of_categories=2,
         noise_mode=NoiseMode.ADDITIVE,
         noise_distribution=NoiseDistribution.UNIFORM,
@@ -65,10 +65,10 @@ class SpaceOfInterest:
                             ([(0, 1), (1, 0)], 2),  # Z = 2 when (X, Y) is either (0, 1) or (1, 0)
                             ([(1, 1)], 1)   # Z = 1 when X = 1 and Y = 1
                         ]
-            expected_degree:
-                An expression that evaluates to the expected degree
-                This is to be able to define expected degree in terms of the sampled nodes N.
-                Numeric values and ranges are also accepted.
+            expected_edges:
+                An expression that evaluates to the total expected number of edges.
+                This field indirectly defines the edge probability.
+                Numeric values, ranges and python expression are all accepted.
                 e.g. (1, 5), 6, log(N) where N is the number of nodes and (x, y) is range
             number_of_categories:
                 Only used when the variables are discrete. Specify a range of values for the number
@@ -147,14 +147,14 @@ class SpaceOfInterest:
         ), f"mechanism_family must be in {MechanismFamily}"
         if mechanism_args is not None:
             assert isinstance(mechanism_args, list), "mechanism_args must be a list"
-        expected_degree = normalize_tuple_and_int_from_str(expected_degree)
+        expected_edges = normalize_tuple_and_int_from_str(expected_edges)
         assert isinstance(
-            expected_degree, (str, tuple, int)
-        ), "expected_degree must be a number, a range or a formula e.g. 2 or (5, 10) or log(N)"
-        if isinstance(expected_degree, tuple):
+            expected_edges, (str, tuple, int)
+        ), "expected_edges must be a number, a range or a formula e.g. 2 or (5, 10) or log(N)"
+        if isinstance(expected_edges, tuple):
             assert (
-                expected_degree[0] <= expected_degree[1]
-            ), "you need 'from <= to' when specifying a range for the expected degree"
+                expected_edges[0] <= expected_edges[1]
+            ), "you need 'from <= to' when specifying a range for the total expected edges"
         number_of_categories = normalize_tuple_and_int_from_str(number_of_categories)
         assert isinstance(
             number_of_categories, (int, tuple)
@@ -197,7 +197,7 @@ class SpaceOfInterest:
         self.variable_dimensionality = variable_dimensionality
         self.mechanism_family = mechanism_family
         self.mechanism_args = mechanism_args
-        self.expected_degree = expected_degree
+        self.expected_edges = expected_edges
         self.number_of_categories = (
             tuple(number_of_categories)
             if isinstance(number_of_categories, (tuple, list))
@@ -225,7 +225,7 @@ class SpaceOfInterest:
             "variable_dimensionality": self.variable_dimensionality,
             "mechanism_family": self.mechanism_family,
             "mechanism_args": self.mechanism_args,
-            "expected_degree": self.expected_degree,
+            "expected_edges": self.expected_edges,
             "number_of_categories": self.number_of_categories,
             "noise_distribution": self.noise_distribution,
             "noise_mode": self.noise_mode,
@@ -267,7 +267,7 @@ class SpaceOfInterest:
             variable_dimensionality=tuple(data["variable_dimensionality"]),
             mechanism_family=MechanismFamily(data["mechanism_family"]),
             mechanism_args=data.get("mechanism_args"),
-            expected_degree=ensure_tuple_if_list(data["expected_degree"]),
+            expected_edges=ensure_tuple_if_list(data["expected_edges"]),
             number_of_categories=ensure_tuple_if_list(data["number_of_categories"]),
             noise_distribution=NoiseDistribution(data["noise_distribution"]),
             noise_mode=NoiseMode(data["noise_mode"]),
@@ -293,7 +293,7 @@ class SpaceOfInterest:
             f"  variable_dimensionality={self.variable_dimensionality},\n"
             f"  mechanism_family='{self.mechanism_family}',\n"
             f"  mechanism_args={self.mechanism_args},\n"
-            f"  expected_degree='{self.expected_degree}',\n"
+            f"  expected_edges='{self.expected_edges}',\n"
             f"  number_of_categories:'{self.number_of_categories}',\n"
             f"  noise_mode='{self.noise_mode}',\n"
             f"  noise_distribution='{self.noise_distribution}',\n"
@@ -323,7 +323,7 @@ class SpaceOfInterest:
             and self.variable_dimensionality == other.variable_dimensionality
             and self.mechanism_family == other.mechanism_family
             and self.mechanism_args == other.mechanism_args
-            and self.expected_degree == other.expected_degree
+            and self.expected_edges == other.expected_edges
             and self.number_of_categories == other.number_of_categories
             and self.noise_mode == other.noise_mode
             and self.noise_distribution == other.noise_distribution

@@ -27,7 +27,7 @@ class Config:
     """'nn' or 'linear' or 'tabular'"""
     mechanism_args: str = "FF,4"
     """Comma-separated values (e.g., 'FF,4') to be converted to a list"""
-    expected_degree: str = ""
+    expected_edges: str = ""
     """
     An expression that evaluates to the expeted degree
     e.g. (1, 5), 6, log(N) where V is the number of nodes and (x, y) is range
@@ -97,7 +97,7 @@ def main():
         variable_dimensionality=args.variable_dimensionality,
         mechanism_family=args.mechanism_family,
         mechanism_args=args.mechanism_args,
-        expected_degree=args.expected_degree,
+        expected_edges=args.expected_edges,
         noise_mode=args.noise_mode,
         number_of_categories=args.number_of_categories,
         noise_distribution=args.noise_distribution,

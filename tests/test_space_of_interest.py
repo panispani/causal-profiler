@@ -20,7 +20,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.variable_dimensionality, (1, 10))
         self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
         self.assertEqual(space.mechanism_args, None)
-        self.assertEqual(space.expected_degree, "")
+        self.assertEqual(space.expected_edges, "")
         self.assertEqual(space.number_of_categories, 2)
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
         self.assertEqual(space.noise_mode, NoiseMode.ADDITIVE)
@@ -56,18 +56,18 @@ class TestSpaceOfInterest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             SpaceOfInterest(variable_dimensionality=5)
 
-    def test_expected_degree(self):
-        space = SpaceOfInterest(expected_degree=(1, 5))
-        self.assertEqual(space.expected_degree, (1, 5))
+    def test_expected_edges(self):
+        space = SpaceOfInterest(expected_edges=(1, 5))
+        self.assertEqual(space.expected_edges, (1, 5))
 
-        space = SpaceOfInterest(expected_degree=2)
-        self.assertEqual(space.expected_degree, 2)
+        space = SpaceOfInterest(expected_edges=2)
+        self.assertEqual(space.expected_edges, 2)
 
-        space = SpaceOfInterest(expected_degree="log(N)")
-        self.assertEqual(space.expected_degree, "log(N)")
+        space = SpaceOfInterest(expected_edges="log(N)")
+        self.assertEqual(space.expected_edges, "log(N)")
 
         with self.assertRaises(AssertionError):
-            SpaceOfInterest(expected_degree=(4, 3))
+            SpaceOfInterest(expected_edges=(4, 3))
 
     def test_number_of_categories(self):
         space = SpaceOfInterest(number_of_categories=(1, 5))
@@ -151,7 +151,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             variable_dimensionality=(2, 2),
             mechanism_family=MechanismFamily.NEURAL_NETWORK,
             mechanism_args=[NeuralNetworkType.RNN, 8],
-            expected_degree="log(N)",
+            expected_edges="log(N)",
             number_of_categories=(1, 5),
             noise_distribution=NoiseDistribution.GAUSSIAN,
             noise_mode=NoiseMode.MULTIPLICATIVE,
@@ -175,7 +175,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.variable_dimensionality, (2, 2))
         self.assertEqual(loaded_space.mechanism_family, MechanismFamily.NEURAL_NETWORK)
         self.assertEqual(loaded_space.mechanism_args, [NeuralNetworkType.RNN.value, 8])
-        self.assertEqual(loaded_space.expected_degree, "log(N)")
+        self.assertEqual(loaded_space.expected_edges, "log(N)")
         self.assertEqual(loaded_space.number_of_categories, (1, 5))
         self.assertEqual(loaded_space.noise_distribution, NoiseDistribution.GAUSSIAN)
         self.assertEqual(loaded_space.noise_mode, NoiseMode.MULTIPLICATIVE)

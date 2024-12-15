@@ -37,7 +37,7 @@ def continuous_scm():
         number_of_nodes=(5, 10),  # SCM will have between 5 to 10 variables
         variable_dimensionality=(1, 5),  # Variables have dimensionality between 1 and 5
         mechanism_family=MechanismFamily.LINEAR,  # Linear mechanisms for relationships
-        expected_degree="2 * N",  # Expected number of edges per node
+        expected_edges="2 * N",  # Expected number of edges per node
         noise_mode=NoiseMode.ADDITIVE,  # Additive noise
         noise_distribution=NoiseDistribution.GAUSSIAN,  # Gaussian noise
         noise_args=[0, 1],  # Mean 0, Std 1
@@ -79,7 +79,7 @@ def discrete_scm():
         number_of_nodes=(3, 5),  # Fewer variables
         variable_dimensionality=(1, 1),  # Single-dimensional variables
         mechanism_family=MechanismFamily.TABULAR,  # Tabular mechanisms
-        expected_degree=4,  # Low connectivity
+        expected_edges=4,  # Low connectivity
         number_of_categories=(2, 3),
         noise_mode=NoiseMode.ADDITIVE,  # Additive noise
         noise_distribution=NoiseDistribution.UNIFORM,  # Uniform noise

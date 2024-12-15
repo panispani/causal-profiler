@@ -27,7 +27,7 @@ pytest $(ls tests | grep -v "test_file_to_exclude.py")
 # Examples
 
 ```bash
-python src/main.py --number_of_nodes 10 20 --variable_dimensionality 3 --mechanism_family LINEAR --mechanism_args RNN,8 --expected_degree 1 --noise_distribution GAUSSIAN --noise_mode MULTIPLICATIVE --noise_args 0,1 --variable_type DISCRETE --markovian --control_positivity --causal_graph graph_file.txt --number_of_queries 2 --query_type CATE --specific_query example_query --number_of_data_points 500
+python src/main.py --number_of_nodes 10 20 --variable_dimensionality 3 --mechanism_family LINEAR --mechanism_args RNN,8 --expected_edges 1 --noise_distribution GAUSSIAN --noise_mode MULTIPLICATIVE --noise_args 0,1 --variable_type DISCRETE --markovian --control_positivity --causal_graph graph_file.txt --number_of_queries 2 --query_type CATE --specific_query example_query --number_of_data_points 500
 
 ```
 

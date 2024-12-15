@@ -28,7 +28,7 @@ class TestCausalProfiler(unittest.TestCase):
             number_of_nodes=(5, 5),  # fixed 5 nodes
             variable_dimensionality=(1, 1),
             mechanism_family=MechanismFamily.TABULAR,
-            expected_degree=1,
+            expected_edges=1,
             noise_mode=NoiseMode.ADDITIVE,
             noise_distribution=NoiseDistribution.UNIFORM,
             noise_args=[-1, 1],
