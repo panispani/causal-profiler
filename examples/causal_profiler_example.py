@@ -50,7 +50,9 @@ def continuous_scm():
     )
 
     # Step 2: Initialize the causal profiler with the space of interest
-    profiler = CausalProfiler(space1, return_adjacency_matrix=False)
+    profiler = CausalProfiler(
+        space_of_interest=space1, metric=ErrorMetric.L2, return_adjacency_matrix=False
+    )
 
     # Step 3: Sample an SCM and get the results
     data, (queries, estimates), (graph, index_to_variable) = (
@@ -77,9 +79,7 @@ def continuous_scm():
     user_estimates = [
         estimate + 0.1 * (i % 2 - 0.5) for i, estimate in enumerate(estimates)
     ]  # Dummy user estimates
-    error_l2 = profiler.evaluate_error(
-        estimated=user_estimates, target=estimates, metric=ErrorMetric.L2
-    )
+    error_l2 = profiler.evaluate_error(estimated=user_estimates, target=estimates)
     print(f"\nL2 Error between sampled and user-provided estimates: {error_l2}")
 
 
@@ -101,7 +101,9 @@ def discrete_scm():
         number_of_data_points=50,  # 50 data points
     )
 
-    profiler2 = CausalProfiler(space2, return_adjacency_matrix=True)
+    profiler2 = CausalProfiler(
+        space2, metric=ErrorMetric.MAPE, return_adjacency_matrix=True
+    )
     data2, (queries2, estimates2), (graph2, index_to_variable2) = (
         profiler2.generate_samples_and_queries()
     )
@@ -117,7 +119,6 @@ def discrete_scm():
     error_mape = profiler2.evaluate_error(
         estimated=[e + 0.05 for e in estimates2],
         target=estimates2,
-        metric=ErrorMetric.MAPE,
     )
     print(
         f"\nMAPE Error between sampled and user-provided estimates (Space 2): {error_mape}"
