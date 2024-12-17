@@ -119,6 +119,35 @@ class TestCausalProfiler(unittest.TestCase):
         error = profiler.evaluate_error(estimated=predicted_values, target=actual)
         self.assertAlmostEqual(error, 1.0)
 
+    def test_query_uniqueness(self):
+        random.seed(43)
+        np.random.seed(43)
+
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),  # TODO: breaks with (2,2)
+            mechanism_family=MechanismFamily.TABULAR,
+            expected_edges=1,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            markovian=True,
+            semi_markovian=False,
+            causal_graph=None,
+            control_positivity=False,
+            number_of_queries=100,
+            query_type=QueryType.CONDITIONAL,
+            number_of_data_points=50,
+        )
+
+        profiler = CausalProfiler(soi, return_adjacency_matrix=False)
+        data, (queries, estimates), graph = profiler.generate_samples_and_queries()
+
+        # Ensure uniqueness
+        q_strs = set(str(q) for q in queries)
+        self.assertEqual(len(q_strs), len(queries))
+
 
 if __name__ == "__main__":
     unittest.main()

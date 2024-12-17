@@ -31,7 +31,7 @@ class Sampler:
         space_of_interest: SpaceOfInterest,
         return_adjacency_matrix: bool = False,
         n_samples=10000,
-        max_query_attempts=10,  # Max number of times to retry sampling a query if the evaluation is NaN
+        max_query_attempts=100,  # Max number of times to retry sampling a query if the evaluation is NaN
     ):
         self.space_of_interest = space_of_interest
         self.n_samples = n_samples  # for queries evaluation
@@ -191,6 +191,62 @@ class Sampler:
 
         return sampled_values
 
+    def _try_distinct_condition_values(
+        self,
+        scm: SCM,
+        query: Query,
+        data: dict,
+        conditioning_label: str,
+        conditioning_vars: List[Variable],
+        fixed_values: Dict[str, Any],
+        seen_queries: Set[str],
+    ) -> float:
+        """
+        Try distinct values for the conditioning variable(s) when queries consistently return NaN.
+
+        Args:
+            scm (SCM): The SCM object.
+            query (Query): The query object.
+            data (dict): The dataset of the variables from which to pick distinct values.
+            conditioning_label (str): The label in query.vars_values that corresponds to conditioning variable.
+            conditioning_vars (List[Variable]): The conditioning variables.
+            fixed_values (Dict[str, Any]): The rest of the query's vars_values that should remain fixed.
+
+        Returns:
+            float: A non-NaN estimate if found, otherwise np.nan.
+        """
+        # Extract distinct candidate values for conditioning vars from data
+        # Assume a single conditioning variable for now. TODO for V_F
+        # If multiple vars: pick distinct rows from data[conditioning_var.name]
+        cond_data = {
+            var: value
+            for var, value in data.items()
+            if var in [var.name for var in conditioning_vars]
+        }
+
+        conditioning_var = conditioning_vars[0]
+        conditioning_data = cond_data[conditioning_var.name]
+
+        # Get distinct values. Since these are np arrays, use np.unique with axis=0 if multi-dim
+        distinct_values = np.unique(conditioning_data, axis=0)
+
+        num_data_points = len(distinct_values)
+        attempts = min(self.max_query_attempts, num_data_points)
+        for i in range(attempts):
+            new_query = copy.deepcopy(query)
+            # Keep fixed values the same
+            new_query.vars_values = copy.deepcopy(fixed_values)
+            # Pick a distinct conditioning value
+            new_query.vars_values[conditioning_label] = distinct_values[i]
+
+            if str(new_query) in seen_queries:
+                continue
+
+            estimate = self.query_evaluator.evaluate_query(scm, new_query)
+            if not math.isnan(estimate):
+                return new_query, estimate
+        return new_query, np.nan
+
     def _sample_and_evaluate_queries(self, scm: SCM) -> Tuple[List[Query], List[float]]:
         """
         Sample queries given the space_of_interest parameters.
@@ -215,6 +271,8 @@ class Sampler:
             for var_id, var in scm.variables.items()
             if not var.exogenous
         }
+
+        seen_queries = set()
 
         for _ in range(num_queries):
             for _ in range(self.max_query_attempts):
@@ -275,12 +333,52 @@ class Sampler:
                 else:
                     raise NotImplemented(f"{query_type} not supported!")
 
-                estimate = self.query_evaluator.evaluate_query(scm, new_query)
-
-                if not (math.isnan(estimate)):
-                    queries.append(copy.deepcopy(new_query))
-                    estimates.append(estimate)
+                if not str(new_query) in seen_queries:
+                    estimate = self.query_evaluator.evaluate_query(scm, new_query)
+                    if not (math.isnan(estimate)):
+                        seen_queries.add(str(new_query))
+                        queries.append(copy.deepcopy(new_query))
+                        estimates.append(estimate)
+                        break
+            else:
+                # Getting here means we didn't manage to sample a unique and non-nan query
+                # We'll try the fallback with the last "new_query" we tried to create (if it exists)
+                if "new_query" not in locals():
+                    # no query was attempted, just break
                     break
+                cond_label = None
+                cond_vars = []
+                fixed_values = {}
+                if query_type == QueryType.CONDITIONAL:
+                    # conditioning on X
+                    cond_label = "X"
+                    fixed_values["Y"] = new_query.vars_values["Y"]
+                    cond_vars = new_query.vars["X"]
+                elif query_type == QueryType.CATE:
+                    cond_label = "X"
+                    fixed_values["Y"] = new_query.vars_values["Y"]
+                    fixed_values["T"] = new_query.vars_values["T"]
+                    cond_vars = new_query.vars["X"]
+                elif query_type == QueryType.CTF_TE:
+                    cond_label = "V_F"
+                    fixed_values["Y"] = new_query.vars_values["Y"]
+                    fixed_values["T"] = new_query.vars_values["T"]
+                    cond_vars = new_query.vars["V_F"]
+                if cond_label is not None and len(cond_vars) > 0:
+                    new_query, estimate = self._try_distinct_condition_values(
+                        scm,
+                        new_query,
+                        data,
+                        cond_label,
+                        cond_vars,
+                        fixed_values,
+                        seen_queries,
+                    )
+                    if not math.isnan(estimate) and not str(new_query) in seen_queries:
+                        seen_queries.add(str(new_query))
+                        queries.append(copy.deepcopy(new_query))
+                        estimates.append(estimate)
+                # If still NaN or duplicate, we skip this query and move on
 
         return (queries, estimates)
 
@@ -306,7 +404,6 @@ class Sampler:
             raise NotImplementedError("Only markovian DAGs are supported for now")
         # 4. Initialize SCM
         scm = self._init_scm(cg)
-
         # 5. Generate data
         scm.reset_values(reset_noise=True)
         scm.sample_noise_variables()
