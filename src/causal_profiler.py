@@ -30,13 +30,27 @@ class CausalProfiler:
     def __init__(
         self,
         space_of_interest: SpaceOfInterest,
-        # metric is either a predefined ErrorMetric OR a function defined by the user
-        # the first argument of the function will be the estimated values by the user and the second one the target ones
-        # TODO: make this a docstring
         metric=Union[str, ErrorMetric, Callable[[np.ndarray, np.ndarray], float]],
         return_adjacency_matrix: bool = False,
         n_samples=10000,
     ):
+        """
+        Initialize the CausalProfiler.
+
+        Args:
+            space_of_interest (SpaceOfInterest): The space of interest from which to sample SCMs and queries.
+            metric (Union[str, ErrorMetric, Callable[[np.ndarray, np.ndarray], float]]):
+                The error metric to evaluate the difference between estimated query results and true query results.
+                This can be:
+                - An ErrorMetric enum value (preferred).
+                - A string representing a predefined ErrorMetric ('L1', 'L2', 'MSE', 'MAPE', 'HAMMING', 'COSINE').
+                - A custom callable function that takes (predicted_values, actual_values) and returns a float.
+            return_adjacency_matrix (bool): If True, returns the adjacency matrix of the sampled SCM. Otherwise, returns adjacency list.
+            n_samples (int): Number of samples for queries evaluation.
+
+        Returns:
+            None
+        """
         self.sampler = Sampler(
             space_of_interest=space_of_interest,
             return_adjacency_matrix=return_adjacency_matrix,
@@ -67,10 +81,17 @@ class CausalProfiler:
         Evaluate error/distance between predicted and actual query estimates.
 
         Args:
-            estimated: a list of floats [E1',E2',...,EN'] of user estimates.
-            target: a list of floats [E1,...,EN].
+            estimated: a list of floats [E1',E2',...,EN'] of user estimates. Some might be NaN.
+                       Can also be [(Q, E), ...], in which case Q is ignored and E is extracted.
+            target: a list of floats [E1,...,EN] representing the true query values.
+
         Returns:
-            A single float representing the computed error.
+            (error, num_failed):
+                error (float): The computed error based on non-NaN predicted values.
+                num_failed (int): The count of failed predictions (where predicted is NaN).
+
+        Note:
+            If all predictions are NaN, error = 0.0 and num_failed = len(estimated).
         """
         # Extract predicted values if they come as (Q, E)
         if len(target) == 0:
@@ -88,31 +109,45 @@ class CausalProfiler:
         if pred_values.shape != actual_values.shape:
             raise ValueError("predicted and actual must have the same length.")
 
+        # Count how many are NaN
+        nan_mask = np.isnan(pred_values)
+        num_failed = np.sum(nan_mask)
+
+        if np.any(nan_mask):
+            # Filter out NaNs for the error computation
+            pred_values = pred_values[~nan_mask]
+            actual_values = actual_values[~nan_mask]
+
+        if len(pred_values) == 0:
+            # All failed
+            return 0.0, num_failed
+
+        # Get the error for the non-Nan estimates
         if callable(self.metric):
-            return self.metric(pred_values, actual_values)
+            error = self.metric(pred_values, actual_values)
 
         elif self.metric == ErrorMetric.L1:
             # Mean L1 distance
-            return np.mean(np.abs(pred_values - actual_values))
+            error = np.mean(np.abs(pred_values - actual_values))
 
         elif self.metric == ErrorMetric.L2:
             # Mean L2 (Euclidean) distance
             # L2 can be interpreted as sqrt of mean squared error
-            return np.sqrt(np.mean((pred_values - actual_values) ** 2))
+            error = np.sqrt(np.mean((pred_values - actual_values) ** 2))
 
         elif self.metric == ErrorMetric.MSE:
-            return np.mean((pred_values - actual_values) ** 2)
+            error = np.mean((pred_values - actual_values) ** 2)
 
         elif self.metric == ErrorMetric.MAPE:
             # MAPE = mean(|(pred - actual)/actual|)*100
             # Need to handle division by zero
             denom = actual_values.copy()
             denom[denom == 0] = 1e-10  # small constant to avoid division by zero
-            return np.mean(np.abs((pred_values - actual_values) / denom)) * 100
+            error = np.mean(np.abs((pred_values - actual_values) / denom)) * 100
 
         elif self.metric == ErrorMetric.HAMMING:
             # Hamming distance: fraction of positions where predictions differ from actual
-            return np.mean(pred_values != actual_values)
+            error = np.mean(pred_values != actual_values)
 
         elif self.metric == ErrorMetric.COSINE:
             # Cosine distance = 1 - cosine similarity
@@ -123,9 +158,12 @@ class CausalProfiler:
             if norm_a == 0 or norm_b == 0:
                 # If either vector is zero vector, cosine distance could be defined as 1
                 # because they are orthogonal (or undefined)
-                return 1.0
-            cosine_similarity = dot / (norm_a * norm_b)
-            return 1.0 - cosine_similarity
+                error = 1.0
+            else:
+                cosine_similarity = dot / (norm_a * norm_b)
+                error = 1.0 - cosine_similarity
 
         else:
             raise ValueError(f"Unknown error metric: {self.metric}")
+
+        return error, num_failed

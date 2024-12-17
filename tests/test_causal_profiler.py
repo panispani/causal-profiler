@@ -14,6 +14,7 @@ from sampler import Sampler
 from query import Query
 from variable import Variable
 from causal_profiler import CausalProfiler
+import math
 
 
 class TestCausalProfiler(unittest.TestCase):
@@ -56,7 +57,7 @@ class TestCausalProfiler(unittest.TestCase):
         self.assertEqual(len(queries), 2)
         self.assertEqual(len(estimates), 2)
         for q, e in zip(queries, estimates):
-            print(f"Query: {q}, Estimate: {e}")
+            # print(f"Query: {q}, Estimate: {e}")
             self.assertTrue(isinstance(q, Query))
             self.assertTrue(isinstance(e, float) or isinstance(e, np.number))
 
@@ -75,30 +76,35 @@ class TestCausalProfiler(unittest.TestCase):
 
         # L1 error: mean(|pred - actual|) = mean(|[1-2, 3-2]|) = mean([1,1])=1
         profiler.set_metric(ErrorMetric.L1)
-        error = profiler.evaluate_error(estimated=predicted, target=actual)
+        error, failures = profiler.evaluate_error(estimated=predicted, target=actual)
         self.assertAlmostEqual(error, 1.0)
+        self.assertEqual(failures, 0)
 
         # L2 error: sqrt(mean((pred-actual)^2)) = sqrt(( (1-2)^2+(3-2)^2 )/2) = sqrt((1+1)/2)=sqrt(1)=1
         profiler.set_metric(ErrorMetric.L2)
-        error = profiler.evaluate_error(estimated=predicted, target=actual)
+        error, failures = profiler.evaluate_error(estimated=predicted, target=actual)
         self.assertAlmostEqual(error, 1.0)
+        self.assertEqual(failures, 0)
 
         # MSE: mean((pred-actual)^2) = (1+1)/2=1
         profiler.set_metric(ErrorMetric.MSE)
-        error = profiler.evaluate_error(estimated=predicted, target=actual)
+        error, failures = profiler.evaluate_error(estimated=predicted, target=actual)
         self.assertAlmostEqual(error, 1.0)
+        self.assertEqual(failures, 0)
 
         # MAPE: mean(|(pred-actual)/actual|)*100 = ((|1-2|/2) + (|3-2|/2))/2 *100
         # = ((1/2)+(1/2))/2 *100 = (0.5+0.5)/2 *100= (1.0/2)*100=50
         profiler.set_metric(ErrorMetric.MAPE)
-        error = profiler.evaluate_error(estimated=predicted, target=actual)
+        error, failures = profiler.evaluate_error(estimated=predicted, target=actual)
         self.assertAlmostEqual(error, 50.0)
+        self.assertEqual(failures, 0)
 
         # Hamming: fraction of positions that differ
         # predicted=[1.0,3.0], actual=[2.0,2.0], both differ, so hamming = 2/2=1
         profiler.set_metric(ErrorMetric.HAMMING)
-        error = profiler.evaluate_error(estimated=predicted, target=actual)
+        error, failures = profiler.evaluate_error(estimated=predicted, target=actual)
         self.assertAlmostEqual(error, 1.0)
+        self.assertEqual(failures, 0)
 
         # Cosine distance:
         # pred=[1,3], actual=[2,2]
@@ -107,8 +113,9 @@ class TestCausalProfiler(unittest.TestCase):
         # cos_sim=8/(sqrt(10)*sqrt(8)) = 8/(sqrt(80))=8/(8.944...)~0.8944
         # cos_distance=1-0.8944=0.1056 approx
         profiler.set_metric(ErrorMetric.COSINE)
-        error = profiler.evaluate_error(predicted, actual)
+        error, failures = profiler.evaluate_error(predicted, actual)
         self.assertAlmostEqual(error, 0.1056, places=4)
+        self.assertEqual(failures, 0)
 
         # Also test when predicted also includes queries
         predicted_values = [
@@ -116,8 +123,32 @@ class TestCausalProfiler(unittest.TestCase):
             (Query(QueryType.CONDITIONAL, {}), 3.0),
         ]
         profiler.set_metric(ErrorMetric.L1)
-        error = profiler.evaluate_error(estimated=predicted_values, target=actual)
+        error, failures = profiler.evaluate_error(
+            estimated=predicted_values, target=actual
+        )
         self.assertAlmostEqual(error, 1.0)
+        self.assertEqual(failures, 0)
+
+    def test_evaluate_error_nan(self):
+        profiler = CausalProfiler(
+            SpaceOfInterest(), metric=ErrorMetric.L1, return_adjacency_matrix=False
+        )
+
+        predicted = [1.0, float("nan"), 3.0]
+        actual = [2.0, 2.0, 2.0]
+        profiler.set_metric(ErrorMetric.L1)
+        error, failures = profiler.evaluate_error(estimated=predicted, target=actual)
+        # Non-NaN are at indices 0 and 2: error=mean(|[1-2,3-2]|)=1.0, failures=1
+        self.assertAlmostEqual(error, 1.0)
+        self.assertEqual(failures, 1)
+
+        # If all are NaN
+        predicted = [float("nan"), float("nan")]
+        actual = [1.0, 1.0]
+        error, failures = profiler.evaluate_error(estimated=predicted, target=actual)
+        # error=0.0, failures=2
+        self.assertEqual(error, 0.0)
+        self.assertEqual(failures, 2)
 
     def test_query_uniqueness(self):
         random.seed(43)

@@ -79,8 +79,11 @@ def continuous_scm():
     user_estimates = [
         estimate + 0.1 * (i % 2 - 0.5) for i, estimate in enumerate(estimates)
     ]  # Dummy user estimates
-    error_l2 = profiler.evaluate_error(estimated=user_estimates, target=estimates)
+    error_l2, num_failed = profiler.evaluate_error(
+        estimated=user_estimates, target=estimates
+    )
     print(f"\nL2 Error between sampled and user-provided estimates: {error_l2}")
+    print(f"Number of failed to estimate queries: {num_failed}")
 
 
 def discrete_scm():
@@ -116,13 +119,15 @@ def discrete_scm():
     print(graph2, index_to_variable2)
 
     # Compute another metric
-    error_mape = profiler2.evaluate_error(
+    error_mape, num_failed = profiler2.evaluate_error(
+        # estimated=[e + 0.05 for e in estimates2[:-1]] + [float("NaN")],
         estimated=[e + 0.05 for e in estimates2],
         target=estimates2,
     )
     print(
         f"\nMAPE Error between sampled and user-provided estimates (Space 2): {error_mape}"
     )
+    print(f"Number of failed to estimate queries: {num_failed}")
 
 
 if __name__ == "__main__":
