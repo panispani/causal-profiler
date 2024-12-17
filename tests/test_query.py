@@ -13,6 +13,7 @@ class TestQuery(unittest.TestCase):
         self.X = [Variable(name="X")]
         self.S = [Variable(name="S")]
         self.M = [Variable(name="M")]
+        self.V_F = [Variable(name="V_F")]
 
     def test_conditional_query(self):
         """Test the string representation of a CONDITIONAL query"""
@@ -166,6 +167,60 @@ class TestQuery(unittest.TestCase):
         self.assertEqual(query.vars["Y"], self.Y)
         self.assertEqual(query.vars["T"], self.T)
         self.assertEqual(query.vars["X"], self.X)
+
+    def test_get_target_info(self):
+        """Test retrieving target variables."""
+        query = Query.createL1Conditional(Y=self.Y, X=self.X, Y_value=5, X_value=1)
+        self.assertEqual(query.get_target_info(), ("Y", self.Y))
+
+    def test_get_intervened_info(self):
+        """Test retrieving intervened variables."""
+        query_ate = Query.createL2ATE(Y=self.Y, T=self.T, T1_value=1, T0_value=0)
+        self.assertEqual(query_ate.get_intervened_info(), ("T", self.T))
+
+        query_ctf_te = Query.createL3CtfTE(
+            Y=self.Y,
+            T=self.T,
+            V_F=self.V_F,
+            T1_value=1,
+            T0_value=0,
+            V_F_value=[0],
+            Y_value=1,
+        )
+        self.assertEqual(query_ctf_te.get_intervened_info(), ("T", self.T))
+
+        # CONDITIONAL query does not have intervened variables
+        query_conditional = Query.createL1Conditional(
+            Y=self.Y, X=self.X, Y_value=5, X_value=1
+        )
+        self.assertEqual(query_conditional.get_intervened_info(), (None, []))
+
+    def test_get_conditioned_info(self):
+        """Test retrieving conditioning variables."""
+        query_conditional = Query.createL1Conditional(
+            Y=self.Y, X=self.X, Y_value=5, X_value=1
+        )
+        self.assertEqual(query_conditional.get_conditioned_info(), ("X", self.X))
+
+        query_cate = Query.createL2CATE(
+            Y=self.Y, T=self.T, X=self.X, T1_value=1, T0_value=0, X_value=2
+        )
+        self.assertEqual(query_cate.get_conditioned_info(), ("X", self.X))
+
+        query_ctf_te = Query.createL3CtfTE(
+            Y=self.Y,
+            T=self.T,
+            V_F=self.V_F,
+            T1_value=1,
+            T0_value=0,
+            V_F_value=[0],
+            Y_value=1,
+        )
+        self.assertEqual(query_ctf_te.get_conditioned_info(), ("V_F", self.V_F))
+
+        # ATE does not have conditioning variables
+        query_ate = Query.createL2ATE(Y=self.Y, T=self.T, T1_value=1, T0_value=0)
+        self.assertEqual(query_ate.get_conditioned_info(), (None, []))
 
 
 if __name__ == "__main__":

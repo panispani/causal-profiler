@@ -1,10 +1,15 @@
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 from variable import Variable
 from constants import QueryType
 from utils import ensure_list
 
 
 class Query:
+    """
+    Represents a probabilistic or causal query, supporting various query types
+    (e.g., conditional probabilities, causal effects, and counterfactuals).
+    """
+
     def __init__(
         self,
         query_type: QueryType,
@@ -12,10 +17,12 @@ class Query:
         vars_values: Dict[str, Any] = {},
     ):
         """
+        Initializes a Query instance.
+
         Args:
-            query_type
-            vars:
-                dictionary from variable "label" to variable object.
+            query_type (QueryType): The type of query (e.g., CONDITIONAL, ATE, CATE).
+            vars (Dict[str, List[Variable]]):
+                Mapping (dict) of variable labels (e.g., 'Y', 'X') to Variable objects.
                 The labels are used to identify the different positions in each query.
                 For the different queries see below. e.g. "T" is a label for treatment.
                 vars_values: dictionary that maps any labels to set values.
@@ -26,16 +33,79 @@ class Query:
                 Note that the variable.value has nothing to do with the provided values.
                 The variable.value will be reset once we sample once, the provided value
                 is what we want to use in the query to estimate it.
+            vars_values (Dict[str, Any]): Mapping of variable labels to their desired values.
+
+        Raises:
+            AssertionError: If query_type is not a valid QueryType.
         """
         assert query_type in QueryType, f"Invalid query type {query_type}"
         self.type = query_type
         self.vars = vars
         self.vars_values = vars_values
 
+    def get_conditioned_info(self) -> Tuple[str, List[Variable]]:
+        """
+        Returns:
+            (conditioning_label, conditioning_vars):
+                conditioning_label: str or None
+                    The label in vars_values that corresponds to the conditioning variable(s)
+                    (e.g. "X" for CONDITIONAL/CATE, "V_F" for CTF_TE)
+                conditioning_vars: List[Variable]
+                    The list of conditioning variables.
+
+        If the query type does not have a conditioning variable (e.g. ATE), returns (None, []).
+        """
+        if self.type == QueryType.CONDITIONAL:
+            return "X", self.vars.get("X", [])
+        elif self.type == QueryType.CATE:
+            return "X", self.vars.get("X", [])
+        elif self.type == QueryType.CTF_TE:
+            return "V_F", self.vars.get("V_F", [])
+        else:
+            return None, []
+
+    def get_intervened_info(self) -> Tuple[str, List[Variable]]:
+        """
+        Retrieves intervened variable(s) and their label.
+
+        Returns:
+            Tuple[str, List[Variable]]:
+                intervened_label: str or None
+                    Label for the intervened variables (e.g., "T" for ATE, CATE, ITE).
+                intervened_vars: List[Variable]
+                    List of intervened variables.
+
+        If no intervention exists, returns (None, []).
+        """
+        if self.type in {
+            QueryType.ATE,
+            QueryType.CATE,
+            QueryType.ITE,
+            QueryType.CTF_TE,
+        }:
+            return "T", self.vars.get("T", [])
+        return None, []
+
+    def get_target_info(self) -> Tuple[str, List[Variable]]:
+        """
+        Retrieves the target variable(s) and their label.
+
+        Returns:
+            Tuple[str, List[Variable]]:
+                target_label: str
+                    Label for the target variable (always "Y").
+                target_vars: List[Variable]
+                    List of target variables being estimated.
+        """
+        return "Y", self.vars.get("Y", [])
+
     def __str__(self) -> str:
         """
-        Write the query in a human readable form ready for printing
-        TODO: HANDLE IF VARIABLE HAS BATCH DIMENSION, PRINT SEPARATE QUERIES
+        Returns a human-readable string representation of the query.
+
+        Returns:
+            str: Formatted query string.
+        TODO: if variables have batch dimensions, printing won't be pretty this way
         """
         if self.type == QueryType.CONDITIONAL:
             # P(Y | X)
