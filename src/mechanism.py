@@ -182,7 +182,15 @@ def create_tabular_function(
 
         # Initialize output array
         batch_size = inputs_array.shape[0]
-        output = np.full((batch_size,), np.nan)  # Default value if no match is found
+
+        # Initialize output array based on inputs_array dtype
+        if inputs_array.dtype == np.int64:
+            default_value = -1
+            dtype = np.int64
+        else:
+            default_value = np.nan
+            dtype = np.float64
+        output = np.full((batch_size,), default_value, dtype=dtype)
         output[match_found] = output_values[match_indices[match_found]]
 
         # Reshape output to match the expected dimensionality

@@ -107,6 +107,7 @@ class TestTabularFunction(unittest.TestCase):
 
         # Assert equality
         np.testing.assert_array_equal(output, expected_output)
+        self.assertEqual(output.dtype, np.int64)
 
 
 if __name__ == "__main__":
