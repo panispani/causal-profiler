@@ -63,7 +63,15 @@ class SCM:
                 name=f"U_{variable.name}",
                 dimensionality=variable.dimensionality,
                 exogenous=True,
+                # TODO: num_discrete_values
+                # TODO: variable type should always be continuous and not have num of discrete values.
+                # discretization should happen in mechanism.py
                 variable_type=variable.variable_type,
+                num_discrete_values=(
+                    len(variable.noise_regions) + 1
+                    if variable.variable_type == VariableDataType.DISCRETE
+                    else None
+                ),
                 noise_regions=variable.noise_regions,
             )
             noise_var_id = noise_var.name

@@ -26,18 +26,21 @@ class TestSampler(unittest.TestCase):
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
             noise_regions=[0.5],  # Binary
         )
         X1 = Variable(
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=3,  # TODO: num_discrete_values
             noise_regions=[0.2, 0.5],  # Ternary
         )
         X2 = Variable(
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
             noise_regions=[0.6],  # Binary
         )
 

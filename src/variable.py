@@ -14,6 +14,7 @@ class Variable:
         # Noise_regions default the noise variable to be integer with no bounds
         # Specify bounds from 0 to 1 to indicate a categorical variable
         noise_regions: Optional[List[float]] = None,
+        num_discrete_values: int = None,
         variable_role: VariableRole = VariableRole.UNKNOWN,
     ):
         if not isinstance(name, str):
@@ -28,11 +29,12 @@ class Variable:
         self.variable_type = variable_type
         self.variable_role = variable_role
         if self.variable_type == VariableDataType.DISCRETE:
+            assert num_discrete_values is not None
             self.noise_regions = noise_regions
-            self.num_discrete_values = len(self.noise_regions) + 1
+            self.num_discrete_values = num_discrete_values
         else:
             self.noise_regions = None
-            self.num_discrete_values = 0
+            self.num_discrete_values = None
 
     def _process_value(self, value: Any, dimensionality: int) -> Optional[np.ndarray]:
         """

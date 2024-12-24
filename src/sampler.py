@@ -119,6 +119,8 @@ class Sampler:
                         *self.space_of_interest.number_of_categories
                     )
                 # TODO: probably need a different way to specify this
+                # TODO: num_discrete_values
+                # THIS IS WRONG, V^PA(V)
                 noise_regions = np.sort(np.random.rand(num_categories - 1)).tolist()
 
             var = Variable(
@@ -126,6 +128,11 @@ class Sampler:
                 dimensionality=variable_dimensionality,
                 exogenous=False,  # For a Markovian SCM, typically internal vars are not exogenous
                 variable_type=self.space_of_interest.variable_type,  # TODO: support for mixed SCMs
+                num_discrete_values=(
+                    self.space_of_interest.number_of_categories
+                    if self.space_of_interest.variable_type is VariableDataType.DISCRETE
+                    else None
+                ),
                 noise_regions=noise_regions,
             )
             variables.append(var)

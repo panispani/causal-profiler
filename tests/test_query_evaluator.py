@@ -38,10 +38,16 @@ class TestQueryEvaluator(unittest.TestCase):
         Test conditional evaluation on a simple discrete SCM.
         """
         X = Variable(
-            name="X", variable_type=VariableDataType.DISCRETE, noise_regions=[0.2]
+            name="X",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
+            noise_regions=[0.2],
         )
         Y = Variable(
-            name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.1, 0.6]
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=3,  # TODO: num_discrete_values
+            noise_regions=[0.1, 0.6],
         )
         scm = SCM(
             variables=[X, Y],
@@ -101,19 +107,57 @@ class TestQueryEvaluator(unittest.TestCase):
         estimate = self.query_evaluator.evaluate_query(scm, query)
         print(f"Estimate: {estimate}")
 
+    # For now: CATE doesn't support continuous variables
+    # def test_evaluate_CATE_continuous_SCM(self):
+    #     """
+    #     Test CATE evaluation on a simple continuous SCM.
+    #     """
+    #     # Create SCM
+    #     X = Variable(name="X", variable_type=VariableDataType.CONTINUOUS)
+    #     Y = Variable(name="Y", variable_type=VariableDataType.CONTINUOUS)
+    #     Z = Variable(name="Z", variable_type=VariableDataType.CONTINUOUS)
+    #     scm = SCM(
+    #         variables=[X, Y, Z],
+    #         noise_distribution=NoiseDistribution.GAUSSIAN,
+    #         noise_mode=NoiseMode.FUNCTIONAL,
+    #         noise_args=[0, 1],
+    #     )
+    #     scm.add_edges([(Z, X), (Z, Y), (X, Y)])
+    #     for variable in [X, Y, Z]:
+    #         scm.set_function(variable, MechanismFamily.LINEAR)
+
+    #     # Create CATE Query:
+    #     # Format: E[Y | do(T=1), X=x] - E[Y | do(T=0), X=x]
+    #     # Here:   E[Y | do(X=1), Z=z] - E[Y | do(X=0), Z=z]
+    #     query = Query.createL2CATE(Y=Y, T=X, T1_value=1, T0_value=0, X=Z, X_value=0)
+
+    #     # Evaluate query
+    #     estimate = self.query_evaluator.evaluate_CATE(scm, query)
+    #     self.assertIsNotNone(estimate, "CATE estimate should not be None")
+    #     print(f"CATE Estimate: {estimate}")
+
     def test_evaluate_CATE_discrete_SCM(self):
         """
         Test CATE evaluation on a simple continuous SCM.
         """
         # Create SCM
         X = Variable(
-            name="X", variable_type=VariableDataType.DISCRETE, noise_regions=[0.2]
+            name="X",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
+            noise_regions=[0.2],
         )
         Y = Variable(
-            name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.1, 0.6]
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=3,  # TODO: num_discrete_values
+            noise_regions=[0.1, 0.6],
         )
         Z = Variable(
-            name="Z", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+            name="Z",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
+            noise_regions=[0.5],
         )
         scm = SCM(
             variables=[X, Y, Z],
@@ -166,16 +210,28 @@ class TestQueryEvaluator(unittest.TestCase):
         """
         # Create variables
         T = Variable(
-            name="T", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+            name="T",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
+            noise_regions=[0.5],
         )
         Y = Variable(
-            name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.4]
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
+            noise_regions=[0.4],
         )
         X1 = Variable(
-            name="X1", variable_type=VariableDataType.DISCRETE, noise_regions=[0.6]
+            name="X1",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
+            noise_regions=[0.6],
         )
         X2 = Variable(
-            name="X2", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+            name="X2",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,  # TODO: num_discrete_values
+            noise_regions=[0.5],
         )
 
         # Create SCM

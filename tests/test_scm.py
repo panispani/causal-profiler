@@ -162,7 +162,8 @@ class TestSCM(unittest.TestCase):
             name="D",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
-            noise_regions=[0],
+            num_discrete_values=2,
+            noise_regions=[0],  # TODO: num_discrete_values
         )
         self.scm.add_variable(D)
         self.scm.set_function(D, MechanismFamily.TABULAR, mechanism_args=[])
@@ -174,13 +175,22 @@ class TestSCM(unittest.TestCase):
     def test_tabular_function(self):
         # Test setting a tabular mechanism
         A = Variable(
-            name="A", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0]
+            name="A",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+            noise_regions=[1.0],  # TODO: num_discrete_values
         )
         B = Variable(
-            name="B", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0]
+            name="B",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+            noise_regions=[1.0],  # TODO: num_discrete_values
         )
         C = Variable(
-            name="C", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0]
+            name="C",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+            noise_regions=[1.0],  # TODO: num_discrete_values
         )
         self.scm = SCM(
             variables=[A, B, C],

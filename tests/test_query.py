@@ -94,17 +94,29 @@ class TestQuery(unittest.TestCase):
         """
         # Create variables
         Y = Variable(
-            name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+            noise_regions=[0.5],  # TODO: num_discrete_values
         )
         T = Variable(
-            name="T", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+            name="T",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+            noise_regions=[0.5],  # TODO: num_discrete_values
         )
         V_F = [
             Variable(
-                name="X1", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+                name="X1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+                noise_regions=[0.5],  # TODO: num_discrete_values
             ),
             Variable(
-                name="X2", variable_type=VariableDataType.DISCRETE, noise_regions=[0.5]
+                name="X2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+                noise_regions=[0.5],  # TODO: num_discrete_values
             ),
         ]
 
