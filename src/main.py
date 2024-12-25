@@ -43,6 +43,18 @@ class Config:
     """Distribution of noise variables"""
     noise_args: str = "-1,1"
     """Comma-separated values (e.g., '-1,1') to be converted to a list"""
+    number_of_noise_regions: str = "all"
+    """
+    Used to specify the number of noise regions in mechanisms
+    'all' is a variable that can be used in any expression. it indicates \\Omega(V)^\\Omega(PA(V))
+    number_of_noise_regions defaults to 'all'
+    Examples:
+        1 - deterministic mechanism
+        3 - any positive integer
+        N - or any python expression
+        (1, N) - interval
+        all/2
+    """
     variable_type: VariableDataType = VariableDataType.CONTINUOUS
     """'continuous' or 'discrete'. We assume a variable and its noise have the same type"""
     markovian: bool = False
@@ -102,6 +114,7 @@ def main():
         number_of_categories=args.number_of_categories,
         noise_distribution=args.noise_distribution,
         noise_args=args.noise_args,
+        number_of_noise_regions=args.number_of_noise_regions,
         variable_type=args.variable_type,
         markovian=args.markovian,
         semi_markovian=args.semi_markovian,

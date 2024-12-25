@@ -108,7 +108,7 @@ class Query:
         TODO: if variables have batch dimensions, printing won't be pretty this way
         """
         if self.type == QueryType.CONDITIONAL:
-            # P(Y | X)
+            # P(Y=y | X=x)
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             X_vars = ", ".join(str(v) for v in self.vars.get("X", []))
             Y_value = self.vars_values["Y"]

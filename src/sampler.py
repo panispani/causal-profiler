@@ -111,6 +111,8 @@ class Sampler:
 
         variables = []
         for var_name in graph.keys():
+            # actually, you don't know the number of noise regions for sure until the graph is final,
+            # this is because 'all' depends on the number of parents of the variable in question
             noise_regions = None
             if self.space_of_interest.variable_type == VariableDataType.DISCRETE:
                 num_categories = self.space_of_interest.number_of_categories

@@ -21,6 +21,7 @@ class SpaceOfInterest:
         number_of_categories=2,
         noise_mode=NoiseMode.ADDITIVE,
         noise_distribution=NoiseDistribution.UNIFORM,
+        number_of_noise_regions="all",
         noise_args=[-1, 1],
         variable_type=VariableDataType.CONTINUOUS,
         markovian=True,
@@ -78,6 +79,18 @@ class SpaceOfInterest:
                 e.g. additive, multiplicative, etc.
             noise_distribution: (enum)
                 Distribution of noise variables e.g. Uniform
+            number_of_noise_regions:
+                Used to specify the number of noise regions in mechanisms
+                This is an indicator of stochasticity/complexity. The more the
+                number of noise regions, the more random / stochastic is the mechanism
+                'all' is a variable that can be used in any expression. it indicates \\Omega(V)^\\Omega(PA(V))
+                number_of_noise_regions defaults to 'all'
+                Examples:
+                    1 - deterministic mechanism
+                    3 - any positive integer
+                    N - or any python expression
+                    (1, N) - interval
+                    all/2
             noise_args:
                 Arguments to the noise distribution
                 e.g. [-1, 1] and Uniform give U(-1, 1)
@@ -169,6 +182,16 @@ class SpaceOfInterest:
         assert (
             noise_distribution in NoiseDistribution
         ), f"noise_distribution must be in {NoiseDistribution}"
+        assert isinstance(
+            number_of_noise_regions, (str, tuple, int)
+        ), "number_of_noise_regions must be an int, an expression or a range (can include expression)"
+        if (
+            isinstance(number_of_noise_regions, tuple)
+            and isinstance(number_of_noise_regions[0], int)
+            and isinstance(number_of_noise_regions[1], int)
+        ):
+            assert number_of_noise_regions[0] <= number_of_noise_regions[1]
+
         assert (
             isinstance(noise_args, list) and len(noise_args) == 2
         ), "noise_args must be a list of two elements"
@@ -204,6 +227,7 @@ class SpaceOfInterest:
             else number_of_categories
         )
         self.noise_distribution = noise_distribution
+        self.number_of_noise_regions = number_of_noise_regions
         self.noise_mode = noise_mode
         self.noise_args = noise_args
         self.variable_type = variable_type
@@ -228,6 +252,7 @@ class SpaceOfInterest:
             "expected_edges": self.expected_edges,
             "number_of_categories": self.number_of_categories,
             "noise_distribution": self.noise_distribution,
+            "number_of_noise_regions": self.number_of_noise_regions,
             "noise_mode": self.noise_mode,
             "noise_args": self.noise_args,
             "variable_type": self.variable_type,
@@ -270,6 +295,9 @@ class SpaceOfInterest:
             expected_edges=ensure_tuple_if_list(data["expected_edges"]),
             number_of_categories=ensure_tuple_if_list(data["number_of_categories"]),
             noise_distribution=NoiseDistribution(data["noise_distribution"]),
+            number_of_noise_regions=ensure_tuple_if_list(
+                data["number_of_noise_regions"]
+            ),
             noise_mode=NoiseMode(data["noise_mode"]),
             noise_args=data["noise_args"],
             variable_type=VariableDataType(data["variable_type"]),
@@ -297,6 +325,7 @@ class SpaceOfInterest:
             f"  number_of_categories:'{self.number_of_categories}',\n"
             f"  noise_mode='{self.noise_mode}',\n"
             f"  noise_distribution='{self.noise_distribution}',\n"
+            f"  number_of_noise_regions='{self.number_of_noise_regions}',\n"
             f"  noise_args={self.noise_args},\n"
             f"  variable_type='{self.variable_type}',\n"
             f"  markovian={self.markovian},\n"
@@ -327,6 +356,7 @@ class SpaceOfInterest:
             and self.number_of_categories == other.number_of_categories
             and self.noise_mode == other.noise_mode
             and self.noise_distribution == other.noise_distribution
+            and self.number_of_noise_regions == other.number_of_noise_regions
             and self.noise_args == other.noise_args
             and self.variable_type == other.variable_type
             and self.markovian == other.markovian

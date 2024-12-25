@@ -21,6 +21,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
         self.assertEqual(space.mechanism_args, None)
         self.assertEqual(space.expected_edges, "")
+        self.assertEqual(space.number_of_noise_regions, "all")
         self.assertEqual(space.number_of_categories, 2)
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
         self.assertEqual(space.noise_mode, NoiseMode.ADDITIVE)
@@ -68,6 +69,25 @@ class TestSpaceOfInterest(unittest.TestCase):
 
         with self.assertRaises(AssertionError):
             SpaceOfInterest(expected_edges=(4, 3))
+
+    def test_number_of_noise_regions(self):
+        space = SpaceOfInterest(number_of_noise_regions=(1, 5))
+        self.assertEqual(space.number_of_noise_regions, (1, 5))
+
+        space = SpaceOfInterest(number_of_noise_regions=1)
+        self.assertEqual(space.number_of_noise_regions, 1)
+
+        space = SpaceOfInterest(number_of_noise_regions=4)
+        self.assertEqual(space.number_of_noise_regions, 4)
+
+        space = SpaceOfInterest(number_of_noise_regions="log(N)")
+        self.assertEqual(space.number_of_noise_regions, "log(N)")
+
+        space = SpaceOfInterest(number_of_noise_regions=(1, "log(N)"))
+        self.assertEqual(space.number_of_noise_regions, (1, "log(N)"))
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(number_of_noise_regions=(4, 3))
 
     def test_number_of_categories(self):
         space = SpaceOfInterest(number_of_categories=(1, 5))
@@ -155,6 +175,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             number_of_categories=(1, 5),
             noise_distribution=NoiseDistribution.GAUSSIAN,
             noise_mode=NoiseMode.MULTIPLICATIVE,
+            number_of_noise_regions=(1, "N"),
             noise_args=[0, 1],
             variable_type=VariableDataType.DISCRETE,
             markovian=False,
@@ -179,6 +200,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.number_of_categories, (1, 5))
         self.assertEqual(loaded_space.noise_distribution, NoiseDistribution.GAUSSIAN)
         self.assertEqual(loaded_space.noise_mode, NoiseMode.MULTIPLICATIVE)
+        self.assertEqual(loaded_space.number_of_noise_regions, (1, "N"))
         self.assertEqual(loaded_space.noise_args, [0, 1])
         self.assertEqual(loaded_space.variable_type, VariableDataType.DISCRETE)
         self.assertFalse(loaded_space.markovian)
