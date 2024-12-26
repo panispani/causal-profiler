@@ -50,7 +50,7 @@ class TestSampler(unittest.TestCase):
             ([(0, 1), (1, 0), (1, 1)], 0),
         ]
 
-    def test_sampler(self):
+    def test_sampler_generate_samples_and_queries(self):
         # Fixed seed for reproducibility
         random.seed(42)
         np.random.seed(42)
@@ -96,6 +96,98 @@ class TestSampler(unittest.TestCase):
         self.assertIsInstance(graph, dict)
         # Keys should match variable IDs
         self.assertEqual(set(index_to_variable), set(data.keys()))
+
+    def test_noise_regions_handling(self):  # TODO
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=4,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="V_to_PA",
+            number_of_data_points=50,
+        )
+
+        sampler = Sampler(soi)
+        scm = sampler._init_scm({"X1": ["X2"], "X2": ["X3"], "X3": []})  # Sample graph
+        for var in scm.variables.values():
+            if var.exogenous:
+                self.assertIsNotNone(var.noise_regions)
+                self.assertTrue(all(0 <= region <= 1 for region in var.noise_regions))
+
+    def test_noise_regions_range(self):
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=3,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions=(3, 10),  # Range of noise regions
+            number_of_data_points=50,
+        )
+
+        sampler = Sampler(soi)
+        scm = sampler._init_scm({"X1": ["X2"], "X2": ["X3"], "X3": []})  # Sample graph
+        for var in scm.variables.values():
+            if var.exogenous:
+                self.assertIsNotNone(var.noise_regions)
+                print(var.name)
+                print(var.noise_regions)
+                self.assertTrue(3 <= len(var.noise_regions) + 1 <= 10)
+
+    def test_noise_regions_expression(self):
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=3,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="V_to_PA / 2",  # Expression for noise regions
+            number_of_data_points=50,
+        )
+
+        sampler = Sampler(soi)
+        scm = sampler._init_scm({"X1": ["X2"], "X2": ["X3"], "X3": []})  # Sample graph
+
+        self.assertEqual(len(scm.variables["U_X1"].noise_regions) + 1, 1)
+        self.assertEqual(len(scm.variables["U_X2"].noise_regions) + 1, 13)
+        self.assertEqual(len(scm.variables["U_X3"].noise_regions) + 1, 13)
+        # self.assertEqual(scm.variables["X1"].noise_regions, None) # TODO
+        # self.assertEqual(scm.variables["X2"].noise_regions, None)
+        # self.assertEqual(scm.variables["X3"].noise_regions, None)
+
+    def test_noise_regions_all(self):
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=3,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="V_to_PA",
+            number_of_data_points=50,
+        )
+
+        sampler = Sampler(soi)
+        scm = sampler._init_scm({"X1": ["X2"], "X2": ["X3"], "X3": []})  # Sample graph
+
+        self.assertEqual(len(scm.variables["U_X1"].noise_regions) + 1, 3)
+        self.assertEqual(len(scm.variables["U_X2"].noise_regions) + 1, 27)
+        self.assertEqual(len(scm.variables["U_X3"].noise_regions) + 1, 27)
+        # self.assertEqual(scm.variables["X1"].noise_regions, None)
+        # self.assertEqual(scm.variables["X2"].noise_regions, None)
+        # self.assertEqual(scm.variables["X3"].noise_regions, None)
 
 
 if __name__ == "__main__":

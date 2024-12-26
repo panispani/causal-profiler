@@ -44,6 +44,9 @@ class SCM:
         for var in variables or []:
             self.add_variable(var)
 
+    def count_endogenous_variables(self):
+        return len(self.variables) - len(self.noise_variables)
+
     def add_variable(self, variable: Variable):
         """
         Add a variable to the SCM. All non-exogenous variables immediately get an exogenous parent.

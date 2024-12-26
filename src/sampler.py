@@ -109,10 +109,10 @@ class Sampler:
         var_dim_min, var_dim_max = self.space_of_interest.variable_dimensionality
         variable_dimensionality = random.randint(var_dim_min, var_dim_max)
 
-        variables = []
+        variables: List[Variable] = []
         for var_name in graph.keys():
             # actually, you don't know the number of noise regions for sure until the graph is final,
-            # this is because 'all' depends on the number of parents of the variable in question
+            # this is because 'V_to_PA' depends on the number of parents of the variable in question
             noise_regions = None
             if self.space_of_interest.variable_type == VariableDataType.DISCRETE:
                 num_categories = self.space_of_interest.number_of_categories
@@ -155,7 +155,89 @@ class Sampler:
                 scm.add_edge(var_dict[parent_name], var_dict[child_name])
 
         mechanism_family = self.space_of_interest.mechanism_family
-        for var in variables:
+        # Compute the noise regions because the graph is now final
+        for var in scm.variables.values():
+
+            def compute_V_to_PA_value():
+                """
+                Compute the value of the 'V_to_PA' variable for the given exogenous var
+                |V|^|Pa(V)|
+                """
+                assert (
+                    var.exogenous
+                ), "'V_to_PA' values exist only for exogenous variables"
+                # Iterate over the children of the exogenous variable
+                all_noise_regions = 1
+                for child_id in scm.children.get(var.name, []):
+                    child_var = scm.variables[child_id]
+                    if child_var.variable_type == VariableDataType.DISCRETE:
+                        all_noise_regions = max(
+                            all_noise_regions,
+                            child_var.num_discrete_values
+                            ** np.prod(
+                                [
+                                    parent.num_discrete_values
+                                    for parent in [
+                                        scm.variables[parent_id]
+                                        for parent_id in scm.parents[child_var.name]
+                                    ]
+                                    if not parent.exogenous
+                                ]
+                            ),
+                        )
+
+                return int(all_noise_regions)
+
+            def eval_noise_expression(expr):
+                try:
+                    # Try evaluating without 'V_to_PA'
+                    noise_regions = eval(str(expr), safe_namespace)
+                except Exception as e:
+                    # Add 'V_to_PA' to the namespace and retry
+                    safe_namespace["V_to_PA"] = compute_V_to_PA_value()
+                    noise_regions = eval(str(expr), safe_namespace)
+                return int(noise_regions)
+
+            num_noise_regions = self.space_of_interest.number_of_noise_regions
+
+            if var.exogenous and num_noise_regions is not None:
+                # See if you need to compute 'V_to_PA' to find the number of noise regions
+                # Sample the noise regions now that the graph is finalized
+                # N is the number of nodes, V is the number of values the variable takes
+                safe_namespace = {
+                    "__builtins__": None,
+                    "N": scm.count_endogenous_variables(),
+                    "V": var.num_discrete_values,
+                }
+                safe_namespace.update(vars(math))
+                if num_noise_regions == "V_to_PA":
+                    V_to_PA = compute_V_to_PA_value()
+                    noise_regions = np.sort(np.random.rand(int(V_to_PA) - 1)).tolist()
+                elif isinstance(num_noise_regions, tuple):
+                    num_noise_regions = eval_noise_expression(
+                        num_noise_regions[0]
+                    ), eval_noise_expression(num_noise_regions[1])
+                    num_noise_regions = random.randint(*num_noise_regions)
+                    noise_regions = np.sort(
+                        np.random.rand(num_noise_regions - 1)
+                    ).tolist()
+                elif isinstance(num_noise_regions, str):
+                    num_noise_regions = eval_noise_expression(num_noise_regions)
+                    noise_regions = np.sort(
+                        np.random.rand(num_noise_regions - 1)
+                    ).tolist()
+                elif isinstance(num_noise_regions, int):
+                    noise_regions = np.sort(
+                        np.random.rand(int(num_noise_regions) - 1)
+                    ).tolist()
+                else:
+                    assert (
+                        False
+                    ), f"Can't handle noise region arguments: {num_noise_regions}"
+
+                # you're supposed to set it on the exogenous variable perhaps?
+                var.noise_regions = noise_regions
+
             mechanism_args = self.space_of_interest.mechanism_args
             if mechanism_args is None and mechanism_family == MechanismFamily.TABULAR:
                 parent_vars = [
