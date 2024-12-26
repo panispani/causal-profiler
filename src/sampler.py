@@ -111,20 +111,6 @@ class Sampler:
 
         variables: List[Variable] = []
         for var_name in graph.keys():
-            # actually, you don't know the number of noise regions for sure until the graph is final,
-            # this is because 'V_to_PA' depends on the number of parents of the variable in question
-            noise_regions = None
-            if self.space_of_interest.variable_type == VariableDataType.DISCRETE:
-                num_categories = self.space_of_interest.number_of_categories
-                if isinstance(self.space_of_interest.number_of_categories, tuple):
-                    num_categories = random.randint(
-                        *self.space_of_interest.number_of_categories
-                    )
-                # TODO: probably need a different way to specify this
-                # TODO: num_discrete_values
-                # THIS IS WRONG, V^PA(V)
-                noise_regions = np.sort(np.random.rand(num_categories - 1)).tolist()
-
             var = Variable(
                 name=var_name,
                 dimensionality=variable_dimensionality,
@@ -135,7 +121,6 @@ class Sampler:
                     if self.space_of_interest.variable_type is VariableDataType.DISCRETE
                     else None
                 ),
-                noise_regions=noise_regions,
             )
             variables.append(var)
 

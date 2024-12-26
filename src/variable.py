@@ -11,9 +11,6 @@ class Variable:
         dimensionality: int = 1,
         exogenous: bool = False,
         variable_type: VariableDataType = VariableDataType.CONTINUOUS,
-        # Noise_regions default the noise variable to be integer with no bounds
-        # Specify bounds from 0 to 1 to indicate a categorical variable
-        noise_regions: Optional[List[float]] = None,
         num_discrete_values: int = None,
         variable_role: VariableRole = VariableRole.UNKNOWN,
     ):
@@ -28,13 +25,10 @@ class Variable:
         self.exogenous = exogenous
         self.variable_type = variable_type
         self.variable_role = variable_role
+        self.noise_regions = None
         if self.variable_type == VariableDataType.DISCRETE:
             assert num_discrete_values is not None
-            self.noise_regions = noise_regions
             self.num_discrete_values = num_discrete_values
-        else:
-            self.noise_regions = None
-            self.num_discrete_values = None
 
     def _process_value(self, value: Any, dimensionality: int) -> Optional[np.ndarray]:
         """
