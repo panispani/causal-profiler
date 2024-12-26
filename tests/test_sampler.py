@@ -27,22 +27,22 @@ class TestSampler(unittest.TestCase):
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.5],  # Binary
         )
+        X0.noise_regions = [0.5]
         X1 = Variable(
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=3,  # TODO: num_discrete_values
-            noise_regions=[0.2, 0.5],  # Ternary
         )
+        X1.noise_regions = ([0.2, 0.5],)  # Ternary
         X2 = Variable(
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.6],  # Binary
         )
+        X2.noise_regions = ([0.6],)  # Binary
 
         mechanism = Sampler(SpaceOfInterest()).sample_discrete_function([X1, X2], X0)
         assert mechanism == [
@@ -118,7 +118,7 @@ class TestSampler(unittest.TestCase):
                 self.assertIsNotNone(var.noise_regions)
                 self.assertTrue(all(0 <= region <= 1 for region in var.noise_regions))
 
-    def test_noise_regions_range(self):
+    def test_noise_regions_evaluate_range(self):
         soi = SpaceOfInterest(
             number_of_nodes=(3, 3),
             variable_dimensionality=(1, 1),
@@ -141,7 +141,7 @@ class TestSampler(unittest.TestCase):
                 print(var.noise_regions)
                 self.assertTrue(3 <= len(var.noise_regions) + 1 <= 10)
 
-    def test_noise_regions_expression(self):
+    def test_noise_regions_evaluate_expression(self):
         soi = SpaceOfInterest(
             number_of_nodes=(3, 3),
             variable_dimensionality=(1, 1),
@@ -161,11 +161,11 @@ class TestSampler(unittest.TestCase):
         self.assertEqual(len(scm.variables["U_X1"].noise_regions) + 1, 1)
         self.assertEqual(len(scm.variables["U_X2"].noise_regions) + 1, 13)
         self.assertEqual(len(scm.variables["U_X3"].noise_regions) + 1, 13)
-        # self.assertEqual(scm.variables["X1"].noise_regions, None) # TODO
-        # self.assertEqual(scm.variables["X2"].noise_regions, None)
-        # self.assertEqual(scm.variables["X3"].noise_regions, None)
+        self.assertEqual(scm.variables["X1"].noise_regions, None)
+        self.assertEqual(scm.variables["X2"].noise_regions, None)
+        self.assertEqual(scm.variables["X3"].noise_regions, None)
 
-    def test_noise_regions_all(self):
+    def test_noise_region_evaluate_V_to_PA(self):
         soi = SpaceOfInterest(
             number_of_nodes=(3, 3),
             variable_dimensionality=(1, 1),
@@ -185,9 +185,10 @@ class TestSampler(unittest.TestCase):
         self.assertEqual(len(scm.variables["U_X1"].noise_regions) + 1, 3)
         self.assertEqual(len(scm.variables["U_X2"].noise_regions) + 1, 27)
         self.assertEqual(len(scm.variables["U_X3"].noise_regions) + 1, 27)
-        # self.assertEqual(scm.variables["X1"].noise_regions, None)
-        # self.assertEqual(scm.variables["X2"].noise_regions, None)
-        # self.assertEqual(scm.variables["X3"].noise_regions, None)
+        self.assertEqual(scm.variables["X1"].noise_regions, None)
+        self.assertEqual(scm.variables["X2"].noise_regions, None)
+        self.assertEqual(scm.variables["X3"].noise_regions, None)
+
 
 
 if __name__ == "__main__":
