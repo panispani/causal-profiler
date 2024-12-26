@@ -22,7 +22,7 @@ from constants import (
 from space_of_interest import SpaceOfInterest
 from scm import SCM
 from query import Query
-from query_evaluator import QueryEvaluator
+from query_estimator import QueryEstimator
 
 
 class Sampler:
@@ -35,7 +35,7 @@ class Sampler:
     ):
         self.space_of_interest = space_of_interest
         self.n_samples = n_samples  # for queries evaluation
-        self.query_evaluator = QueryEvaluator(self.n_samples)
+        self.query_estimator = QueryEstimator(self.n_samples)
         self.return_adjacency_matrix = return_adjacency_matrix
         self.max_query_attempts = max_query_attempts
 
@@ -338,7 +338,7 @@ class Sampler:
             if str(new_query) in seen_queries:
                 continue
 
-            estimate = self.query_evaluator.evaluate_query(scm, new_query)
+            estimate = self.query_estimator.evaluate_query(scm, new_query)
             if not math.isnan(estimate):
                 return new_query, estimate
         return new_query, np.nan
@@ -430,7 +430,7 @@ class Sampler:
                     raise NotImplemented(f"{query_type} not supported!")
 
                 if not str(new_query) in seen_queries:
-                    estimate = self.query_evaluator.evaluate_query(scm, new_query)
+                    estimate = self.query_estimator.evaluate_query(scm, new_query)
                     if not (math.isnan(estimate)):
                         seen_queries.add(str(new_query))
                         queries.append(copy.deepcopy(new_query))

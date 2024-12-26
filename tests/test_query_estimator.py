@@ -2,7 +2,7 @@ import unittest
 from scm import SCM
 from variable import Variable
 from query import Query
-from query_evaluator import QueryEvaluator
+from query_estimator import QueryEstimator
 from sampler import Sampler
 from space_of_interest import SpaceOfInterest
 from constants import (
@@ -23,7 +23,7 @@ class TestQueryEvaluator(unittest.TestCase):
         """
         Set up reusable SCMs, queries, and the QueryEvaluator for the tests.
         """
-        self.query_evaluator = QueryEvaluator(n_samples=10000)
+        self.query_estimator = QueryEstimator(n_samples=10000)
         # Seed for reproducibility
         SEED = 42
         random.seed(SEED)
@@ -72,7 +72,7 @@ class TestQueryEvaluator(unittest.TestCase):
         query = Query.createL1Conditional(Y=Y, X=X, Y_value=1, X_value=0)
 
         # Evaluate query
-        estimate = self.query_evaluator.evaluate_conditional(scm, query)
+        estimate = self.query_estimator.evaluate_conditional(scm, query)
         self.assertIsNotNone(estimate, "Conditional estimate should not be None")
         print(f"Conditional Estimate: {estimate}")
 
@@ -100,11 +100,11 @@ class TestQueryEvaluator(unittest.TestCase):
         query = Query.createL2ATE(Y=Y, T=X, T1_value=1, T0_value=0)
 
         # Evaluate query
-        estimate = self.query_evaluator.evaluate_ATE(scm, query)
+        estimate = self.query_estimator.evaluate_ATE(scm, query)
         self.assertIsNotNone(estimate, "ATE estimate should not be None")
         print(f"ATE Estimate: {estimate}")
 
-        estimate = self.query_evaluator.evaluate_query(scm, query)
+        estimate = self.query_estimator.evaluate_query(scm, query)
         print(f"Estimate: {estimate}")
 
     # For now: CATE doesn't support continuous variables
@@ -132,7 +132,7 @@ class TestQueryEvaluator(unittest.TestCase):
     #     query = Query.createL2CATE(Y=Y, T=X, T1_value=1, T0_value=0, X=Z, X_value=0)
 
     #     # Evaluate query
-    #     estimate = self.query_evaluator.evaluate_CATE(scm, query)
+    #     estimate = self.query_estimator.evaluate_CATE(scm, query)
     #     self.assertIsNotNone(estimate, "CATE estimate should not be None")
     #     print(f"CATE Estimate: {estimate}")
 
@@ -200,7 +200,7 @@ class TestQueryEvaluator(unittest.TestCase):
         query = Query.createL2CATE(Y=Y, T=X, T1_value=1, T0_value=0, X=Z, X_value=0)
 
         # Evaluate query
-        estimate = self.query_evaluator.evaluate_CATE(scm, query)
+        estimate = self.query_estimator.evaluate_CATE(scm, query)
         self.assertIsNotNone(estimate, "CATE estimate should not be None")
         print(f"CATE Estimate: {estimate}")
 
@@ -268,7 +268,7 @@ class TestQueryEvaluator(unittest.TestCase):
         )
 
         # Evaluate query
-        estimate = self.query_evaluator.evaluate_query(scm, query)
+        estimate = self.query_estimator.evaluate_query(scm, query)
         self.assertIsNotNone(estimate, "CTF-TE estimate should not be None")
         print(f"CTF-TE Estimate: {estimate}")
 

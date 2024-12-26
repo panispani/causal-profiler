@@ -6,7 +6,7 @@ from scm import SCM
 from query import Query
 
 
-class QueryEvaluator:
+class QueryEstimator:
     # TODO: this class could be static
 
     def __init__(self, n_samples):
