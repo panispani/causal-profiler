@@ -56,12 +56,7 @@ def add_noise_to_mechanism(expression, exogenous_inputs, noise_mode):
 
     elif noise_mode == NoiseMode.ADDITIVE:
         # Sum noise contributions from all exogenous inputs
-        total_noise = sum(
-            # TODO <> might be ok with just noise.value
-            # np.broadcast_to(noise.value, expression.shape)
-            noise.value
-            for noise in exogenous_inputs
-        )
+        total_noise = sum(noise.value for noise in exogenous_inputs)
         # Add noise to the expression
         return expression + total_noise
 
@@ -69,12 +64,7 @@ def add_noise_to_mechanism(expression, exogenous_inputs, noise_mode):
         # Multiply noise contributions from all exogenous inputs
         total_noise = reduce(
             operator.mul,
-            (
-                # TODO <> might be ok with just noise.value
-                # np.broadcast_to(noise.value, expression.shape)
-                noise.value
-                for noise in exogenous_inputs
-            ),
+            (noise.value for noise in exogenous_inputs),
             np.ones_like(expression),
         )
         # Multiply noise with the expression
