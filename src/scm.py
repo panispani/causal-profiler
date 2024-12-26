@@ -62,20 +62,13 @@ class SCM:
 
         if not variable.exogenous:
             # Create an exogenous variable for this variable
+            # Exogenous variables are always continuous, if discretization is needed
+            # it happens in the mechanism (mechanism.py)
             noise_var = Variable(
                 name=f"U_{variable.name}",
                 dimensionality=variable.dimensionality,
                 exogenous=True,
-                # TODO: num_discrete_values
-                # TODO: variable type should always be continuous and not have num of discrete values.
-                # discretization should happen in mechanism.py
-                variable_type=variable.variable_type,
-                num_discrete_values=(
-                    len(variable.noise_regions) + 1
-                    if variable.variable_type == VariableDataType.DISCRETE
-                    else None
-                ),
-                noise_regions=variable.noise_regions,
+                variable_type=VariableDataType.CONTINUOUS,
             )
             noise_var_id = noise_var.name
             self.variables[noise_var_id] = noise_var
@@ -213,16 +206,6 @@ class SCM:
         ), f"To sample a noise variable, it must be exogenous but {noise_variable} isn't"
         # Assign value to noise_variable.value based on self.noise_distribution and self.noise_args
         noise_variable.value = self.sample_variable(noise_variable)
-        if noise_variable.variable_type == VariableDataType.DISCRETE:
-            assert (
-                noise_variable.noise_regions is not None
-                and len(noise_variable.noise_regions) > 0
-            ), "Discrete noise variables need regions"
-
-            thresholds = np.array(noise_variable.noise_regions)
-            noise_variable.value = np.digitize(
-                noise_variable.value, thresholds, right=False
-            )
 
     def sample_noise_variables(self):
         """
