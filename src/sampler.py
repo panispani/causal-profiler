@@ -161,7 +161,7 @@ class Sampler:
             def compute_V_to_PA_value():
                 """
                 Compute the value of the 'V_to_PA' variable for the given exogenous var
-                |V|^|Pa(V)|
+                |V|^Product(|PA(V)|)
                 """
                 assert (
                     var.exogenous

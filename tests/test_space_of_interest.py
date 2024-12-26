@@ -21,7 +21,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
         self.assertEqual(space.mechanism_args, None)
         self.assertEqual(space.expected_edges, "")
-        self.assertEqual(space.number_of_noise_regions, "all")
+        self.assertEqual(space.number_of_noise_regions, "V")
         self.assertEqual(space.number_of_categories, 2)
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
         self.assertEqual(space.noise_mode, NoiseMode.ADDITIVE)

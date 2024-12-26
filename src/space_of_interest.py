@@ -21,7 +21,7 @@ class SpaceOfInterest:
         number_of_categories=2,
         noise_mode=NoiseMode.ADDITIVE,
         noise_distribution=NoiseDistribution.UNIFORM,
-        number_of_noise_regions="all",
+        number_of_noise_regions="V",
         noise_args=[-1, 1],
         variable_type=VariableDataType.CONTINUOUS,
         markovian=True,
@@ -83,14 +83,16 @@ class SpaceOfInterest:
                 Used to specify the number of noise regions in mechanisms
                 This is an indicator of stochasticity/complexity. The more the
                 number of noise regions, the more random / stochastic is the mechanism
-                'all' is a variable that can be used in any expression. it indicates \\Omega(V)^\\Omega(PA(V))
-                number_of_noise_regions defaults to 'all'
+                'V_to_PA' is a variable that can be used in any expression. it indicates
+                |V|^Product(|PA(V)|) or \\Omega(V)^\\Omega(PA(V))
+                N is the number of nodes, V is the number of values the variable takes
+                number_of_noise_regions defaults to 'V'
                 Examples:
                     1 - deterministic mechanism
                     3 - any positive integer
-                    N - or any python expression
+                    V - or any python expression
                     (1, N) - interval
-                    all/2
+                    V_to_PA/2
             noise_args:
                 Arguments to the noise distribution
                 e.g. [-1, 1] and Uniform give U(-1, 1)
