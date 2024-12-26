@@ -110,5 +110,170 @@ class TestTabularFunction(unittest.TestCase):
         self.assertEqual(output.dtype, np.int64)
 
 
+class TestExogenousDiscretization(unittest.TestCase):
+    def test_exogenous_discretization_for_discrete_child(self):
+        """
+        Verify that if the child variable is DISCRETE, then exogenous variables
+        (which are stored as continuous) get discretized according to their noise_regions.
+        """
+        # Create a discrete child variable
+        Z = Variable(
+            name="Z",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        # Create a single exogenous (noise) variable with continuous values
+        exog_values = np.array(
+            [
+                [0.5],
+                [1.5],
+                [2.1],
+                [3.9],
+            ]
+        )  # shape (4,1)
+        exog_var = Variable(
+            name="NoiseExog",
+            dimensionality=1,
+            exogenous=True,
+            value=exog_values,
+        )
+        exog_var.noise_regions = np.array([1.0, 2.0, 3.0])  # 3 thresholds
+
+        # Build a mechanism for Z (child) that depends on exog_var
+        # (In the refactored code, create_linear_function takes `variable` or child_var as the first param)
+        linear_fn = create_linear_function(
+            variable_dimensionality=1,  # Z has dimensionality=1
+            parents=[exog_var],  # Only the exogenous parent
+            noise_mode=NoiseMode.ADDITIVE,
+            discrete_output=True,
+        )
+
+        # Call the mechanism, which should discretize exog_var on-the-fly
+        output = linear_fn()
+
+        # After discretization with thresholds [1,2,3], the exog values become [0,1,2,3]
+        expected_discrete = np.array(
+            [
+                [0],
+                [1],
+                [2],
+                [3],
+            ]
+        )
+
+        # Check that exog_var.value was indeed discretized in-place
+        np.testing.assert_array_equal(exog_var.value, expected_discrete)
+
+        # Also check the shape of the mechanism output; it should match (batch_size, variable_dim=1)
+        self.assertEqual(output.shape, (4, 1))
+
+    def test_exogenous_not_discretized_for_continuous_child(self):
+        """
+        Verify that if the child variable is CONTINUOUS, then exogenous variables
+        remain continuous and are NOT discretized, even if noise_regions exist.
+        """
+        # Create a continuous child variable
+        Z = Variable(
+            name="Z",
+            dimensionality=1,
+            variable_type=VariableDataType.CONTINUOUS,
+            num_discrete_values=2,
+        )
+
+        # Exogenous variable with continuous values and thresholds
+        exog_values = np.array(
+            [
+                [0.5],
+                [1.5],
+                [2.1],
+                [3.9],
+            ]
+        )  # shape (4,1)
+        exog_var = Variable(
+            name="NoiseExog",
+            dimensionality=1,
+            exogenous=True,
+            value=exog_values.copy(),  # store a copy for later comparison
+        )
+        exog_var.noise_regions = [1.0, 2.0, 3.0]
+
+        # Build a mechanism for a continuous child that depends on exog_var
+        linear_fn = create_linear_function(
+            variable_dimensionality=1,
+            parents=[exog_var],
+            noise_mode=NoiseMode.ADDITIVE,
+            discrete_output=False,
+        )
+
+        # Call the mechanism
+        output = linear_fn()
+
+        # Since child is continuous, exog_var should remain continuous
+        np.testing.assert_array_equal(exog_var.value, exog_values)
+
+        # The output shape should match (batch_size, variable_dim=1)
+        self.assertEqual(output.shape, (4, 1))
+
+    def test_exogenous_discretized_in_create_mechanism(self):
+        """
+        Verify that if the child variable is DISCRETE, then exogenous variables
+        (which are stored as continuous) get discretized according to their noise_regions.
+        """
+        # Create a discrete child variable
+        Z = Variable(
+            name="Z",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        # Create a single exogenous (noise) variable with continuous values
+        exog_values = np.array(
+            [
+                [0.5],
+                [1.5],
+                [2.1],
+                [3.9],
+            ]
+        )  # shape (4,1)
+        exog_var = Variable(
+            name="NoiseExog",
+            dimensionality=1,
+            exogenous=True,
+            value=exog_values,
+        )
+        exog_var.noise_regions = [1.0, 2.0, 3.0]
+
+        # Build a mechanism for Z (child) that depends on exog_var
+        # (In the refactored code, create_linear_function takes `variable` or child_var as the first param)
+        linear_fn = create_mechanism(
+            variable=Z,
+            parents=[exog_var],
+            mechanism_family=MechanismFamily.LINEAR,
+            noise_mode=NoiseMode.FUNCTIONAL,
+        )
+
+        # Call the mechanism, which should discretize exog_var on-the-fly
+        output = linear_fn()
+
+        # After discretization with thresholds [1,2,3], the exog values become [0,1,2,3]
+        expected_discrete = np.array(
+            [
+                [0],
+                [1],
+                [2],
+                [3],
+            ]
+        )
+
+        # Check that exog_var.value was indeed discretized in-place
+        np.testing.assert_array_equal(exog_var.value, expected_discrete)
+
+        # Also check the shape of the mechanism output; it should match (batch_size, variable_dim=1)
+        self.assertEqual(output.shape, (4, 1))
+
+
 if __name__ == "__main__":
     unittest.main()

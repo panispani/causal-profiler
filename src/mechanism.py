@@ -5,7 +5,28 @@ import torch
 import torch.nn as nn
 from variable import Variable
 import operator
-from constants import NoiseMode, MechanismFamily, NeuralNetworkType
+from constants import NoiseMode, MechanismFamily, NeuralNetworkType, VariableDataType
+
+
+def _discretize_exogenous_variables(
+    exogenous_vars: List[Variable],
+):
+    """
+    Discretize each exogenous_var.value in exogenous_vars
+    using exogenous_var.noise_regions (via np.digitize).
+    """
+    for noise_variable in exogenous_vars:
+        # We assume noise_variable.noise_regions is set appropriately
+        assert (
+            noise_variable.noise_regions is not None
+            and len(noise_variable.noise_regions) > 0
+        ), "Discrete noise variables need regions"
+
+        thresholds = np.array(noise_variable.noise_regions)
+
+        noise_variable.value = np.digitize(
+            noise_variable.value, thresholds, right=False
+        )
 
 
 def add_noise_to_mechanism(expression, exogenous_inputs, noise_mode):
@@ -67,6 +88,7 @@ def create_linear_function(
     variable_dimensionality: int,
     parents: List[Variable],
     noise_mode: str,
+    discrete_output=False,
 ):
     """
     Return a linear function that maps from the provided parent variables (to be concatenated)
@@ -91,6 +113,12 @@ def create_linear_function(
     bias = np.random.randn(output_dim)  # Shape: (output_dim,)
 
     def linear_function():
+        # Discretize exogenous variables if needed
+        if discrete_output:
+            _discretize_exogenous_variables(
+                exogenous_vars=[parent for parent in parents if parent.exogenous]
+            )
+
         if inputs:
             # Flatten and concatenate input values
             variable_values = [
@@ -120,6 +148,7 @@ def create_linear_function(
 def create_tabular_function(
     parents: List[Variable],
     mechanism_args: List[Any] = None,
+    discrete_output=True,
 ):
     """
     Create a tabular function (only for discrete variables).
@@ -155,6 +184,12 @@ def create_tabular_function(
     output_values = np.array(output_values)  # Shape: (num_combinations,)
 
     def tabular_function():
+        # Discretize exogenous variables if needed
+        if discrete_output:
+            _discretize_exogenous_variables(
+                exogenous_vars=[parent for parent in parents if parent.exogenous]
+            )
+
         # Get input values for all parent variables
         variable_values = [
             var.value for var in all_inputs
@@ -204,6 +239,7 @@ def create_nn_function(
     parents: List[Variable],
     noise_mode: str,
     mechanism_args: List[Any] = None,
+    discrete_output=False,
 ):
     """
     Create a function modelled by a neural network.
@@ -264,6 +300,12 @@ def create_nn_function(
         nn_model = NeuralNet(layer_sizes)
 
         def nn_function():
+            # Discretize exogenous variables if needed
+            if discrete_output:
+                _discretize_exogenous_variables(
+                    exogenous_vars=[parent for parent in parents if parent.exogenous]
+                )
+
             # Flatten and concatenate input values
             variable_values = [
                 var.value.reshape(var.value.shape[0], -1) for var in inputs
@@ -310,13 +352,26 @@ def create_mechanism(
         For more info check space_of_interest.py
     """
     if mechanism_family == MechanismFamily.LINEAR:
-        return create_linear_function(variable.dimensionality, parents, noise_mode)
+        return create_linear_function(
+            variable.dimensionality,
+            parents,
+            noise_mode,
+            discrete_output=variable.variable_type == VariableDataType.DISCRETE,
+        )
     elif mechanism_family == MechanismFamily.NEURAL_NETWORK:
         return create_nn_function(
-            variable.dimensionality, parents, noise_mode, mechanism_args
+            variable.dimensionality,
+            parents,
+            noise_mode,
+            mechanism_args,
+            discrete_output=variable.variable_type == VariableDataType.DISCRETE,
         )
     elif mechanism_family == MechanismFamily.TABULAR:
-        return create_tabular_function(parents, mechanism_args)
+        return create_tabular_function(
+            parents,
+            mechanism_args,
+            discrete_output=variable.variable_type == VariableDataType.DISCRETE,
+        )
     elif mechanism_family == MechanismFamily.CUSTOM:
         return lambda: custom_function(parents)
     else:
