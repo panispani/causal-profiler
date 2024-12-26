@@ -189,6 +189,35 @@ class TestSampler(unittest.TestCase):
         self.assertEqual(scm.variables["X2"].noise_regions, None)
         self.assertEqual(scm.variables["X3"].noise_regions, None)
 
+    def test_exogenous_variables_always_continuous(self):
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=3,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="V_to_PA",
+            number_of_data_points=50,
+        )
+
+        sampler = Sampler(soi)
+        scm = sampler._init_scm({"X1": ["X2"], "X2": ["X3"], "X3": []})  # Sample graph
+
+        self.assertEqual(
+            scm.variables["U_X1"].variable_type, VariableDataType.CONTINUOUS
+        )
+        self.assertEqual(
+            scm.variables["U_X2"].variable_type, VariableDataType.CONTINUOUS
+        )
+        self.assertEqual(
+            scm.variables["U_X3"].variable_type, VariableDataType.CONTINUOUS
+        )
+        self.assertEqual(scm.variables["X1"].variable_type, VariableDataType.DISCRETE)
+        self.assertEqual(scm.variables["X2"].variable_type, VariableDataType.DISCRETE)
+        self.assertEqual(scm.variables["X3"].variable_type, VariableDataType.DISCRETE)
 
 
 if __name__ == "__main__":
