@@ -66,9 +66,15 @@ def evaluate_ATE_simple_SCM():
 
 def evaluate_CONDITIONAL_discrete_SCM():
     query_estimator = QueryEstimator(n_samples=10000)
-    X = Variable(name="X", variable_type=VariableDataType.DISCRETE, noise_regions=[0.2])
+    X = Variable(
+        name="X",
+        variable_type=VariableDataType.DISCRETE,
+        num_discrete_values=2,
+    )
     Y = Variable(
-        name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[0.1, 0.6]
+        name="Y",
+        variable_type=VariableDataType.DISCRETE,
+        num_discrete_values=2,
     )
     scm = SCM(
         variables=[X, Y],
@@ -76,6 +82,11 @@ def evaluate_CONDITIONAL_discrete_SCM():
         noise_mode=NoiseMode.ADDITIVE,
         noise_args=[0, 1],
     )
+    # Manually set noise regions of exogenous variables
+    [U_X_name] = scm.parents[X.name]
+    scm.variables[U_X_name].noise_regions = [0.2]
+    [U_Y_name] = scm.parents[Y.name]
+    scm.variables[U_Y_name].noise_regions = [0.1, 0.6]
     scm.add_edges([(Y, X)])
     # Set mechanism for Y using a tabular function (includes U_Y)
     mechanism_args_y = [

@@ -114,10 +114,21 @@ def example_nn_scm_multiplicative():
 def example_discrete_tabular_scm():
     """Discrete SCM with Tabular Mechanism"""
     # Define variables
-    X = Variable(name="X", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0])
-    Y = Variable(name="Y", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0])
-    Z = Variable(name="Z", variable_type=VariableDataType.DISCRETE, noise_regions=[1.0])
-
+    X = Variable(
+        name="X",
+        variable_type=VariableDataType.DISCRETE,
+        num_discrete_values=2,
+    )
+    Y = Variable(
+        name="Y",
+        variable_type=VariableDataType.DISCRETE,
+        num_discrete_values=2,
+    )
+    Z = Variable(
+        name="Z",
+        variable_type=VariableDataType.DISCRETE,
+        num_discrete_values=2,
+    )
     # Initialize SCM
     scm = SCM(
         variables=[X, Y, Z],
@@ -125,6 +136,13 @@ def example_discrete_tabular_scm():
         noise_mode=NoiseMode.ADDITIVE,
         noise_args=[0, 1],
     )
+    # Manually set noise regions of exogenous variables
+    [U_X_name] = scm.parents[X.name]
+    scm.variables[U_X_name].noise_regions = [1.0]
+    [U_Y_name] = scm.parents[Y.name]
+    scm.variables[U_Y_name].noise_regions = [1.0]
+    [U_Z_name] = scm.parents[Z.name]
+    scm.variables[U_Z_name].noise_regions = [1.0]
 
     # Add edges
     scm.add_edges([(X, Z), (Y, Z)])

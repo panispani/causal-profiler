@@ -90,6 +90,7 @@ def discrete_scm():
         number_of_queries=2,  # Two queries
         query_type=QueryType.CONDITIONAL,  # Conditional queries
         number_of_data_points=50,  # 50 data points
+        number_of_noise_regions="V",
     )
 
     sampler2 = Sampler(space2, return_adjacency_matrix=True)
