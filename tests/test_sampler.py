@@ -158,14 +158,14 @@ class TestSampler(unittest.TestCase):
         # Keys should match variable IDs
         self.assertEqual(set(index_to_variable), set(data.keys()))
 
-    def test_noise_regions_handling(self):  # TODO
+    def test_noise_regions_handling(self):
         soi = SpaceOfInterest(
             number_of_nodes=(3, 3),
             variable_dimensionality=(1, 1),
             mechanism_family=MechanismFamily.TABULAR,
             noise_mode=NoiseMode.ADDITIVE,
             noise_distribution=NoiseDistribution.UNIFORM,
-            number_of_categories=4,
+            number_of_categories=(4, 5),
             noise_args=[-1, 1],
             variable_type=VariableDataType.DISCRETE,
             number_of_noise_regions="V_to_PA",

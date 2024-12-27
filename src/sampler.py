@@ -137,13 +137,14 @@ class Sampler:
 
         variables: List[Variable] = []
         for var_name in graph.keys():
+
             var = Variable(
                 name=var_name,
                 dimensionality=variable_dimensionality,
                 exogenous=False,  # For a Markovian SCM, typically internal vars are not exogenous
                 variable_type=self.space_of_interest.variable_type,  # TODO: support for mixed SCMs
                 num_discrete_values=(
-                    self.space_of_interest.number_of_categories
+                    random.randint(*self.space_of_interest.number_of_categories)
                     if self.space_of_interest.variable_type == VariableDataType.DISCRETE
                     else None
                 ),

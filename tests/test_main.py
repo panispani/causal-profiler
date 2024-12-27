@@ -34,12 +34,14 @@ class TestMain(unittest.TestCase):
         self.assertEqual(
             result["mechanism_args"], [NeuralNetworkType.FEEDFORWARD.value, 4]
         )
-        self.assertEqual(result["number_of_categories"], 2)
+        self.assertEqual(result["number_of_categories"], [2, 2])
         self.assertEqual(result["expected_edges"], "")
         self.assertEqual(result["noise_distribution"], NoiseDistribution.UNIFORM.value)
         self.assertEqual(result["noise_mode"], NoiseMode.ADDITIVE.value)
         self.assertEqual(result["noise_args"], [-1, 1])
-        self.assertEqual(result["number_of_noise_regions"], "V")
+        self.assertEqual(
+            result["number_of_noise_regions"], None
+        )  # because it's continuous
         self.assertEqual(result["variable_type"], VariableDataType.CONTINUOUS.value)
         self.assertFalse(result["markovian"])
         self.assertFalse(result["semi_markovian"])
@@ -100,7 +102,7 @@ class TestMain(unittest.TestCase):
         )
         self.assertEqual(result["mechanism_args"], [NeuralNetworkType.RNN.value, 8])
         self.assertEqual(result["expected_edges"], "log(N)")
-        self.assertEqual(result["number_of_categories"], 4)
+        self.assertEqual(result["number_of_categories"], [4, 4])
         self.assertEqual(result["noise_distribution"], NoiseDistribution.GAUSSIAN.value)
         self.assertEqual(result["noise_mode"], NoiseMode.MULTIPLICATIVE.value)
         self.assertEqual(result["noise_args"], [0, 1])

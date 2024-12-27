@@ -21,8 +21,8 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
         self.assertEqual(space.mechanism_args, None)
         self.assertEqual(space.expected_edges, "")
-        self.assertEqual(space.number_of_noise_regions, "V")
-        self.assertEqual(space.number_of_categories, 2)
+        self.assertEqual(space.number_of_noise_regions, None)
+        self.assertEqual(space.number_of_categories, (2, 2))
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
         self.assertEqual(space.noise_mode, NoiseMode.ADDITIVE)
         self.assertEqual(space.noise_args, [-1, 1])
@@ -71,30 +71,48 @@ class TestSpaceOfInterest(unittest.TestCase):
             SpaceOfInterest(expected_edges=(4, 3))
 
     def test_number_of_noise_regions(self):
-        space = SpaceOfInterest(number_of_noise_regions=(1, 5))
+        space = SpaceOfInterest(
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions=(1, 5),
+        )
         self.assertEqual(space.number_of_noise_regions, (1, 5))
 
-        space = SpaceOfInterest(number_of_noise_regions=1)
+        space = SpaceOfInterest(
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions=1,
+        )
         self.assertEqual(space.number_of_noise_regions, 1)
 
-        space = SpaceOfInterest(number_of_noise_regions=4)
+        space = SpaceOfInterest(
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions=4,
+        )
         self.assertEqual(space.number_of_noise_regions, 4)
 
-        space = SpaceOfInterest(number_of_noise_regions="log(N)")
+        space = SpaceOfInterest(
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="log(N)",
+        )
         self.assertEqual(space.number_of_noise_regions, "log(N)")
 
-        space = SpaceOfInterest(number_of_noise_regions=(1, "log(N)"))
+        space = SpaceOfInterest(
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions=(1, "log(N)"),
+        )
         self.assertEqual(space.number_of_noise_regions, (1, "log(N)"))
 
         with self.assertRaises(AssertionError):
-            SpaceOfInterest(number_of_noise_regions=(4, 3))
+            SpaceOfInterest(
+                variable_type=VariableDataType.DISCRETE,
+                number_of_noise_regions=(4, 3),
+            )
 
     def test_number_of_categories(self):
         space = SpaceOfInterest(number_of_categories=(1, 5))
         self.assertEqual(space.number_of_categories, (1, 5))
 
         space = SpaceOfInterest(number_of_categories=2)
-        self.assertEqual(space.number_of_categories, 2)
+        self.assertEqual(space.number_of_categories, (2, 2))
 
         with self.assertRaises(AssertionError):
             SpaceOfInterest(number_of_categories=(4, 3))

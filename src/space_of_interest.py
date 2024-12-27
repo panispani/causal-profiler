@@ -73,7 +73,7 @@ class SpaceOfInterest:
                 e.g. (1, 5), 6, log(N) where N is the number of nodes and (x, y) is range
             number_of_categories:
                 Only used when the variables are discrete. Specify a range of values for the number
-                of categories of each discrete variable e.g. (2, 3), (2, 2)
+                of categories of each discrete variable (also supports ints) e.g. (2, 3), (2, 2), 2
             noise_mode: (enum)
                 How noise variables are incorporated in the structural equation
                 e.g. additive, multiplicative, etc.
@@ -226,7 +226,7 @@ class SpaceOfInterest:
         self.number_of_categories = (
             tuple(number_of_categories)
             if isinstance(number_of_categories, (tuple, list))
-            else number_of_categories
+            else (number_of_categories, number_of_categories)
         )
         self.noise_distribution = noise_distribution
         # TODO: refactor when we allow for mixed SCMs
