@@ -229,7 +229,12 @@ class SpaceOfInterest:
             else number_of_categories
         )
         self.noise_distribution = noise_distribution
-        self.number_of_noise_regions = number_of_noise_regions
+        # TODO: refactor when we allow for mixed SCMs
+        self.number_of_noise_regions = (
+            None
+            if variable_type == VariableDataType.CONTINUOUS
+            else number_of_noise_regions
+        )
         self.noise_mode = noise_mode
         self.noise_args = noise_args
         self.variable_type = variable_type
