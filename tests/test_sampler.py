@@ -26,21 +26,21 @@ class TestSampler(unittest.TestCase):
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
+            num_discrete_values=2,
         )
         X0.noise_regions = [0.5]
         X1 = Variable(
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=3,  # TODO: num_discrete_values
+            num_discrete_values=3,
         )
         X1.noise_regions = ([0.2, 0.5],)  # Ternary
         X2 = Variable(
             name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
+            num_discrete_values=2,
         )
         X2.noise_regions = ([0.6],)  # Binary
 
@@ -198,8 +198,6 @@ class TestSampler(unittest.TestCase):
         for var in scm.variables.values():
             if var.exogenous:
                 self.assertIsNotNone(var.noise_regions)
-                print(var.name)
-                print(var.noise_regions)
                 self.assertTrue(3 <= len(var.noise_regions) + 1 <= 10)
 
     def test_noise_regions_evaluate_expression(self):
@@ -222,9 +220,9 @@ class TestSampler(unittest.TestCase):
         self.assertEqual(len(scm.variables["U_X1"].noise_regions) + 1, 1)
         self.assertEqual(len(scm.variables["U_X2"].noise_regions) + 1, 13)
         self.assertEqual(len(scm.variables["U_X3"].noise_regions) + 1, 13)
-        self.assertEqual(scm.variables["X1"].noise_regions, None)
-        self.assertEqual(scm.variables["X2"].noise_regions, None)
-        self.assertEqual(scm.variables["X3"].noise_regions, None)
+        self.assertFalse(hasattr(scm.variables["X1"], "noise_regions"))
+        self.assertFalse(hasattr(scm.variables["X2"], "noise_regions"))
+        self.assertFalse(hasattr(scm.variables["X3"], "noise_regions"))
 
     def test_noise_region_evaluate_V_to_PA(self):
         soi = SpaceOfInterest(
@@ -246,9 +244,9 @@ class TestSampler(unittest.TestCase):
         self.assertEqual(len(scm.variables["U_X1"].noise_regions) + 1, 3)
         self.assertEqual(len(scm.variables["U_X2"].noise_regions) + 1, 27)
         self.assertEqual(len(scm.variables["U_X3"].noise_regions) + 1, 27)
-        self.assertEqual(scm.variables["X1"].noise_regions, None)
-        self.assertEqual(scm.variables["X2"].noise_regions, None)
-        self.assertEqual(scm.variables["X3"].noise_regions, None)
+        self.assertFalse(hasattr(scm.variables["X1"], "noise_regions"))
+        self.assertFalse(hasattr(scm.variables["X2"], "noise_regions"))
+        self.assertFalse(hasattr(scm.variables["X3"], "noise_regions"))
 
     def test_exogenous_variables_always_continuous(self):
         soi = SpaceOfInterest(

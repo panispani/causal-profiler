@@ -40,14 +40,12 @@ class TestQueryEvaluator(unittest.TestCase):
         X = Variable(
             name="X",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.2],
+            num_discrete_values=2,
         )
         Y = Variable(
             name="Y",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=3,  # TODO: num_discrete_values
-            noise_regions=[0.1, 0.6],
+            num_discrete_values=3,
         )
         scm = SCM(
             variables=[X, Y],
@@ -55,6 +53,11 @@ class TestQueryEvaluator(unittest.TestCase):
             noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
+        # Manually set noise regions of exogenous variables
+        [U_X_name] = scm.parents[X.name]
+        scm.variables[U_X_name].noise_regions = [0.2]
+        [U_Y_name] = scm.parents[Y.name]
+        scm.variables[U_Y_name].noise_regions = [0.1, 0.6]
         scm.add_edges([(Y, X)])
         # Set mechanism for Y using a tabular function (includes U_Y)
         mechanism_args_y = [
@@ -144,20 +147,17 @@ class TestQueryEvaluator(unittest.TestCase):
         X = Variable(
             name="X",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.2],
+            num_discrete_values=2,
         )
         Y = Variable(
             name="Y",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=3,  # TODO: num_discrete_values
-            noise_regions=[0.1, 0.6],
+            num_discrete_values=3,
         )
         Z = Variable(
             name="Z",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.5],
+            num_discrete_values=2,
         )
         scm = SCM(
             variables=[X, Y, Z],
@@ -165,6 +165,13 @@ class TestQueryEvaluator(unittest.TestCase):
             noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
+        # Manually set noise regions of exogenous variables
+        [U_X_name] = scm.parents[X.name]
+        scm.variables[U_X_name].noise_regions = [0.2]
+        [U_Y_name] = scm.parents[Y.name]
+        scm.variables[U_Y_name].noise_regions = [0.1, 0.6]
+        [U_Z_name] = scm.parents[Z.name]
+        scm.variables[U_Z_name].noise_regions = [0.5]
         scm.add_edges([(Z, X), (Z, Y), (X, Y)])
         # Set mechanism for X using a tabular function (includes U_X)
         mechanism_args_x = [
@@ -212,26 +219,22 @@ class TestQueryEvaluator(unittest.TestCase):
         T = Variable(
             name="T",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.5],
+            num_discrete_values=2,
         )
         Y = Variable(
             name="Y",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.4],
+            num_discrete_values=2,
         )
         X1 = Variable(
             name="X1",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.6],
+            num_discrete_values=2,
         )
         X2 = Variable(
             name="X2",
             variable_type=VariableDataType.DISCRETE,
-            num_discrete_values=2,  # TODO: num_discrete_values
-            noise_regions=[0.5],
+            num_discrete_values=2,
         )
 
         # Create SCM
@@ -241,6 +244,15 @@ class TestQueryEvaluator(unittest.TestCase):
             noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
+        # Manually set noise regions of exogenous variables
+        [U_T_name] = scm.parents[T.name]
+        scm.variables[U_T_name].noise_regions = [0.5]
+        [U_Y_name] = scm.parents[Y.name]
+        scm.variables[U_Y_name].noise_regions = [0.4]
+        [U_X1_name] = scm.parents[X1.name]
+        scm.variables[U_X1_name].noise_regions = [0.6]
+        [U_X2_name] = scm.parents[X2.name]
+        scm.variables[U_X2_name].noise_regions = [0.5]
         scm.add_edges([(X1, T), (X2, T), (T, Y), (X1, Y), (X2, Y)])
 
         # Set mechanisms

@@ -97,28 +97,29 @@ class TestQuery(unittest.TestCase):
             name="Y",
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
-            noise_regions=[0.5],  # TODO: num_discrete_values
         )
         T = Variable(
             name="T",
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
-            noise_regions=[0.5],  # TODO: num_discrete_values
         )
         V_F = [
             Variable(
                 name="X1",
                 variable_type=VariableDataType.DISCRETE,
                 num_discrete_values=2,
-                noise_regions=[0.5],  # TODO: num_discrete_values
             ),
             Variable(
                 name="X2",
                 variable_type=VariableDataType.DISCRETE,
                 num_discrete_values=2,
-                noise_regions=[0.5],  # TODO: num_discrete_values
             ),
         ]
+        # Setup noise regions
+        Y.noise_regions = [0.5]
+        T.noise_regions = [0.5]
+        V_F[0].noise_regions = [0.5]
+        V_F[1].noise_regions = [0.5]
 
         # Create query
         query = Query.createL3CtfTE(

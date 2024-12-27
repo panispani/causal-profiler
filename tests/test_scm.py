@@ -10,6 +10,7 @@ from constants import (
     VariableDataType,
     VariableRole,
 )
+from typing import List
 
 
 class TestSCM(unittest.TestCase):
@@ -163,9 +164,11 @@ class TestSCM(unittest.TestCase):
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
-            noise_regions=[0],  # TODO: num_discrete_values
         )
         self.scm.add_variable(D)
+        # Manually set the noise regions of the U_D
+        [U_D_name] = self.scm.parents[D.name]
+        self.scm.variables[U_D_name].noise_regions = [0.0]
         self.scm.set_function(D, MechanismFamily.TABULAR, mechanism_args=[])
         self.scm.sample_noise_variables()
         noise_var_id = self.scm.parents[D.name][0]
@@ -178,19 +181,16 @@ class TestSCM(unittest.TestCase):
             name="A",
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
-            noise_regions=[1.0],  # TODO: num_discrete_values
         )
         B = Variable(
             name="B",
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
-            noise_regions=[1.0],  # TODO: num_discrete_values
         )
         C = Variable(
             name="C",
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
-            noise_regions=[1.0],  # TODO: num_discrete_values
         )
         self.scm = SCM(
             variables=[A, B, C],
@@ -198,9 +198,14 @@ class TestSCM(unittest.TestCase):
             noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
-        self.scm.add_variable(A)
-        self.scm.add_variable(B)
-        self.scm.add_variable(C)
+        # Manually set the noise regions of the noise of each variable
+        [U_A_name] = self.scm.parents[A.name]
+        self.scm.variables[U_A_name].noise_regions = [1.0]
+        [U_B_name] = self.scm.parents[B.name]
+        self.scm.variables[U_B_name].noise_regions = [1.0]
+        [U_C_name] = self.scm.parents[C.name]
+        self.scm.variables[U_C_name].noise_regions = [1.0]
+
         self.scm.add_edges([(A, C), (B, C)])
         # Incomplete mechanisms but you know that U_C will be 0 because of the noise region
         mechanism_args = [
