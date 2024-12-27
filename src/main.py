@@ -43,17 +43,21 @@ class Config:
     """Distribution of noise variables"""
     noise_args: str = "-1,1"
     """Comma-separated values (e.g., '-1,1') to be converted to a list"""
-    number_of_noise_regions: str = "all"
+    number_of_noise_regions: str = "V"
     """
     Used to specify the number of noise regions in mechanisms
-    'all' is a variable that can be used in any expression. it indicates \\Omega(V)^\\Omega(PA(V))
-    number_of_noise_regions defaults to 'all'
+    This is an indicator of stochasticity/complexity. The more the
+    number of noise regions, the more random / stochastic is the mechanism
+    'V_to_PA' is a variable that can be used in any expression. it indicates
+    |V|^Product(|PA(V)|) or \\Omega(V)^\\Omega(PA(V))
+    N is the number of nodes, V is the number of values the variable takes
+    number_of_noise_regions defaults to 'V'
     Examples:
         1 - deterministic mechanism
         3 - any positive integer
-        N - or any python expression
+        V - or any python expression
         (1, N) - interval
-        all/2
+        V_to_PA/2
     """
     variable_type: VariableDataType = VariableDataType.CONTINUOUS
     """'continuous' or 'discrete'. We assume a variable and its noise have the same type"""
