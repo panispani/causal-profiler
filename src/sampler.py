@@ -105,8 +105,34 @@ class Sampler:
         """
         Initialize the SCM with given parameters from the space of interest.
         """
-        # Sample variable dimensionality
+        # Step 1: Create variables
+        variables = self._create_variables(graph)
+
+        # Step 2: Initialize the SCM object
+        scm = SCM(
+            variables=variables,
+            noise_distribution=self.space_of_interest.noise_distribution,
+            noise_mode=self.space_of_interest.noise_mode,
+            noise_args=self.space_of_interest.noise_args,
+            n_samples=self.space_of_interest.number_of_data_points,
+        )
+
+        # Step 3: Add edges to the SCM
+        self._add_edges_to_scm(graph, scm, variables)
+
+        # Step 4: Configure noise regions for exogenous variables
+        # Sample the noise regions now that the graph is finalized
+        self._configure_noise_regions(scm)
+
+        # Step 5: Assign mechanisms to variables
+        self._assign_mechanisms_to_variables(scm)
+
+        return scm
+
+    def _create_variables(self, graph: Dict[str, List[str]]) -> List[Variable]:
+        """Create variables based on the graph structure."""
         var_dim_min, var_dim_max = self.space_of_interest.variable_dimensionality
+        # Sample variable dimensionality
         variable_dimensionality = random.randint(var_dim_min, var_dim_max)
 
         variables: List[Variable] = []
@@ -118,129 +144,129 @@ class Sampler:
                 variable_type=self.space_of_interest.variable_type,  # TODO: support for mixed SCMs
                 num_discrete_values=(
                     self.space_of_interest.number_of_categories
-                    if self.space_of_interest.variable_type is VariableDataType.DISCRETE
+                    if self.space_of_interest.variable_type == VariableDataType.DISCRETE
                     else None
                 ),
             )
             variables.append(var)
+        return variables
 
-        scm = SCM(
-            variables=variables,
-            noise_distribution=self.space_of_interest.noise_distribution,
-            noise_mode=self.space_of_interest.noise_mode,
-            noise_args=self.space_of_interest.noise_args,
-            n_samples=self.space_of_interest.number_of_data_points,
-        )
-
-        # Add edges
-        # Graph is currently parent->children, so we can directly add them
+    def _add_edges_to_scm(
+        self, graph: Dict[str, List[str]], scm: SCM, variables: List[Variable]
+    ):
+        """Add edges to the SCM based on the graph structure."""
+        # Input graph is parent->children
         var_dict = {v.name: v for v in variables}
         for parent_name, children in graph.items():
             for child_name in children:
                 scm.add_edge(var_dict[parent_name], var_dict[child_name])
 
-        # Compute the noise regions because the graph is now final
+    def _configure_noise_regions(self, scm: SCM):
+        """Configure noise regions for exogenous variables."""
+        noise_expr = self.space_of_interest.number_of_noise_regions
+        if noise_expr is None:
+            return
         for var in scm.variables.values():
+            if not var.exogenous:
+                continue
 
-            def compute_V_to_PA_value():
-                """
-                Compute the value of the 'V_to_PA' variable for the given exogenous var
-                |V|^Product(|PA(V)|)
-                """
-                assert (
-                    var.exogenous
-                ), "'V_to_PA' values exist only for exogenous variables"
-                # Iterate over the children of the exogenous variable
-                all_noise_regions = 1
-                for child_id in scm.children.get(var.name, []):
-                    child_var = scm.variables[child_id]
-                    if child_var.variable_type == VariableDataType.DISCRETE:
-                        all_noise_regions = max(
-                            all_noise_regions,
-                            child_var.num_discrete_values
-                            ** np.prod(
-                                [
-                                    parent.num_discrete_values
-                                    for parent in [
-                                        scm.variables[parent_id]
-                                        for parent_id in scm.parents[child_var.name]
-                                    ]
-                                    if not parent.exogenous
+            safe_namespace = {
+                "__builtins__": None,
+                "N": scm.count_endogenous_variables(),
+                **vars(math),
+            }
+            noise_regions = self._compute_noise_regions(
+                var, scm, noise_expr, safe_namespace
+            )
+            var.noise_regions = noise_regions
+            var.num_discrete_values = len(noise_regions) + 1
+
+    def eval_noise_expression(self, var, scm, expr, safe_namespace):
+        """Evaluate the noise expression safely.
+        TODO: var and scm probably shouldn't be arguments to this
+        The best would be to pass clojures evaluating to V and V_to_PA
+        """
+
+        def compute_V_to_PA_value():
+            """
+            Compute the value of the 'V_to_PA' variable for the given exogenous var
+            |V|^Product(|PA(V)|)
+            """
+            assert var.exogenous, "'V_to_PA' values exist only for exogenous variables"
+            # Iterate over the children of the exogenous variable
+            all_noise_regions = 1
+            for child_id in scm.children.get(var.name, []):
+                child_var = scm.variables[child_id]
+                if child_var.variable_type == VariableDataType.DISCRETE:
+                    all_noise_regions = max(
+                        all_noise_regions,
+                        child_var.num_discrete_values
+                        ** np.prod(
+                            [
+                                parent.num_discrete_values
+                                for parent in [
+                                    scm.variables[parent_id]
+                                    for parent_id in scm.parents[child_var.name]
                                 ]
-                            ),
-                        )
+                                if not parent.exogenous
+                            ]
+                        ),
+                    )
 
-                return int(all_noise_regions)
+            return int(all_noise_regions)
 
-            def compute_V_value():
-                """
-                Compute the value of V which is the maximum of the number of categories
-                of any of the children of the exogenous variable in question
-                """
-                assert var.exogenous, "'V' values exist only for exogenous variables"
-                maximum_V = 1
-                for child_id in scm.children.get(var.name, []):
-                    child_var = scm.variables[child_id]
-                    if not child_var.exogenous:
-                        maximum_V = max(maximum_V, child_var.num_discrete_values)
-                return maximum_V
+        def compute_V_value():
+            """
+            Compute the value of V which is the maximum of the number of categories
+            of any of the children of the exogenous variable in question
+            """
+            assert var.exogenous, "'V' values exist only for exogenous variables"
+            maximum_V = 1
+            for child_id in scm.children.get(var.name, []):
+                child_var = scm.variables[child_id]
+                if not child_var.exogenous:
+                    maximum_V = max(maximum_V, child_var.num_discrete_values)
+            return maximum_V
 
-            def eval_noise_expression(expr):
-                # N is the number of nodes
-                safe_namespace = {
-                    "__builtins__": None,
-                    "N": scm.count_endogenous_variables(),
-                }
-                safe_namespace.update(vars(math))
-                try:
-                    # Try evaluating without 'V_to_PA' or 'V'
-                    noise_regions = eval(str(expr), safe_namespace)
-                except Exception as e:
-                    # Add 'V' to the namespace and retry
-                    # V is the number of values the variable takes
-                    safe_namespace["V"] = compute_V_value()
-                    try:
-                        noise_regions = eval(str(expr), safe_namespace)
-                    except Exception as _:
-                        # Add 'V_to_PA' to the namespace and retry
-                        safe_namespace["V_to_PA"] = compute_V_to_PA_value()
-                        noise_regions = eval(str(expr), safe_namespace)
-                return int(noise_regions)
+        try:
+            # Try evaluating without 'V_to_PA' or 'V'
+            noise_regions = eval(str(expr), safe_namespace)
+        except Exception as e:
+            # Add 'V' to the namespace and retry
+            # V is the number of values the variable takes
+            safe_namespace["V"] = compute_V_value()
+            try:
+                noise_regions = eval(str(expr), safe_namespace)
+            except Exception as _:
+                # Add 'V_to_PA' to the namespace and retry
+                safe_namespace["V_to_PA"] = compute_V_to_PA_value()
+                noise_regions = eval(str(expr), safe_namespace)
+        return int(noise_regions)
 
-            num_noise_regions = self.space_of_interest.number_of_noise_regions
+    def _compute_noise_regions(self, var, scm, noise_expr, safe_namespace):
+        """Compute the noise regions based on the given expression."""
+        if isinstance(noise_expr, str):
+            noise_regions_value = self.eval_noise_expression(
+                var, scm, noise_expr, safe_namespace
+            )
+            noise_regions = np.sort(
+                np.random.rand(int(noise_regions_value) - 1)
+            ).tolist()
+        elif isinstance(noise_expr, tuple):
+            min_expr, max_expr = noise_expr
+            min_val = self.eval_noise_expression(var, scm, min_expr, safe_namespace)
+            max_val = self.eval_noise_expression(var, scm, max_expr, safe_namespace)
+            noise_regions_value = random.randint(min_val, max_val)
+            noise_regions = np.sort(np.random.rand(noise_regions_value - 1)).tolist()
+        elif isinstance(noise_expr, int):
+            noise_regions = np.sort(np.random.rand(noise_expr - 1)).tolist()
+        else:
+            assert False, f"Unsupported noise expression: {noise_expr}"
 
-            if var.exogenous and num_noise_regions is not None:
-                # See if you need to compute 'V_to_PA' to find the number of noise regions
-                # Sample the noise regions now that the graph is finalized
-                if num_noise_regions == "V_to_PA":
-                    V_to_PA = compute_V_to_PA_value()
-                    noise_regions = np.sort(np.random.rand(int(V_to_PA) - 1)).tolist()
-                elif isinstance(num_noise_regions, tuple):
-                    num_noise_regions = eval_noise_expression(
-                        num_noise_regions[0]
-                    ), eval_noise_expression(num_noise_regions[1])
-                    num_noise_regions = random.randint(*num_noise_regions)
-                    noise_regions = np.sort(
-                        np.random.rand(num_noise_regions - 1)
-                    ).tolist()
-                elif isinstance(num_noise_regions, str):
-                    num_noise_regions = eval_noise_expression(num_noise_regions)
-                    noise_regions = np.sort(
-                        np.random.rand(num_noise_regions - 1)
-                    ).tolist()
-                elif isinstance(num_noise_regions, int):
-                    noise_regions = np.sort(
-                        np.random.rand(int(num_noise_regions) - 1)
-                    ).tolist()
-                else:
-                    assert (
-                        False
-                    ), f"Can't handle noise region arguments: {num_noise_regions}"
+        return noise_regions
 
-                var.noise_regions = noise_regions
-                var.num_discrete_values = len(noise_regions) + 1
-
-        # Sample mechanisms.
+    def _assign_mechanisms_to_variables(self, scm: SCM):
+        """Assign mechanisms to the variables in the SCM."""
         mechanism_family = self.space_of_interest.mechanism_family
         for var in scm.variables.values():
             mechanism_args = self.space_of_interest.mechanism_args
@@ -251,14 +277,11 @@ class Sampler:
                 mechanism_args = self.sample_discrete_function(
                     input_vars=parent_vars, output_var=var
                 )
-
             scm.set_function(
                 variable=var,
                 mechanism_family=mechanism_family,
                 mechanism_args=mechanism_args,
             )
-
-        return scm
 
     def _sample_single_sample_for_vars(self, data: dict, *variables: Variable):
         """
@@ -521,6 +544,13 @@ class Sampler:
 
         return data, (queries, estimates), graph_repr
 
+    def sample_discrete_function(
+        self, input_vars: List[Variable], output_var: Variable
+    ):
+        # TODO: depend on input param
+        return self.sample_discrete_function_random(input_vars, output_var)
+        # return self.sample_discrete_function_enumerate(input_vars, output_var)
+
     def sample_discrete_bijective_function(
         self, input_vars: List[Variable], output_var: Variable
     ) -> Dict[Tuple, List[Any]]:
@@ -533,7 +563,7 @@ class Sampler:
         Samples a general discrete mechanism with the highest coverage for the output variable given input variables.
 
         Args:
-            input_vars (List[Variable]): A list of parent variables (\mathrm{Pa}(V)).
+            input_vars (List[Variable]): A list of parent variables (Pa(V)).
             output_var (Variable): The output variable (endogenous variable).
 
         Returns:
