@@ -521,8 +521,109 @@ class Sampler:
 
         return data, (queries, estimates), graph_repr
 
-    def sample_discrete_function(
-        self, input_vars: List[Variable], output_var: List[Variable]
+    def sample_discrete_bijective_function(
+        self, input_vars: List[Variable], output_var: Variable
+    ) -> Dict[Tuple, List[Any]]:
+        pass
+
+    def sample_discrete_function_enumerate(
+        self, input_vars: List[Variable], output_var: Variable
+    ) -> Dict[Tuple, List[Any]]:
+        """
+        Samples a general discrete mechanism with the highest coverage for the output variable given input variables.
+
+        Args:
+            input_vars (List[Variable]): A list of parent variables (\mathrm{Pa}(V)).
+            output_var (Variable): The output variable (endogenous variable).
+
+        Returns:
+            Dict: A mechanism mapping parent configurations to output values based on exogenous noise regions.
+        """
+
+        # Step 1: Get the size of the output variable's domain
+        # |\Omega(V)| = number of discrete values the output variable can take
+        num_output_values = output_var.num_discrete_values
+
+        # Step 2: Get the size of each input variable's domain
+        # Generate the ranges of possible values for all parent variables (\Omega(PA(V)))
+        # TODO: We disregard exogenous variables and assume they can be characterized by N_r
+        # This isn't actually possible (at least not directly) when there are 2 noise variables on a single endogenous variable
+        input_ranges = [
+            range(var.num_discrete_values) for var in input_vars if not var.exogenous
+        ]
+
+        # Step 3: Calculate the total number of parent configurations
+        # |\Omega(PA(V))| = the Cartesian product of all parent variable domains
+        num_parent_combinations = np.prod([len(r) for r in input_ranges])
+
+        # Step 4: Calculate the total number of possible mappings
+        # N_r = |\Omega(V)|^{|\Omega(PA(V))|}, the number of ways to map parent configs to output values
+        N_r = num_output_values**num_parent_combinations
+
+        # Step 5: Initialize a table to store all possible mappings
+        # This table will enumerate every mapping from \Omega(PA(V)) to \Omega(V)
+        mechanisms_table = []
+
+        # u_lists tracks the regions of the exogenous noise U.
+        # Initially, it contains the indices for all possible mappings (0 to N_r - 1).
+        u_lists = [[i for i in range(N_r)]]
+
+        # Step 6: Enumerate all parent configurations (\Omega(PA(V)))
+        for pa_combination in product(
+            *input_ranges
+        ):  # Cartesian product of input variable domains
+            new_u_lists = []  # Temporary storage for updated u_lists
+
+            # Step 7: Iterate over the current list of mappings
+            for u_list in u_lists:
+                ind = 0  # Start index for dividing the current u_list
+
+                # Step 8: For each possible output value (\Omega(V)), partition the current u_list
+                for v in range(num_output_values):
+                    # Divide u_list into equal-sized partitions for each output value
+                    # Each partition corresponds to a subset of the possible mappings
+                    new_u_list = u_list[ind : ind + len(u_list) // num_output_values]
+                    ind += len(u_list) // num_output_values
+
+                    # Append rows to mechanisms_table
+                    # Each row specifies the parent combination, output value, and mapping index
+                    for u in new_u_list:
+                        mechanisms_table.append([pa_combination, v, u])
+
+                    # Store the partition for the next iteration
+                    new_u_lists.append(new_u_list)
+
+            # Update u_lists for the next parent configuration
+            u_lists = new_u_lists
+
+        # Step 9: Create the final mechanism dictionary
+        mechanism = {}
+
+        # Step 10: Populate the mechanism dictionary for each parent configuration
+        for pa_combination in product(*input_ranges):  # Iterate over \Omega(PA(V))
+
+            # Step 11: For each output value, find the noise regions corresponding to this mapping
+            for v in range(num_output_values):
+                region_indices = [
+                    entry[2]  # Extract the noise region index
+                    for entry in mechanisms_table
+                    if entry[0] == pa_combination
+                    and entry[1] == v  # Match parent configuration and output value
+                ]
+                for region in region_indices:
+                    mechanism.setdefault(v, []).append(pa_combination + (region,))
+                # TODO: The following way the region index maps to the |V| index
+                # The mechanism maps parent configurations to lists of noise regions corresponding to output values
+                # mechanism[pa_combination].append(region_indices)
+
+        # Step 12: Return the final mechanism
+        # Convert to the required "mechanism" format
+        mechanism_list = [(inputs, output) for output, inputs in mechanism.items()]
+
+        return mechanism_list
+
+    def sample_discrete_function_random(
+        self, input_vars: List[Variable], output_var: Variable
     ):
         """
         Samples an unbiased discrete function from input_vars to output_var.

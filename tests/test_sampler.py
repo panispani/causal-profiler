@@ -44,11 +44,72 @@ class TestSampler(unittest.TestCase):
         )
         X2.noise_regions = ([0.6],)  # Binary
 
-        mechanism = Sampler(SpaceOfInterest()).sample_discrete_function([X1, X2], X0)
+        mechanism = Sampler(SpaceOfInterest()).sample_discrete_function_random(
+            [X1, X2], X0
+        )
+
         assert mechanism == [
             ([(0, 0), (2, 0), (2, 1)], 1),
             ([(0, 1), (1, 0), (1, 1)], 0),
         ]
+
+    def test_sample_discrete_function_enumerate(self):
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+
+        # Create variables
+        input_var_1 = Variable(
+            name="X1",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        input_var_2 = Variable(
+            name="X2",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=3,
+        )
+        output_var = Variable(
+            name="Y",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        # Create Sampler instance
+        space_of_interest = SpaceOfInterest()
+        sampler = Sampler(space_of_interest)
+
+        # Generate the discrete function mechanism
+        mechanism = sampler.sample_discrete_function_enumerate(
+            input_vars=[input_var_1, input_var_2],
+            output_var=output_var,
+        )
+
+        # Assert that the mechanism is not empty and is formatted correctly
+        self.assertTrue(len(mechanism) > 0, "The mechanism should not be empty.")
+        for entry in mechanism:
+            self.assertIsInstance(entry, tuple, "Each entry should be a tuple.")
+            self.assertEqual(len(entry), 2, "Each tuple should have 2 elements.")
+            self.assertIsInstance(
+                entry[0],
+                list,
+                "The first element should be a list of tuples (input configuration).",
+            )
+            for input_config in entry[0]:
+                self.assertIsInstance(
+                    input_config, tuple, "Each input configuration should be a tuple."
+                )
+            self.assertIsInstance(
+                entry[1], int, "The second element should be an integer (output value)."
+            )
+
+        # Debug: Print the mechanism
+        # print("Generated Mechanism:")
+        # for entry in mechanism:
+        # print(entry)
 
     def test_sampler_generate_samples_and_queries(self):
         # Fixed seed for reproducibility

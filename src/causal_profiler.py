@@ -22,7 +22,7 @@ from constants import (
 from space_of_interest import SpaceOfInterest
 from scm import SCM
 from query import Query
-from query_evaluator import QueryEstimator
+from query_estimator import QueryEstimator
 from sampler import Sampler
 
 
