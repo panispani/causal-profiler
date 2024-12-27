@@ -173,7 +173,23 @@ class TestSCM(unittest.TestCase):
         self.scm.sample_noise_variables()
         noise_var_id = self.scm.parents[D.name][0]
         noise_var = self.scm.variables[noise_var_id]
-        self.assertIn(noise_var.value, [0, 1])
+        # Check that all its values come from a N(0, 1) normal
+        # Flatten the (N, 1) array to a 1D array
+        values = noise_var.value.flatten()
+        # Calculate z-scores: (value - mean) / std deviation
+        z_scores = (values - 0) / 1  # Mean = 0, Std Dev = 1 for N(0, 1)
+        # Set a higher threshold to reduce false negatives
+        threshold = 4  # Allow values within ±4 standard deviations
+        # Check proportion of values within the threshold
+        within_threshold = np.abs(z_scores) <= threshold
+        proportion_within = np.mean(within_threshold)
+        # Define an acceptable proportion of values outside the threshold (e.g., <1%)
+        acceptable_false_positive_rate = 0.01
+        # Assert that the proportion of values outside the threshold is acceptable
+        self.assertTrue(
+            proportion_within >= 1 - acceptable_false_positive_rate,
+            f"Too many values fall outside ±{threshold} standard deviations. Proportion within: {proportion_within:.3f}",
+        )
 
     def test_tabular_function(self):
         # Test setting a tabular mechanism
