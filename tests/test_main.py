@@ -45,6 +45,7 @@ class TestMain(unittest.TestCase):
         self.assertEqual(result["variable_type"], VariableDataType.CONTINUOUS.value)
         self.assertFalse(result["markovian"])
         self.assertFalse(result["semi_markovian"])
+        self.assertEqual(result["proportion_of_hidden_variables"], 0.0)
         self.assertIsNone(result["causal_graph"])
         self.assertFalse(result["control_positivity"])
         self.assertEqual(result["number_of_queries"], 1)
@@ -81,6 +82,8 @@ class TestMain(unittest.TestCase):
                 "--variable_type",
                 "DISCRETE",
                 "--markovian",
+                "--proportion_of_hidden_variables",
+                "0.14",
                 "--control_positivity",
                 "--causal_graph",
                 "graph_file.txt",
@@ -110,6 +113,7 @@ class TestMain(unittest.TestCase):
         self.assertEqual(result["variable_type"], VariableDataType.DISCRETE.value)
         self.assertTrue(result["markovian"])
         self.assertFalse(result["semi_markovian"])
+        self.assertEqual(result["proportion_of_hidden_variables"], 0.14)
         self.assertEqual(result["causal_graph"], "graph_file.txt")
         self.assertTrue(result["control_positivity"])
         self.assertEqual(result["number_of_queries"], 2)

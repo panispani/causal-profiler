@@ -29,6 +29,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.variable_type, VariableDataType.CONTINUOUS)
         self.assertTrue(space.markovian)
         self.assertFalse(space.semi_markovian)
+        self.assertEqual(space.proportion_of_hidden_variables, 0.0)
         self.assertIsNone(space.causal_graph)
         self.assertFalse(space.control_positivity)
         self.assertEqual(space.number_of_queries, 1)
@@ -160,6 +161,17 @@ class TestSpaceOfInterest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             SpaceOfInterest(markovian=True, semi_markovian=True)
 
+    def test_proportion_of_hidden_variables_range(self):
+        # Needs to be in [0.0, 1.0]
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(proportion_of_hidden_variables=1.4)
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(proportion_of_hidden_variables=-0.1)
+
+        space = SpaceOfInterest(proportion_of_hidden_variables=0.6)
+        self.assertEqual(space.proportion_of_hidden_variables, 0.6)
+
     def test_query_type(self):
         for query_type in QueryType:
             space = SpaceOfInterest(query_type=query_type)
@@ -198,6 +210,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             variable_type=VariableDataType.DISCRETE,
             markovian=False,
             semi_markovian=True,
+            proportion_of_hidden_variables=0.5,
             causal_graph="graph_file.txt",
             control_positivity=True,
             number_of_queries=3,
@@ -223,6 +236,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.variable_type, VariableDataType.DISCRETE)
         self.assertFalse(loaded_space.markovian)
         self.assertTrue(loaded_space.semi_markovian)
+        self.assertEqual(loaded_space.proportion_of_hidden_variables, 0.5)
         self.assertEqual(loaded_space.causal_graph, "graph_file.txt")
         self.assertTrue(loaded_space.control_positivity)
         self.assertEqual(loaded_space.number_of_queries, 3)

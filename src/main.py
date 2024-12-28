@@ -65,6 +65,15 @@ class Config:
     """Binary"""
     semi_markovian: bool = False
     """Binary, cannot both be true with markovian"""
+    proportion_of_hidden_variables: float = 0.0
+    """
+    The proportion of the endogenous variables that will be hidden
+    from the returned graph/queries/data.
+    Must be a float in the range [0.0, 1.0], where:
+    - `0.0` means no variables are hidden.
+    - `1.0` means all endogenous variables are hidden.
+    Defaults to 0.0.
+    """
     control_positivity: bool = False
     """Binary"""
     causal_graph: Optional[str] = None
@@ -122,6 +131,7 @@ def main():
         variable_type=args.variable_type,
         markovian=args.markovian,
         semi_markovian=args.semi_markovian,
+        proportion_of_hidden_variables=args.proportion_of_hidden_variables,
         causal_graph=args.causal_graph,
         control_positivity=args.control_positivity,
         number_of_queries=args.number_of_queries,

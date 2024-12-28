@@ -26,6 +26,7 @@ class SpaceOfInterest:
         variable_type=VariableDataType.CONTINUOUS,
         markovian=True,
         semi_markovian=False,
+        proportion_of_hidden_variables=0.0,
         causal_graph=None,
         control_positivity=False,
         # Query Space
@@ -104,6 +105,13 @@ class SpaceOfInterest:
             semi_markovian:
                 Whether the graph is semi-Markovian.
                 Can't be True when markovian is True.
+            proportion_of_hidden_variables:
+                The proportion of the endogenous variables that will be hidden
+                from the returned graph/queries/data.
+                Must be a float in the range [0.0, 1.0], where:
+                - `0.0` means no variables are hidden.
+                - `1.0` means all endogenous variables are hidden.
+                Defaults to 0.0.
             causal_graph:
                 path to a file containing a causal graph or None
                 To be used as the causal graph in all generated graphs.
@@ -206,6 +214,14 @@ class SpaceOfInterest:
             markovian and semi_markovian
         ), "markovian and semi_markovian cannot both be True"
         assert isinstance(
+            proportion_of_hidden_variables, float
+        ), "proportion_of_hidden_variables must be a float"
+
+        assert (
+            0.0 <= proportion_of_hidden_variables <= 1
+        ), "proportion_of_hidden_variables must be a float in the range [0.0, 1.0]"
+
+        assert isinstance(
             causal_graph, (str, type(None))
         ), "causal_graph must be a string (filename) or None"
         assert isinstance(
@@ -240,6 +256,7 @@ class SpaceOfInterest:
         self.variable_type = variable_type
         self.markovian = markovian
         self.semi_markovian = semi_markovian
+        self.proportion_of_hidden_variables = proportion_of_hidden_variables
         self.causal_graph = causal_graph
         self.control_positivity = control_positivity
         self.number_of_queries = number_of_queries
@@ -265,6 +282,7 @@ class SpaceOfInterest:
             "variable_type": self.variable_type,
             "markovian": self.markovian,
             "semi_markovian": self.semi_markovian,
+            "proportion_of_hidden_variables": self.proportion_of_hidden_variables,
             "causal_graph": self.causal_graph,
             "control_positivity": self.control_positivity,
             "number_of_queries": self.number_of_queries,
@@ -310,6 +328,9 @@ class SpaceOfInterest:
             variable_type=VariableDataType(data["variable_type"]),
             markovian=data["markovian"],
             semi_markovian=data["semi_markovian"],
+            proportion_of_hidden_variables=float(
+                data["proportion_of_hidden_variables"]
+            ),
             causal_graph=data.get("causal_graph"),
             control_positivity=data["control_positivity"],
             number_of_queries=data["number_of_queries"],
@@ -337,6 +358,7 @@ class SpaceOfInterest:
             f"  variable_type='{self.variable_type}',\n"
             f"  markovian={self.markovian},\n"
             f"  semi_markovian={self.semi_markovian},\n"
+            f"  proportion_of_hidden_variables={self.proportion_of_hidden_variables},\n"
             f"  causal_graph='{self.causal_graph}',\n"
             f"  control_positivity={self.control_positivity},\n"
             f"  number_of_queries={self.number_of_queries},\n"
@@ -368,6 +390,8 @@ class SpaceOfInterest:
             and self.variable_type == other.variable_type
             and self.markovian == other.markovian
             and self.semi_markovian == other.semi_markovian
+            and self.proportion_of_hidden_variables
+            == other.proportion_of_hidden_variables
             and self.causal_graph == other.causal_graph
             and self.control_positivity == other.control_positivity
             and self.number_of_queries == other.number_of_queries
