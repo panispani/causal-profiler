@@ -436,7 +436,7 @@ class Sampler:
                     # Counterfactual TE: Need a V_F and Y-value, etc.
                     Y = random.choice(variables)
                     T = random.choice([v for v in variables if v != Y])
-                    V_F = random.choice([v for v in variables if v not in [Y, T]])
+                    V_F = random.choice(variables)
                     # TODO: assumes V_F is a single variable, can be fixed by extending _sample_vars
                     T1_value, T0_value, V_F_value, Y_value = (
                         self._sample_single_sample_for_vars(data, T, T, V_F, Y)
