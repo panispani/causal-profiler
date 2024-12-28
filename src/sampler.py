@@ -642,7 +642,7 @@ class Sampler:
                     and entry[1] == v  # Match parent configuration and output value
                 ]
                 for region in region_indices:
-                    mechanism.setdefault(v, []).append(pa_combination + (region,))
+                    mechanism.setdefault(v, []).append((region,) + pa_combination)
                 # TODO: The following way the region index maps to the |V| index
                 # The mechanism maps parent configurations to lists of noise regions corresponding to output values
                 # mechanism[pa_combination].append(region_indices)
