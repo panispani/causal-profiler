@@ -585,7 +585,7 @@ class Sampler:
 
         # Step 3: Calculate the total number of parent configurations
         # |\Omega(PA(V))| = the Cartesian product of all parent variable domains
-        num_parent_combinations = np.prod([len(r) for r in input_ranges])
+        num_parent_combinations = int(np.prod([len(r) for r in input_ranges]))
 
         # Step 4: Calculate the total number of possible mappings
         # N_r = |\Omega(V)|^{|\Omega(PA(V))|}, the number of ways to map parent configs to output values
