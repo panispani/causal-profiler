@@ -13,6 +13,8 @@ from space_of_interest import SpaceOfInterest
 from sampler import Sampler
 from query import Query
 from variable import Variable
+from scipy.stats import chisquare
+from itertools import chain
 
 
 class TestSampler(unittest.TestCase):
@@ -178,6 +180,97 @@ class TestSampler(unittest.TestCase):
             if var.exogenous:
                 self.assertIsNotNone(var.noise_regions)
                 self.assertTrue(all(0 <= region <= 1 for region in var.noise_regions))
+
+    def test_proportion_of_hidden_variables_in_data(self):
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+        total_variables = 20
+        proportion_of_hidden_variables = 0.2
+        soi = SpaceOfInterest(
+            number_of_nodes=(total_variables, total_variables),
+            variable_dimensionality=(1, 1),
+            expected_edges="N",
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=(4, 5),
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="V",
+            number_of_data_points=50,
+            proportion_of_hidden_variables=proportion_of_hidden_variables,
+        )
+
+        sampler = Sampler(soi)
+        data, (queries, estimates), (graph, index_to_variable) = (
+            sampler.generate_samples_and_queries()
+        )
+
+        number_of_variables = len(data.values())
+        observed = [total_variables - number_of_variables, number_of_variables]
+        # Use a chi2 test to check if it's approx 20% less with p-value = 0.05
+        # Expected
+        expected = [
+            total_variables * proportion_of_hidden_variables,
+            total_variables * (1 - proportion_of_hidden_variables),
+        ]
+
+        chi2, p_value = chisquare(observed, f_exp=expected)
+        print(f"Chi-squared statistic: {chi2}, P-value: {p_value}")
+        assert p_value >= 0.05
+
+    def test_proportion_of_hidden_variables_in_queries(self):
+        soi = SpaceOfInterest(
+            number_of_nodes=(15, 15),
+            variable_dimensionality=(1, 1),
+            expected_edges="N",
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=2,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="V",
+            number_of_data_points=50,
+            proportion_of_hidden_variables=0.2,
+            number_of_queries=10,
+        )
+
+        sampler = Sampler(soi)
+        data, (queries, estimates), (graph, index_to_variable) = (
+            sampler.generate_samples_and_queries()
+        )
+
+        for query in queries:
+            all_variables = list(chain.from_iterable(query.vars.values()))
+            assert all(
+                var.visible for var in all_variables
+            ), f"Not all variables are visible in {query}"
+
+    def test_proportion_of_hidden_variables_in_graph(self):
+        soi = SpaceOfInterest(
+            number_of_nodes=(15, 15),
+            variable_dimensionality=(1, 1),
+            expected_edges="N",
+            mechanism_family=MechanismFamily.TABULAR,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            number_of_categories=(4, 5),
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_noise_regions="V",
+            number_of_data_points=50,
+            proportion_of_hidden_variables=0.2,
+        )
+
+        sampler = Sampler(soi)
+        data, (queries, estimates), (graph, index_to_variable) = (
+            sampler.generate_samples_and_queries()
+        )
+
+        # Check the number of hidden variables in the graph and in the data is the same
+        assert len(index_to_variable) == len(data.values())
 
     def test_noise_regions_evaluate_range(self):
         soi = SpaceOfInterest(
