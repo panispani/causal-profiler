@@ -91,41 +91,42 @@ def main():
 
                             # 3. Generate and save SAMPLES_PER_COMBO SCMs
                             for i in range(SAMPLES_PER_COMBO):
-                                (
-                                    data,
-                                    (queries, estimates),
-                                    (graph, index_to_variable),
-                                ) = sampler.generate_samples_and_queries()
 
-                                # The sampler’s current SCM, TODO: this is a hack and breaks with parallelism
-                                scm = sampler.scm
+                                # (
+                                #     data,
+                                #     (queries, estimates),
+                                #     (graph, index_to_variable),
+                                # ) = sampler.generate_samples_and_queries()
+
+                                scm = sampler.generate_scm()
 
                                 # Save SCM as .pkl
                                 scm_filename = os.path.join(combo_dir, f"scm_{i+1}.pkl")
                                 with open(scm_filename, "wb") as f:
                                     dill.dump(scm, f)
 
-                                # Optionally, save queries & estimates
-                                queries_filename = os.path.join(
-                                    combo_dir, f"queries_{i+1}.json"
-                                )
-                                with open(queries_filename, "w") as f:
-                                    json.dump(
-                                        {
-                                            "queries": [str(q) for q in queries],
-                                            "estimates": estimates,
-                                        },
-                                        f,
-                                    )
+                                # # Optionally, save queries & estimates
+                                # queries_filename = os.path.join(
+                                #     combo_dir, f"queries_{i+1}.json"
+                                # )
+                                # with open(queries_filename, "w") as f:
+                                #     json.dump(
+                                #         {
+                                #             "queries": [str(q) for q in queries],
+                                #             "estimates": estimates,
+                                #         },
+                                #         f,
+                                #     )
 
-                                # Optionally, save dataset
-                                data_filename = os.path.join(
-                                    combo_dir, f"data_{i+1}.pkl"
-                                )
-                                with open(data_filename, "wb") as f:
-                                    dill.dump(data, f)
+                                # # Optionally, save dataset
+                                # data_filename = os.path.join(
+                                #     combo_dir, f"data_{i+1}.pkl"
+                                # )
+                                # with open(data_filename, "wb") as f:
+                                #     dill.dump(data, f)
 
                             params_path = os.path.join(combo_dir, "params.json")
+                            print(f"Sampled from {soi}")
                             if not os.path.exists(params_path):
                                 with open(params_path, "w") as f:
                                     json.dump(str(soi), f, indent=2)
