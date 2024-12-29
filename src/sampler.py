@@ -696,32 +696,33 @@ class Sampler:
         assert input_vars[
             0
         ].exogenous, "First variable of input vars should be exogenous."
+        # Define the number of noise regions for the exogenous variable
         N_r = len(input_vars[0].noise_regions) + 1
 
+        # Determine the range of values for non-exogenous input variables
         input_ranges = [
             range(var.num_discrete_values) for var in input_vars if not var.exogenous
         ]
-        num_parent_combinations = 1
-        for var in input_vars:
-            if not var.exogenous:
-                num_parent_combinations *= var.num_discrete_values
-        # TODO:
-        # num_parent_combinations = reduce(
-        #     input_vars, lambda total, var: total * var.num_discrete_values, 1
-        # )
+        num_parent_combinations = math.prod(
+            var.num_discrete_values for var in input_vars if not var.exogenous
+        )
 
+        # Track seen output value mappings to ensure unique mechanisms
         seen_mapping = set()
         mechanism = {}
-        for noise_region_id in range(N_r):
 
+        for noise_region_id in range(N_r):
+            # Placeholder for output values (ensures unique assignment later)
             output_values = None
+            # Sample output values until a unique mapping is found
             while output_values is None or tuple(output_values) in seen_mapping:
-                # Sample for all values of the exogenous noise together
+                # Randomly assign output values for all parent combinations
                 output_values = random.choices(
                     range(output_var.num_discrete_values), k=num_parent_combinations
                 )
             seen_mapping.add(tuple(output_values))
 
+            # Map each parent combination to its corresponding output value
             for pa_combination, output_value in zip(
                 product(*input_ranges), output_values
             ):
@@ -729,6 +730,7 @@ class Sampler:
                     (noise_region_id,) + pa_combination
                 )
 
+        # Convert the mechanism dictionary into the required format
         mechanism_list = [(inputs, output) for output, inputs in mechanism.items()]
         return mechanism_list
 
