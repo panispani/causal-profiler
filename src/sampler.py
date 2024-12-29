@@ -137,7 +137,6 @@ class Sampler:
 
         variables: List[Variable] = []
         for var_name in graph.keys():
-
             var = Variable(
                 name=var_name,
                 dimensionality=variable_dimensionality,
@@ -147,6 +146,10 @@ class Sampler:
                     random.randint(*self.space_of_interest.number_of_categories)
                     if self.space_of_interest.variable_type == VariableDataType.DISCRETE
                     else None
+                ),
+                visible=(
+                    random.random()
+                    >= self.space_of_interest.proportion_of_hidden_variables
                 ),
             )
             variables.append(var)
@@ -375,8 +378,11 @@ class Sampler:
         estimates = []
         query_type = self.space_of_interest.query_type
         num_queries = self.space_of_interest.number_of_queries
+        # These variables are used in the queries. They exclude hidden variables and exogenous variables.
         variables = [
-            variable for variable in scm.variables.values() if not variable.exogenous
+            variable
+            for variable in scm.variables.values()
+            if not variable.exogenous and variable.visible
         ]
 
         # Sample a dataset of values.
@@ -389,7 +395,7 @@ class Sampler:
             # since it's a reference to a single object that lives in the SCM
             var_id: np.copy(var.value)
             for var_id, var in scm.variables.items()
-            if not var.exogenous
+            if not var.exogenous and var.visible
         }
 
         seen_queries = set()
@@ -531,7 +537,7 @@ class Sampler:
         data = {
             var_id: var.value
             for var_id, var in scm.variables.items()
-            if not var.exogenous
+            if not var.exogenous and var.visible
         }
 
         # 6. Sample and evaluate queries
