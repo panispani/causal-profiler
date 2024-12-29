@@ -13,6 +13,7 @@ class Variable:
         variable_type: VariableDataType = VariableDataType.CONTINUOUS,
         num_discrete_values: int = None,
         variable_role: VariableRole = VariableRole.UNKNOWN,
+        visible: bool = True,
     ):
         if not isinstance(name, str):
             raise TypeError("Variable name should be a string")
@@ -25,7 +26,7 @@ class Variable:
         self.exogenous = exogenous
         self.variable_type = variable_type
         self.variable_role = variable_role
-        self.noise_regions = None
+        self.visible = visible
         if self.variable_type == VariableDataType.DISCRETE:
             assert num_discrete_values is not None
             self.num_discrete_values = num_discrete_values

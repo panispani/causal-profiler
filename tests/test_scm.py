@@ -283,8 +283,8 @@ class TestSCM(unittest.TestCase):
         assert idx_to_variable_id == ["X", "Y", "Z"]
 
         # Case 2: Graph with exogenous variables and a clique
-        U_XW = Variable("U_XW", exogenous=True)
-        U_YW = Variable("U_YW", exogenous=True)
+        U_XW = Variable("U_XW", exogenous=True, visible=False)
+        U_YW = Variable("U_YW", exogenous=True, visible=False)
         X = Variable("X")
         Y = Variable("Y")
         W = Variable("W")
@@ -313,7 +313,7 @@ class TestSCM(unittest.TestCase):
         assert idx_to_variable_id == ["X", "W", "Y", "Z"]
 
         # Case 3: Fully connected graph with one exogenous variable
-        U = Variable("U", exogenous=True)
+        U = Variable("U", exogenous=True, visible=False)
         A = Variable("A")
         B = Variable("B")
         C = Variable("C")
@@ -339,6 +339,123 @@ class TestSCM(unittest.TestCase):
         assert adj_list == expected_adjacency, f"Test case 3 failed: {adj_list}"
         assert idx_to_variable_id == ["A", "B", "C"]
 
+    def test_extract_adjacency_list_with_hidden_variables(self):
+        # Case 1: Single hidden variable
+        X = Variable("X")
+        H = Variable("H", visible=False)
+        Y = Variable("Y")
+        scm = SCM(variables=[X, H, Y])
+        scm.add_edge(X, H)
+        scm.add_edge(H, Y)
+
+        expected_adjacency = {0: [1], 1: []}  # X -> Y (through H)  # Y has no children
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 1 failed: {adj_list}"
+        assert idx_to_variable_id == ["X", "Y"]
+
+        # Case 2: Chain of hidden variables
+        X = Variable("X")
+        H1 = Variable("H1", visible=False)
+        H2 = Variable("H2", visible=False)
+        Y = Variable("Y")
+        scm = SCM(variables=[X, H1, H2, Y])
+        scm.add_edge(X, H1)
+        scm.add_edge(H1, H2)
+        scm.add_edge(H2, Y)
+
+        expected_adjacency = {
+            0: [1],  # X -> Y (through H1 and H2)
+            1: [],  # Y has no children
+        }
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 2 failed: {adj_list}"
+        assert idx_to_variable_id == ["X", "Y"]
+
+        # Case 3: Hidden variable with multiple children
+        H = Variable("H", visible=False)
+        A = Variable("A")
+        B = Variable("B")
+        C = Variable("C")
+        scm = SCM(variables=[H, A, B, C])
+        scm.add_edge(H, A)
+        scm.add_edge(H, B)
+        scm.add_edge(H, C)
+
+        expected_adjacency = {
+            0: [1, 2],  # A, B, C are mutually connected due to H
+            1: [0, 2],
+            2: [0, 1],
+        }
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 3 failed: {adj_list}"
+        assert idx_to_variable_id == ["A", "B", "C"]
+
+        # Case 4: Combination of visible and hidden variables
+        U = Variable("U", exogenous=True, visible=False)
+        H1 = Variable("H1", visible=False)
+        H2 = Variable("H2", visible=False)
+        X = Variable("X")
+        Y = Variable("Y")
+        Z = Variable("Z")
+        scm = SCM(variables=[U, H1, H2, X, Y, Z])
+        scm.add_edge(U, H1)
+        scm.add_edge(H1, X)
+        scm.add_edge(H1, H2)
+        scm.add_edge(H2, Y)
+        scm.add_edge(H2, Z)
+
+        expected_adjacency = {
+            # 0: [1, 2, 3],  # U -> X, U -> Y, U -> Z (through H1 and H2)
+            0: [1, 2],  # X -> Y, X -> Z (through H2)
+            1: [0, 2],  # Y <-> Z (confounded through H2)
+            2: [0, 1],
+        }
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 4 failed: {adj_list}"
+        assert idx_to_variable_id == ["X", "Y", "Z"]
+
+        # Case 5: Complex graph with exogenous and hidden variables
+        U = Variable("U", exogenous=True, visible=False)
+        V = Variable("V", exogenous=True, visible=False)
+        H = Variable("H", visible=False)
+        X = Variable("X")
+        Y = Variable("Y")
+        Z = Variable("Z")
+        scm = SCM(variables=[U, V, H, X, Y, Z])
+        scm.add_edge(U, H)
+        scm.add_edge(V, H)
+        scm.add_edge(H, X)
+        scm.add_edge(H, Y)
+        scm.add_edge(X, Z)
+
+        expected_adjacency = {
+            0: [1, 2],  # X -> Y, X -> Z (through H)
+            1: [0],  # X <-> Y (confounded through H)
+            2: [],  # Z has no outgoing edges
+        }
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 5 failed: {adj_list}"
+        assert idx_to_variable_id == ["X", "Y", "Z"]
+
+        # Case 6: Chain of hidden endogenous variables
+        # test_extract_adjacency_list_with_chain_of_hidden_variables
+        X = Variable("X")
+        H1 = Variable("H1", visible=False)
+        H2 = Variable("H2", visible=False)
+        Y = Variable("Y")
+        scm = SCM(variables=[X, H1, H2, Y])
+        scm.add_edge(X, H1)
+        scm.add_edge(H1, H2)
+        scm.add_edge(H2, Y)
+
+        expected_adjacency = {
+            0: [1],  # X -> Y (transitive through H1 and H2)
+            1: [],  # Y has no children
+        }
+        adj_list, idx_to_variable_id = scm.extract_adjacency_list()
+        assert adj_list == expected_adjacency, f"Test case 6 failed: {adj_list}"
+        assert idx_to_variable_id == ["X", "Y"]
+
     def test_extract_adjacency_matrix(self):
         # Case 1: Simple linear graph
         X = Variable("X")
@@ -358,8 +475,8 @@ class TestSCM(unittest.TestCase):
         assert idx_to_variable_id == ["X", "Y", "Z"]
 
         # Case 2: Graph with exogenous variables and a clique
-        U_XW = Variable("U_XW", exogenous=True)
-        U_YW = Variable("U_YW", exogenous=True)
+        U_XW = Variable("U_XW", exogenous=True, visible=False)
+        U_YW = Variable("U_YW", exogenous=True, visible=False)
         X = Variable("X")
         Y = Variable("Y")
         W = Variable("W")
@@ -383,7 +500,7 @@ class TestSCM(unittest.TestCase):
         assert idx_to_variable_id == ["X", "W", "Y", "Z"]
 
         # Case 3: Fully connected graph with one exogenous variable
-        U = Variable("U", exogenous=True)
+        U = Variable("U", exogenous=True, visible=False)
         A = Variable("A")
         B = Variable("B")
         C = Variable("C")
@@ -404,6 +521,110 @@ class TestSCM(unittest.TestCase):
         assert idx_to_variable_id == ["A", "B", "C"]
 
         print("All test cases passed!")
+
+    def test_extract_adjacency_matrix_with_hidden_variables(self):
+        # Case 1: Single hidden variable
+        X = Variable("X")
+        H = Variable("H", visible=False)
+        Y = Variable("Y")
+        scm = SCM(variables=[X, H, Y])
+        scm.add_edge(X, H)
+        scm.add_edge(H, Y)
+
+        expected_matrix = [
+            [0, 1],  # X -> Y (via H)
+            [0, 0],  # Y has no outgoing edges
+        ]
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        assert adj_matrix == expected_matrix, f"Test case 1 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["X", "Y"]
+
+        # Case 2: Chain of hidden variables
+        X = Variable("X")
+        H1 = Variable("H1", visible=False)
+        H2 = Variable("H2", visible=False)
+        Y = Variable("Y")
+        scm = SCM(variables=[X, H1, H2, Y])
+        scm.add_edge(X, H1)
+        scm.add_edge(H1, H2)
+        scm.add_edge(H2, Y)
+
+        expected_matrix = [
+            [0, 1],  # X -> Y (transitive through H1 and H2)
+            [0, 0],  # Y has no outgoing edges
+        ]
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        assert adj_matrix == expected_matrix, f"Test case 2 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["X", "Y"]
+
+        # Case 3: Hidden variable with multiple children
+        H = Variable("H", visible=False)
+        A = Variable("A")
+        B = Variable("B")
+        C = Variable("C")
+        scm = SCM(variables=[H, A, B, C])
+        scm.add_edge(H, A)
+        scm.add_edge(H, B)
+        scm.add_edge(H, C)
+
+        expected_matrix = [
+            [0, 1, 1],  # A -> B, A -> C
+            [1, 0, 1],  # B -> A, B -> C
+            [1, 1, 0],  # C -> A, C -> B
+        ]
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        assert adj_matrix == expected_matrix, f"Test case 3 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["A", "B", "C"]
+
+        # Case 4: Combination of visible and hidden variables
+        U = Variable("U", exogenous=True, visible=False)
+        H1 = Variable("H1", visible=False)
+        H2 = Variable("H2", visible=False)
+        X = Variable("X")
+        Y = Variable("Y")
+        Z = Variable("Z")
+        scm = SCM(variables=[U, H1, H2, X, Y, Z])
+        scm.add_edge(U, H1)
+        scm.add_edge(H1, X)
+        scm.add_edge(H1, H2)
+        scm.add_edge(H2, Y)
+        scm.add_edge(H2, Z)
+
+        expected_matrix = [
+            [0, 1, 1],  # X <-> Y, Z
+            [1, 0, 1],  # Y <-> X, Z
+            [1, 1, 0],  # Z <-> X, Y
+        ]
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        print(adj_matrix)
+        print(expected_matrix)
+        assert adj_matrix == expected_matrix, f"Test case 4 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["X", "Y", "Z"]
+
+        # Case 5: Complex graph with exogenous and hidden variables
+        U = Variable("U", exogenous=True, visible=False)
+        V = Variable("V", exogenous=True, visible=False)
+        H = Variable("H", visible=False)
+        X = Variable("X")
+        Y = Variable("Y")
+        Z = Variable("Z")
+        scm = SCM(variables=[U, V, H, X, Y, Z])
+        scm.add_edge(U, H)
+        scm.add_edge(V, H)
+        scm.add_edge(H, X)
+        scm.add_edge(H, Y)
+        scm.add_edge(X, Z)
+
+        expected_matrix = [
+            [0, 1, 1],  # X -> Y, X -> Z
+            [1, 0, 0],  # Y -> X
+            [0, 0, 0],  # Z has no outgoing edges
+        ]
+        adj_matrix, idx_to_variable_id = scm.extract_adjacency_matrix()
+        assert adj_matrix == expected_matrix, f"Test case 5 failed: {adj_matrix}"
+        assert idx_to_variable_id == ["X", "Y", "Z"]
+
+        print("All hidden variable tests passed!")
 
 
 if __name__ == "__main__":

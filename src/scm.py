@@ -69,6 +69,7 @@ class SCM:
                 dimensionality=variable.dimensionality,
                 exogenous=True,
                 variable_type=VariableDataType.CONTINUOUS,
+                visible=False,
             )
             noise_var_id = noise_var.name
             self.variables[noise_var_id] = noise_var
@@ -361,114 +362,128 @@ class SCM:
     def extract_adjacency_list(self):
         """
         Extract adjacency list from SCM graph to be given to the user.
-        Exogenous noises that affect more than one endogenous variable are represented by
-        a bidirectinal arrow between them (C-component).
+        Non-visible variables (hidden endogenous or exogenous) are projected out,
+        introducing directed edges between their visible parents and children and
+        bidirectional edges between all visible descendants of non-visible variables.
         """
         if self.topological_sort_stale:
             self.sorted_vars = self.topological_sort()
             self.topological_sort_stale = False
 
-        # Mapping of variable names to unique numbers
+        # Mapping of variable names to unique indices (visible only)
         var_to_idx = {
             var_id: idx
             for idx, var_id in enumerate(
-                var_id
-                for var_id in self.sorted_vars
-                if not self.variables[var_id].exogenous
+                var_id for var_id in self.sorted_vars if self.variables[var_id].visible
             )
         }
-        # Dictionary to store adjacency list as idx -> [list of children indices]
+
+        # Initialize adjacency dictionary for visible variables
         adjacency_dict = {idx: [] for idx in var_to_idx.values()}
-        # Temporary structure to map exogenous variables to their non-exogenous children
-        exogenous_to_children = {}
-        for exogenous_var in self.noise_variables:
-            # Only consider exogenous variables
-            if self.variables[exogenous_var].exogenous:
-                # Get its children
-                children = [
-                    child
-                    for child in self.children[exogenous_var]
-                    if not self.variables[child].exogenous
-                ]
-                if len(children) > 1:
-                    exogenous_to_children[exogenous_var] = children
 
-        # Process each variable for normal edges
-        for parent, children in self.children.items():
-            if not self.variables[parent].exogenous:
-                for child in children:
-                    if not self.variables[child].exogenous:  # maybe not needed
-                        # Add child index to the parent in adjacency_dict
-                        adjacency_dict.setdefault(var_to_idx[parent], []).append(
-                            var_to_idx[child]
-                        )
+        def find_visible_parents(variable: Variable, visible_parents_indices: set):
+            """
+            Recursively finds all visible parent variables of the given variable.
 
-        # Handle cliques for common exogenous parents
-        for exogenous_var, children in exogenous_to_children.items():
-            for i, child_a in enumerate(children):
-                for j, child_b in enumerate(children):
-                    if i != j:
-                        # Add edges between children of the same exogenous parent
-                        adjacency_dict.setdefault(var_to_idx[child_a], []).append(
-                            var_to_idx[child_b]
-                        )
+            :param variable: The current variable being processed.
+            :param visible_parents: Set to store visible parents of the initial variable.
+            """
+            for parent_name in self.parents[variable.name]:
+                parent = self.variables[parent_name]
+                if parent.visible:
+                    # If the parent is visible, add it to the set
+                    visible_parents_indices.add(var_to_idx[parent_name])
+                else:
+                    # If the parent is hidden, continue exploring its parents
+                    find_visible_parents(parent, visible_parents_indices)
+
+        def find_visible_children(variable: Variable, visible_children_indices: set):
+            """
+            Recursively finds all visible child variables of the given variable.
+
+            :param variable: The current variable being processed.
+            :param visible_children: Set to store visible children of the initial variable.
+            """
+            for child_name in self.children[variable.name]:
+                child = self.variables[child_name]
+                if child.visible:
+                    # If the child is visible, add it to the set
+                    visible_children_indices.add(var_to_idx[child_name])
+                else:
+                    # If the child is hidden, continue exploring its children
+                    find_visible_children(child, visible_children_indices)
+
+        # TODO: this and find_visible_children are equivalent!
+        # Recursive function to find all visible descendants of a hidden variable
+        def find_visible_descendants(variable):
+            """
+            Recursively find all visible descendants of a given variable.
+
+            :param variable: The variable to start the search from.
+            :return: A set of visible descendant variables.
+            """
+            descendants = set()
+            for child in self.children[variable]:
+                if self.variables[child].visible:
+                    descendants.add(child)
+                else:
+                    descendants.update(find_visible_descendants(child))
+            return descendants
+
+        # Process all variables
+        for var in self.sorted_vars:
+            if self.variables[var].visible:
+                # Add edges for visible variables
+                for child in self.children[var]:
+                    if self.variables[child].visible:
+                        adjacency_dict[var_to_idx[var]].append(var_to_idx[child])
+            else:
+                # Handle non-visible variables with recursive propagation
+                visible_parents_indices, visible_children_indices = set(), set()
+                find_visible_parents(self.variables[var], visible_parents_indices)
+                find_visible_children(self.variables[var], visible_children_indices)
+                # Add edges between all visible parents and visible children
+                for parent in visible_parents_indices:
+                    for child in visible_children_indices:
+                        adjacency_dict[parent].append(child)
+
+                # Add bidirectional edges between all visible descendants
+                visible_descendants = list(find_visible_descendants(var))
+                for i, desc_a in enumerate(visible_descendants):
+                    for j, desc_b in enumerate(visible_descendants):
+                        if i != j:
+                            adjacency_dict[var_to_idx[desc_a]].append(
+                                var_to_idx[desc_b]
+                            )
 
         # Remove duplicate edges in the adjacency dictionary
         for parent, child_list in adjacency_dict.items():
             adjacency_dict[parent] = list(set(child_list))
 
-        endogenous_sorted_vars = [
-            var_id
-            for var_id in self.sorted_vars
-            if not self.variables[var_id].exogenous
+        # Return sorted list of visible variables
+        visible_sorted_vars = [
+            var_id for var_id in self.sorted_vars if self.variables[var_id].visible
         ]
-        return adjacency_dict, endogenous_sorted_vars
+        return adjacency_dict, visible_sorted_vars
 
     def extract_adjacency_matrix(self):
         """
-        Extract adjacency matrix from SCM graph to be given to the user.
-        Exogenous noises that affect more than one endogenous variable are represented by
-        a bidirectinal arrow between them (C-component).
+        Extract adjacency matrix from SCM graph. This represents the graph
+        with a binary matrix where matrix[i][j] = 1 indicates a directed edge
+        from node i to node j.
+
+        :return: adjacency_matrix (2D list), idx_to_variable_id (list of variable names)
         """
-        if self.topological_sort_stale:
-            self.sorted_vars = self.topological_sort()
-            self.topological_sort_stale = False
-        endogenous_sorted_vars = [
-            var_id
-            for var_id in self.sorted_vars
-            if not self.variables[var_id].exogenous
-        ]
-        # Create mapping from variable names to unique indices
-        var_to_idx = {var_id: idx for idx, var_id in enumerate(endogenous_sorted_vars)}
+        # Extract adjacency list and variable ordering
+        adjacency_list, idx_to_variable_id = self.extract_adjacency_list()
+        num_variables = len(idx_to_variable_id)
 
-        n = len(endogenous_sorted_vars)
-        matrix = [[0] * n for _ in range(n)]  # Initialize adjacency matrix with 0s
+        # Initialize an empty adjacency matrix
+        adjacency_matrix = [[0] * num_variables for _ in range(num_variables)]
 
-        # Temporary storage for cliques
-        exogenous_to_children = {}
+        # Fill the adjacency matrix based on the adjacency list
+        for parent, children in adjacency_list.items():
+            for child in children:
+                adjacency_matrix[parent][child] = 1
 
-        # Identify cliques among non-exogenous children of exogenous variables
-        for exogenous_var in self.noise_variables:
-            children = [
-                child
-                for child in self.children[exogenous_var]
-                if not self.variables[child].exogenous
-            ]
-            if len(children) > 1:
-                exogenous_to_children[exogenous_var] = children
-
-        # Add edges for normal parent-child relationships
-        for parent_name, children_names in self.children.items():
-            if not self.variables[parent_name].exogenous:
-                for child_name in children_names:
-                    if not self.variables[child_name].exogenous:
-                        matrix[var_to_idx[parent_name]][var_to_idx[child_name]] = 1
-
-        # Add edges for cliques
-        for _, children in exogenous_to_children.items():
-            for i, child_a in enumerate(children):
-                for j, child_b in enumerate(children):
-                    if i != j:  # Ensure no self-loops
-                        matrix[var_to_idx[child_a]][var_to_idx[child_b]] = 1
-
-        return matrix, endogenous_sorted_vars
+        return adjacency_matrix, idx_to_variable_id
