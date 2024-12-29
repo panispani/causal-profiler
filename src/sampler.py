@@ -530,6 +530,7 @@ class Sampler:
             raise NotImplementedError("Only markovian DAGs are supported for now")
         # 4. Initialize SCM
         scm = self._init_scm(cg)
+        self.scm = scm
         # 5. Generate data
         scm.reset_values(reset_noise=True)
         scm.sample_noise_variables()
