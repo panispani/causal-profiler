@@ -273,6 +273,8 @@ class Sampler:
         """Assign mechanisms to the variables in the SCM."""
         mechanism_family = self.space_of_interest.mechanism_family
         for var in scm.variables.values():
+            if var.exogenous:
+                continue
             mechanism_args = self.space_of_interest.mechanism_args
             if mechanism_args is None and mechanism_family == MechanismFamily.TABULAR:
                 parent_vars = [

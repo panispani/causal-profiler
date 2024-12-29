@@ -113,6 +113,36 @@ class TestSampler(unittest.TestCase):
         # for entry in mechanism:
         # print(entry)
 
+    def test_sampled_scm_no_exogenous_mechanisms(self):
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+
+        # Create a simple space of interest
+        soi = SpaceOfInterest(
+            number_of_nodes=(5, 5),  # fixed 5 nodes
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            expected_edges=1,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            markovian=True,
+            semi_markovian=False,
+            causal_graph=None,
+            control_positivity=False,
+            number_of_queries=2,
+            query_type=QueryType.CONDITIONAL,
+            number_of_data_points=100,
+        )
+
+        sampler = Sampler(soi, return_adjacency_matrix=False)
+        scm = sampler.generate_scm()
+        for var_id in scm.mechanisms:
+            var = scm.variables[var_id]
+            assert not var.exogenous
+
     def test_sampler_generate_samples_and_queries(self):
         # Fixed seed for reproducibility
         random.seed(42)
