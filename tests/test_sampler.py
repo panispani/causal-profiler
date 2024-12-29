@@ -19,32 +19,107 @@ from itertools import chain
 
 class TestSampler(unittest.TestCase):
 
+    def test_sample_discrete_function_with_sample_rejection(self):
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+
+        X0 = Variable(
+            name="X0",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        U_X0 = Variable(
+            name="U_X0",
+            dimensionality=1,
+            exogenous=True,
+        )
+        # 5 noise regions
+        U_X0.noise_regions = [x / 10.0 for x in range(0, 10, 3)]  # 2^(2*3) = 2^6 = 32
+        X1 = Variable(
+            name="X1",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=3,
+        )
+        X2 = Variable(
+            name="X2",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        mechanism = Sampler(SpaceOfInterest()).sample_discrete_function(
+            [U_X0, X1, X2], X0
+        )
+
+        assert mechanism == [
+            (
+                [
+                    (0, 0, 0),
+                    (0, 2, 0),
+                    (0, 2, 1),
+                    (1, 0, 0),
+                    (1, 2, 1),
+                    (2, 1, 0),
+                    (2, 1, 1),
+                    (2, 2, 1),
+                    (3, 0, 0),
+                    (3, 1, 0),
+                    (3, 1, 1),
+                    (4, 0, 0),
+                    (4, 0, 1),
+                    (4, 1, 0),
+                    (4, 1, 1),
+                    (4, 2, 1),
+                ],
+                1,
+            ),
+            (
+                [
+                    (0, 0, 1),
+                    (0, 1, 0),
+                    (0, 1, 1),
+                    (1, 0, 1),
+                    (1, 1, 0),
+                    (1, 1, 1),
+                    (1, 2, 0),
+                    (2, 0, 0),
+                    (2, 0, 1),
+                    (2, 2, 0),
+                    (3, 0, 1),
+                    (3, 2, 0),
+                    (3, 2, 1),
+                    (4, 2, 0),
+                ],
+                0,
+            ),
+        ]
+
     def test_sample_discrete_function(self):
         # Fixed seed for reproducibility
         random.seed(42)
         np.random.seed(42)
 
         X0 = Variable(
-            name="X",
+            name="X0",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
         )
-        X0.noise_regions = [0.5]
         X1 = Variable(
-            name="X",
+            name="X1",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=3,
         )
-        X1.noise_regions = ([0.2, 0.5],)  # Ternary
         X2 = Variable(
-            name="X",
+            name="X2",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
         )
-        X2.noise_regions = ([0.6],)  # Binary
 
         mechanism = Sampler(SpaceOfInterest()).sample_discrete_function_random(
             [X1, X2], X0

@@ -575,7 +575,8 @@ class Sampler:
         self, input_vars: List[Variable], output_var: Variable
     ):
         # TODO: depend on input param
-        return self.sample_discrete_function_random(input_vars, output_var)
+        return self.sample_discrete_function_sample_rejection(input_vars, output_var)
+        # return self.sample_discrete_function_random(input_vars, output_var)
         # return self.sample_discrete_function_enumerate(input_vars, output_var)
 
     def sample_discrete_bijective_function(
@@ -677,6 +678,58 @@ class Sampler:
         # Convert to the required "mechanism" format
         mechanism_list = [(inputs, output) for output, inputs in mechanism.items()]
 
+        return mechanism_list
+
+    def sample_discrete_function_sample_rejection(
+        self, input_vars: List[Variable], output_var: Variable
+    ) -> Dict[Tuple, List[Any]]:
+        """
+        Samples a general discrete mechanism with sample rejection.
+
+        Args:
+            input_vars (List[Variable]): A list of parent variables (Pa(V)).
+            output_var (Variable): The output variable (endogenous variable).
+
+        Returns:
+            Dict: A mechanism mapping parent configurations to output values based on exogenous noise regions.
+        """
+        assert input_vars[
+            0
+        ].exogenous, "First variable of input vars should be exogenous."
+        N_r = len(input_vars[0].noise_regions) + 1
+
+        input_ranges = [
+            range(var.num_discrete_values) for var in input_vars if not var.exogenous
+        ]
+        num_parent_combinations = 1
+        for var in input_vars:
+            if not var.exogenous:
+                num_parent_combinations *= var.num_discrete_values
+        # TODO:
+        # num_parent_combinations = reduce(
+        #     input_vars, lambda total, var: total * var.num_discrete_values, 1
+        # )
+
+        seen_mapping = set()
+        mechanism = {}
+        for noise_region_id in range(N_r):
+
+            output_values = None
+            while output_values is None or tuple(output_values) in seen_mapping:
+                # Sample for all values of the exogenous noise together
+                output_values = random.choices(
+                    range(output_var.num_discrete_values), k=num_parent_combinations
+                )
+            seen_mapping.add(tuple(output_values))
+
+            for pa_combination, output_value in zip(
+                product(*input_ranges), output_values
+            ):
+                mechanism.setdefault(output_value, []).append(
+                    (noise_region_id,) + pa_combination
+                )
+
+        mechanism_list = [(inputs, output) for output, inputs in mechanism.items()]
         return mechanism_list
 
     def sample_discrete_function_random(
