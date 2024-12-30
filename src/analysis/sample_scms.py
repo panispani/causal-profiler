@@ -1,6 +1,9 @@
 import os
 import json
 import dill
+import time
+import random
+import sys
 
 from constants import (
     QueryType,
@@ -18,11 +21,14 @@ from variable import Variable
 
 # Parameter grids
 NUM_VARIABLES_LIST = range(3, 21)  # [3..20]
+#NUM_VARIABLES_LIST = [3, 4, 5, 6, 7, 8, 10, 12, 15, 20]
 EDGES_RATIOS = [0.2, 0.4, 0.6, 0.8, 1.0]
 PROP_HIDDEN_LIST = [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]
 NUM_CATEGORIES_LIST = [2, 3, 4]
 NUM_NOISE_REGIONS_LIST = [2, 10, 30, 50, 100]
-DATASET_SIZES = [1000, 10000, 100000, 1000000, 10000000]  # [1k, 10k, 100k, 1M, 10M]
+#NUM_NOISE_REGIONS_LIST = [2, 3, 4, 5, 6, 7]
+#DATASET_SIZES = [1000, 10000, 100000, 1000000, 10000000]  # [1k, 10k, 100k, 1M, 10M]
+DATASET_SIZES = [1]
 SAMPLES_PER_COMBO = 10  # Number of SCMs per parameter combination
 NUM_QUERIES = 10
 
@@ -98,7 +104,19 @@ def main():
                                 #     (graph, index_to_variable),
                                 # ) = sampler.generate_samples_and_queries()
 
+                                # sample and set a random seed
+                                seed = random.randrange(sys.maxsize)
+                                random.seed(seed)
+                                
+                                # sample a scm and record sampling duration
+                                t_start = time.time()
                                 scm = sampler.generate_scm()
+                                t_end = time.time()
+                                
+                                # save seed and sampling duration
+                                scm.sampling_duration = t_end - t_start
+                                scm.sampling_seed = seed
+                                # print('SCM sampled in ' + str(int(scm.sampling_duration)) + ' seconds')
 
                                 # Save SCM as .pkl
                                 scm_filename = os.path.join(combo_dir, f"scm_{i+1}.pkl")
