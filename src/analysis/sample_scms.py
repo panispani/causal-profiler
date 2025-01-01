@@ -4,6 +4,7 @@ import dill
 import time
 import random
 import sys
+from tqdm import tqdm
 
 from constants import (
     QueryType,
@@ -45,17 +46,17 @@ def main():
     output_dir = os.path.join(os.path.dirname(__file__), "data")
     os.makedirs(output_dir, exist_ok=True)
 
-    for N in NUM_VARIABLES_LIST:
+    for N in tqdm(NUM_VARIABLES_LIST, desc="NUM_VARIABLES_LIST"):
         # The maximum possible edges for a DAG on N nodes
         max_edges = N * (N - 1) // 2
 
-        for edge_ratio in EDGES_RATIOS:
+        for edge_ratio in tqdm(EDGES_RATIOS, leave=False, desc="EDGES_RATIOS"):
             # Interpret `expected_edges` as a numeric expression
             expected_edges = edge_ratio * max_edges
 
-            for hidden_prop in PROP_HIDDEN_LIST:
-                for num_cats in NUM_CATEGORIES_LIST:
-                    for noise_regions in NUM_NOISE_REGIONS_LIST:
+            for hidden_prop in tqdm(PROP_HIDDEN_LIST, leave=False, desc="PROP_HIDDEN_LIST"):
+                for num_cats in tqdm(NUM_CATEGORIES_LIST, leave=False, desc="NUM_CATEGORIES_LIST"):
+                    for noise_regions in tqdm(NUM_NOISE_REGIONS_LIST, leave=False, desc="NUM_NOISE_REGIONS_LIST"):
                         for dataset_size in DATASET_SIZES:
 
                             # Create a subdirectory or a unique filename prefix
@@ -144,7 +145,7 @@ def main():
                                 #     dill.dump(data, f)
 
                             params_path = os.path.join(combo_dir, "params.json")
-                            print(f"Sampled from {soi}")
+                            #print(f"Sampled from {soi}")
                             if not os.path.exists(params_path):
                                 with open(params_path, "w") as f:
                                     json.dump(str(soi), f, indent=2)
