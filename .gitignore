@@ -102,3 +102,9 @@ logs/
 .idea/
 .vscode/
 *.swp
+
+# Exclude all data
+analysis/data/*
+
+# exception to the rule
+!analysis/data/example_data 
