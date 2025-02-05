@@ -50,9 +50,9 @@ class TestSampler(unittest.TestCase):
             num_discrete_values=2,
         )
 
-        mechanism = Sampler(SpaceOfInterest()).sample_discrete_function(
-            [U_X0, X1, X2], X0
-        )
+        mechanism = Sampler(
+            SpaceOfInterest()
+        ).sample_discrete_function_sample_rejection([U_X0, X1, X2], X0)
 
         assert mechanism == [
             (
