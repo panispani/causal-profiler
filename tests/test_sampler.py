@@ -314,7 +314,7 @@ class TestSampler(unittest.TestCase):
 
         number_of_variables = len(data.values())
         observed = [total_variables - number_of_variables, number_of_variables]
-        # Use a chi2 test to check if it's approx 20% less with p-value = 0.05
+        # Use a chi2 test to check if it's approx (int cast) 20% less with p-value = 0.05
         # Expected
         expected = [
             total_variables * proportion_of_hidden_variables,
