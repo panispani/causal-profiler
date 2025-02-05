@@ -64,6 +64,9 @@ class Variable:
         """Sets a new role for the variable."""
         self.variable_role = new_role
 
+    def set_visible(self, visible: bool):
+        self.visible = visible
+
     def __repr__(self) -> str:
         return f"Variable(name={self.name}, value={self.value}, dimensionality={self.dimensionality}, exogenous={self.exogenous}, variable_type={self.variable_type})"
 

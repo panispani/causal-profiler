@@ -147,12 +147,16 @@ class Sampler:
                     if self.space_of_interest.variable_type == VariableDataType.DISCRETE
                     else None
                 ),
-                visible=(
-                    random.random()
-                    >= self.space_of_interest.proportion_of_hidden_variables
-                ),
+                visible=True,
             )
             variables.append(var)
+        # Sample some variables to be set as unobserved
+        num_hidden_vars = int(
+            self.space_of_interest.proportion_of_hidden_variables * len(variables)
+        )
+        hidden_vars = np.random.choice(variables, size=num_hidden_vars, replace=False)
+        for var in hidden_vars:
+            var.set_visible(False)
         return variables
 
     def _add_edges_to_scm(
