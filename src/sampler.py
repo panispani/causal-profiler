@@ -644,7 +644,7 @@ class Sampler:
                     ind += len(u_list) // num_output_values
 
                     # Append rows to mechanisms_table
-                    # Each row specifies the parent combination, output value, and mapping index
+                    # Each row specifies the parent combination, output value, and mapping index (1 mapping index = 1 noise region)
                     for u in new_u_list:
                         mechanisms_table.append([pa_combination, v, u])
 
@@ -696,16 +696,19 @@ class Sampler:
         assert input_vars[
             0
         ].exogenous, "First variable of input vars should be exogenous."
-        # Define the number of noise regions for the exogenous variable
-        N_r = len(input_vars[0].noise_regions) + 1
 
-        # Determine the range of values for non-exogenous input variables
+        # Define the number of noise regions for the exogenous variable
+        # Get the size of the output variable's domain
+        num_output_values = output_var.num_discrete_values
+        # Determine the ranges of possible values for all (non-exogenous) parent variables
         input_ranges = [
             range(var.num_discrete_values) for var in input_vars if not var.exogenous
         ]
-        num_parent_combinations = math.prod(
-            var.num_discrete_values for var in input_vars if not var.exogenous
-        )
+        # Calculate the total number of parent configurations
+        num_parent_combinations = np.prod([len(r) for r in input_ranges], dtype=int)
+        # Calculate the number of ways to map parent configs to output values
+        N_r_max = num_output_values**num_parent_combinations
+        N_r = min(len(input_vars[0].noise_regions) + 1, N_r_max)
 
         # Track seen output value mappings to ensure unique mechanisms
         seen_mapping = set()
