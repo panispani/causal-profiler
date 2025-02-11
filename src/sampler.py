@@ -293,7 +293,7 @@ class Sampler:
                 mechanism_args=mechanism_args,
             )
 
-    def _sample_single_sample_for_vars(self, data: dict, *variables: Variable):
+    def _sample_single_value_for_vars(self, data: dict, *variables: Variable):
         """
         Samples one value per variable from an SCM.
 
@@ -413,7 +413,7 @@ class Sampler:
                     # pick Y and X
                     Y = random.choice(variables)
                     X = random.choice([v for v in variables if v != Y])
-                    Y_value, X_value = self._sample_single_sample_for_vars(data, Y, X)
+                    Y_value, X_value = self._sample_single_value_for_vars(data, Y, X)
                     new_query = Query.createL1Conditional(
                         Y=Y, X=X, Y_value=Y_value, X_value=X_value
                     )
@@ -422,7 +422,7 @@ class Sampler:
                     # ATE: E[Y|do(T=1)] - E[Y|do(T=0)]
                     Y = random.choice(variables)
                     T = random.choice([v for v in variables if v != Y])
-                    T1_value, T0_value = self._sample_single_sample_for_vars(data, T, T)
+                    T1_value, T0_value = self._sample_single_value_for_vars(data, T, T)
                     new_query = Query.createL2ATE(
                         Y=Y, T=T, T1_value=T1_value, T0_value=T0_value
                     )
@@ -432,7 +432,8 @@ class Sampler:
                     Y = random.choice(variables)
                     T = random.choice([v for v in variables if v != Y])
                     X = random.choice([v for v in variables if v not in [Y, T]])
-                    T1_value, T0_value, X_value = self._sample_single_sample_for_vars(
+
+                    T1_value, T0_value, X_value = self._sample_single_value_for_vars(
                         data, T, T, X
                     )
                     new_query = Query.createL2CATE(
