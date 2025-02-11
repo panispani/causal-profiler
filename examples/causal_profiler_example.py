@@ -46,7 +46,7 @@ def continuous_scm():
         semi_markovian=False,  # Not semi-Markovian
         number_of_queries=3,  # Sample 3 queries
         query_type=QueryType.ATE,  # Queries are Average Treatment Effects
-        number_of_data_points=100,  # 100,  # Sample 100 data points from the SCM <>
+        number_of_data_points=100,  # Sample 100 data points from the SCM
     )
 
     # Step 2: Initialize the causal profiler with the space of interest

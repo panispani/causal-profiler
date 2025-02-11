@@ -4,7 +4,7 @@ import math
 import copy
 import numpy as np
 from functools import wraps, reduce
-from itertools import product
+from itertools import product, chain
 from collections import deque, defaultdict
 import torch
 import torch.nn as nn
@@ -573,6 +573,11 @@ class Sampler:
         else:
             graph_repr = scm.extract_adjacency_list()
 
+        # Clean the values used to compute the queries so that the user doesn't see
+        # the data used to compute the queries.
+        for query in queries:
+            for var in chain.from_iterable(query.vars.values()):
+                var.value = None
         return data, (queries, estimates), graph_repr
 
     def sample_discrete_function(
