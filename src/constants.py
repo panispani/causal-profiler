@@ -30,6 +30,12 @@ class EnumEncoder(json.JSONEncoder):
 ##### ENUMS #####
 
 
+class FunctionSampling(EnumUtilities):
+    SAMPLE_REJECTION = "sample-rejection"
+    ENUMERATE = "enumerate"
+    RANDOM = "random"
+
+
 class NoiseMode(EnumUtilities):
     ADDITIVE = "additive"
     MULTIPLICATIVE = "multiplicative"

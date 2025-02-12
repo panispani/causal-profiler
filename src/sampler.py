@@ -18,6 +18,7 @@ from constants import (
     VariableDataType,
     QueryType,
     ErrorMetric,
+    FunctionSampling,
 )
 from space_of_interest import SpaceOfInterest
 from scm import SCM
@@ -38,6 +39,7 @@ class Sampler:
         self.query_estimator = QueryEstimator(self.n_samples)
         self.return_adjacency_matrix = return_adjacency_matrix
         self.max_query_attempts = max_query_attempts
+        self.sampling_function = FunctionSampling.SAMPLE_REJECTION
 
     def _sample_number_of_nodes(self) -> int:
         """
@@ -584,10 +586,14 @@ class Sampler:
     def sample_discrete_function(
         self, input_vars: List[Variable], output_var: Variable
     ):
-        # TODO: depend on input param
-        return self.sample_discrete_function_sample_rejection(input_vars, output_var)
-        # return self.sample_discrete_function_random(input_vars, output_var)
-        # return self.sample_discrete_function_enumerate(input_vars, output_var)
+        if self.sampling_function == FunctionSampling.ENUMERATE:
+            return self.sample_discrete_function_enumerate(input_vars, output_var)
+        elif self.sampling_function == FunctionSampling.RANDOM:
+            return self.sample_discrete_function_random(input_vars, output_var)
+        else:
+            return self.sample_discrete_function_sample_rejection(
+                input_vars, output_var
+            )
 
     def sample_discrete_bijective_function(
         self, input_vars: List[Variable], output_var: Variable
