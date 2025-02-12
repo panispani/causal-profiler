@@ -372,7 +372,7 @@ class Sampler:
             # Pick a distinct conditioning value
             new_query.vars_values[conditioning_label] = distinct_values[i]
 
-            if str(new_query) in seen_queries:
+            if new_query.standard_form() in seen_queries:
                 continue
 
             estimate = self.query_estimator.evaluate_query(scm, new_query)
@@ -470,10 +470,11 @@ class Sampler:
                 else:
                     raise NotImplemented(f"{query_type} not supported!")
 
-                if not str(new_query) in seen_queries:
+                query_standard_form = new_query.standard_form()
+                if query_standard_form in seen_queries:
                     estimate = self.query_estimator.evaluate_query(scm, new_query)
                     if not (math.isnan(estimate)):
-                        seen_queries.add(str(new_query))
+                        seen_queries.add(query_standard_form)
                         queries.append(copy.deepcopy(new_query))
                         estimates.append(estimate)
                         break
@@ -510,8 +511,12 @@ class Sampler:
                         fixed_values,
                         seen_queries,
                     )
-                    if not math.isnan(estimate) and not str(new_query) in seen_queries:
-                        seen_queries.add(str(new_query))
+                    query_standard_form = new_query.standard_form()
+                    if (
+                        not math.isnan(estimate)
+                        and not query_standard_form in seen_queries
+                    ):
+                        seen_queries.add(query_standard_form)
                         queries.append(copy.deepcopy(new_query))
                         estimates.append(estimate)
                 # If still NaN or duplicate, we skip this query and move on

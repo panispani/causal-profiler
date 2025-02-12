@@ -183,35 +183,44 @@ class TestCausalProfiler(unittest.TestCase):
         # If this doesn't crash, then it can handle it!
 
     def test_query_uniqueness(self):
-        random.seed(43)
-        np.random.seed(43)
 
-        soi = SpaceOfInterest(
-            number_of_nodes=(3, 3),
-            variable_dimensionality=(1, 1),
-            mechanism_family=MechanismFamily.TABULAR,
-            expected_edges=1,
-            noise_mode=NoiseMode.ADDITIVE,
-            noise_distribution=NoiseDistribution.UNIFORM,
-            noise_args=[-1, 1],
-            number_of_noise_regions="N",
-            number_of_categories=2,
-            variable_type=VariableDataType.DISCRETE,
-            markovian=True,
-            semi_markovian=False,
-            causal_graph=None,
-            control_positivity=False,
-            number_of_queries=100,  # You need 100 to get duplicates
-            query_type=QueryType.CONDITIONAL,
-            number_of_data_points=5,
-        )
+        for query_type in [
+            QueryType.CONDITIONAL,
+            QueryType.ATE,
+            QueryType.CATE,
+            QueryType.CTF_TE,
+        ]:
+            random.seed(43)
+            np.random.seed(43)
 
-        profiler = CausalProfiler(soi, return_adjacency_matrix=False, n_samples=1000)
-        data, (queries, estimates), graph = profiler.generate_samples_and_queries()
+            soi = SpaceOfInterest(
+                number_of_nodes=(3, 3),
+                variable_dimensionality=(1, 1),
+                mechanism_family=MechanismFamily.TABULAR,
+                expected_edges=1,
+                noise_mode=NoiseMode.ADDITIVE,
+                noise_distribution=NoiseDistribution.UNIFORM,
+                noise_args=[-1, 1],
+                number_of_noise_regions="N",
+                number_of_categories=2,
+                variable_type=VariableDataType.DISCRETE,
+                markovian=True,
+                semi_markovian=False,
+                causal_graph=None,
+                control_positivity=False,
+                number_of_queries=100,  # You need 100 to get duplicates
+                query_type=query_type,
+                number_of_data_points=5,
+            )
 
-        # Ensure uniqueness
-        q_strs = set(str(q) for q in queries)
-        self.assertEqual(len(q_strs), len(queries))
+            profiler = CausalProfiler(
+                soi, return_adjacency_matrix=False, n_samples=1000
+            )
+            data, (queries, estimates), graph = profiler.generate_samples_and_queries()
+
+            # Ensure uniqueness
+            q_strs = set(str(q) for q in queries)
+            self.assertEqual(len(q_strs), len(queries))
 
     def test_query_variables_have_no_values(self):
         random.seed(43)
