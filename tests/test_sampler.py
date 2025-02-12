@@ -7,7 +7,7 @@ from constants import (
     NoiseMode,
     MechanismFamily,
     VariableDataType,
-    ErrorMetric,
+    FunctionSampling,
 )
 from space_of_interest import SpaceOfInterest
 from sampler import Sampler
@@ -475,6 +475,49 @@ class TestSampler(unittest.TestCase):
         self.assertEqual(scm.variables["X1"].variable_type, VariableDataType.DISCRETE)
         self.assertEqual(scm.variables["X2"].variable_type, VariableDataType.DISCRETE)
         self.assertEqual(scm.variables["X3"].variable_type, VariableDataType.DISCRETE)
+
+    def test_mechanism_N_r_max(self):
+        # In function sampling methods like enumeration and sample rejection
+        # the number of noise regions is bounded by N_r_max. This test, checks both
+        # methods and whether the mechanisms are created correctly. The problem is that
+        # the initially defined noise regions N are larger than N_r_max which means that
+        # they have to be pruned
+
+        for function_sampling in [
+            FunctionSampling.ENUMERATE,
+            FunctionSampling.RANDOM,
+            FunctionSampling.SAMPLE_REJECTION,
+        ]:
+            random.seed(43)
+            np.random.seed(43)
+
+            soi = SpaceOfInterest(
+                number_of_nodes=(3, 3),
+                variable_dimensionality=(1, 1),
+                mechanism_family=MechanismFamily.TABULAR,
+                expected_edges=1,
+                noise_mode=NoiseMode.ADDITIVE,
+                noise_distribution=NoiseDistribution.UNIFORM,
+                noise_args=[-1, 1],
+                number_of_noise_regions="N",
+                number_of_categories=2,
+                variable_type=VariableDataType.DISCRETE,
+                markovian=True,
+                semi_markovian=False,
+                causal_graph=None,
+                control_positivity=False,
+                number_of_queries=100,  # You need 100 to get duplicates
+                query_type=QueryType.CONDITIONAL,
+                number_of_data_points=5,
+            )
+
+            sampler = Sampler(
+                space_of_interest=soi, return_adjacency_matrix=False, n_samples=1000
+            )
+            sampler.function_sampling = function_sampling
+
+            # Not crashing means success
+            sampler.generate_samples_and_queries()
 
 
 if __name__ == "__main__":

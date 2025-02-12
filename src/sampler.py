@@ -39,7 +39,7 @@ class Sampler:
         self.query_estimator = QueryEstimator(self.n_samples)
         self.return_adjacency_matrix = return_adjacency_matrix
         self.max_query_attempts = max_query_attempts
-        self.sampling_function = FunctionSampling.SAMPLE_REJECTION
+        self.function_sampling = FunctionSampling.SAMPLE_REJECTION
 
     def _sample_number_of_nodes(self) -> int:
         """
@@ -588,9 +588,9 @@ class Sampler:
     def sample_discrete_function(
         self, input_vars: List[Variable], output_var: Variable
     ):
-        if self.sampling_function == FunctionSampling.ENUMERATE:
+        if self.function_sampling == FunctionSampling.ENUMERATE:
             return self.sample_discrete_function_enumerate(input_vars, output_var)
-        elif self.sampling_function == FunctionSampling.RANDOM:
+        elif self.function_sampling == FunctionSampling.RANDOM:
             return self.sample_discrete_function_random(input_vars, output_var)
         else:
             return self.sample_discrete_function_sample_rejection(

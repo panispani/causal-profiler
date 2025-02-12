@@ -178,7 +178,7 @@ class TestCausalProfiler(unittest.TestCase):
 
         profiler = CausalProfiler(soi, return_adjacency_matrix=False, n_samples=1000)
         # TODO: only random sampling can currently handle dimensionality higher than 1
-        profiler.sampler.sampling_function = FunctionSampling.RANDOM
+        profiler.sampler.function_sampling = FunctionSampling.RANDOM
         profiler.generate_samples_and_queries()
         # If this doesn't crash, then it can handle it!
 
