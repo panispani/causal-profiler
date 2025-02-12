@@ -8,6 +8,7 @@ from constants import (
     MechanismFamily,
     VariableDataType,
     FunctionSampling,
+    VariableRole,
 )
 from space_of_interest import SpaceOfInterest
 from sampler import Sampler
@@ -475,6 +476,51 @@ class TestSampler(unittest.TestCase):
         self.assertEqual(scm.variables["X1"].variable_type, VariableDataType.DISCRETE)
         self.assertEqual(scm.variables["X2"].variable_type, VariableDataType.DISCRETE)
         self.assertEqual(scm.variables["X3"].variable_type, VariableDataType.DISCRETE)
+
+    def test_remove_interventions(self):
+        # When sampling a type of query that requires interventions,
+        # if one doesn't remove interventions the value of the variable will always stay the same
+        # Practically speaking, this will make code fail because of failed braodcasting,
+        # but here we explicitly check that all variables are un-intervened after sampling
+
+        for query_type in [
+            # QueryType.ATE,
+            # QueryType.CATE,
+            QueryType.CTF_TE,
+        ]:
+            random.seed(43)
+            np.random.seed(43)
+
+            soi = SpaceOfInterest(
+                number_of_nodes=(3, 3),
+                variable_dimensionality=(1, 1),
+                mechanism_family=MechanismFamily.TABULAR,
+                expected_edges=3,
+                noise_mode=NoiseMode.ADDITIVE,
+                noise_distribution=NoiseDistribution.UNIFORM,
+                noise_args=[-1, 1],
+                number_of_noise_regions="N",
+                number_of_categories=2,
+                variable_type=VariableDataType.DISCRETE,
+                markovian=True,
+                semi_markovian=False,
+                causal_graph=None,
+                control_positivity=False,
+                number_of_queries=100,
+                query_type=query_type,
+                number_of_data_points=5,
+            )
+
+            sampler = Sampler(
+                space_of_interest=soi, return_adjacency_matrix=False, n_samples=1000
+            )
+            scm = sampler.generate_scm()
+            scm.sample_noise_variables()
+            scm.compute_variables()
+            (queries, estimates) = sampler._sample_and_evaluate_queries(scm)
+
+            for var in scm.variables.values():
+                self.assertNotEqual(var.variable_role, VariableRole.INTERVENED)
 
     def test_mechanism_N_r_max(self):
         # In function sampling methods like enumeration and sample rejection
