@@ -534,7 +534,7 @@ class Sampler:
             raise NotImplementedError("Only markovian DAGs are supported for now")
         # 4. Initialize SCM
         scm = self._init_scm(cg)
-        scm.reset_values()
+        scm.reset_values(reset_noise=True)
         return scm
 
     def generate_samples_and_queries(

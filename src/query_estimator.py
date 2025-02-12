@@ -60,6 +60,8 @@ class QueryEstimator:
         scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][1])
         data_t0 = self.compute_data(scm)
 
+        # Remove intervention otherwise the variable will never be able to be reset.
+        scm.remove_interventions(query.vars["T"])
         # Compute ATE
         Y_variable_id = query.vars["Y"][0].name
         return np.nanmean(data_t1[Y_variable_id]) - np.nanmean(data_t0[Y_variable_id])
@@ -176,7 +178,7 @@ class QueryEstimator:
 
         # Restore SCM to original sample size
         scm.n_samples = scm_samples
-        # If we don't remove the interventions then the variable will never be able to be reset.
+        # Remove intervention otherwise the variable will never be able to be reset.
         scm.remove_interventions(query.vars["T"])
         # Step 7: Return the difference
         return P_t - P_c

@@ -484,7 +484,7 @@ class TestSampler(unittest.TestCase):
         # but here we explicitly check that all variables are un-intervened after sampling
 
         for query_type in [
-            # QueryType.ATE,
+            QueryType.ATE,
             # QueryType.CATE,
             QueryType.CTF_TE,
         ]:
