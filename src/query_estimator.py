@@ -127,7 +127,9 @@ class QueryEstimator:
         """
         Evaluates the Counterfactual Total Effect (Ctf-TE).
         """
-        # These might change because of having a conditional in the counterfactual
+
+        # Temporarily store and restore the n_samples because it might change
+        # depending on how many samples the QueryEstimator uses
         scm_samples = scm.n_samples
 
         # Step 1: Sample N observations from the original SCM
@@ -174,6 +176,8 @@ class QueryEstimator:
 
         # Restore SCM to original sample size
         scm.n_samples = scm_samples
+        # If we don't remove the interventions then the variable will never be able to be reset.
+        scm.remove_interventions(query.vars["T"])
         # Step 7: Return the difference
         return P_t - P_c
 

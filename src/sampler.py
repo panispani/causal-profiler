@@ -334,6 +334,7 @@ class Sampler:
     ) -> float:
         """
         Try distinct values for the conditioning variable(s) when queries consistently return NaN.
+        Pick a value for the conditioning variables that was already observed so that when you estimate the query it's certainly not None.
 
         Args:
             scm (SCM): The SCM object.
@@ -342,6 +343,7 @@ class Sampler:
             conditioning_label (str): The label in query.vars_values that corresponds to conditioning variable.
             conditioning_vars (List[Variable]): The conditioning variables.
             fixed_values (Dict[str, Any]): The rest of the query's vars_values that should remain fixed.
+            seen_queries (Set[str]): Previously evaluated queries.
 
         Returns:
             float: A non-NaN estimate if found, otherwise np.nan.

@@ -201,12 +201,12 @@ class TestCausalProfiler(unittest.TestCase):
             semi_markovian=False,
             causal_graph=None,
             control_positivity=False,
-            number_of_queries=10,
+            number_of_queries=100,  # You need 100 to get duplicates
             query_type=QueryType.CONDITIONAL,
             number_of_data_points=5,
         )
 
-        profiler = CausalProfiler(soi, return_adjacency_matrix=False, n_samples=10)
+        profiler = CausalProfiler(soi, return_adjacency_matrix=False, n_samples=1000)
         data, (queries, estimates), graph = profiler.generate_samples_and_queries()
 
         # Ensure uniqueness
