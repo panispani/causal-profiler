@@ -471,7 +471,7 @@ class Sampler:
                     raise NotImplemented(f"{query_type} not supported!")
 
                 query_standard_form = new_query.standard_form()
-                if query_standard_form in seen_queries:
+                if query_standard_form not in seen_queries:
                     estimate = self.query_estimator.evaluate_query(scm, new_query)
                     if not (math.isnan(estimate)):
                         seen_queries.add(query_standard_form)
