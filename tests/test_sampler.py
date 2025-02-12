@@ -127,8 +127,8 @@ class TestSampler(unittest.TestCase):
         )
 
         assert mechanism == [
-            ([(0, 0), (2, 0), (2, 1)], 1),
-            ([(0, 1), (1, 0), (1, 1)], 0),
+            ([(0, 0), (2, 0), (2, 1)], (1,)),
+            ([(0, 1), (1, 0), (1, 1)], (0,)),
         ]
 
     def test_sample_discrete_function_enumerate(self):
