@@ -441,12 +441,13 @@ class Sampler:
                     # CATE: E[Y|X=x, do(T=1)] - E[Y|X=x, do(T=0)]
                     Y = random.choice(variables)
                     T = random.choice([v for v in variables if v != Y])
-                    # TODO: here make it so you can select more than 1 variable
-                    X = random.choice([v for v in variables if v not in [Y, T]])
-
-                    T1_value, T0_value, X_value = self._sample_single_value_for_vars(
-                        data, T, T, X
+                    X = random.sample(
+                        [v for v in variables if v not in [Y, T]],
+                        random.randint(1, len(variables) - 2),
                     )
+                    T1_value, T0_value = self._sample_single_value_for_vars(data, T, T)
+                    X_value = self._sample_single_value_for_vars(data, *X)
+
                     new_query = Query.createL2CATE(
                         Y=Y,
                         T=T,

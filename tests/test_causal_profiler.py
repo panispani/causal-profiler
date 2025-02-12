@@ -222,14 +222,14 @@ class TestCausalProfiler(unittest.TestCase):
     def test_queries_support_multiple_variables(self):
         for query_type in [
             # QueryType.CONDITIONAL,
-            # QueryType.CATE,
+            QueryType.CATE,
             QueryType.CTF_TE,
         ]:
             random.seed(43)
             np.random.seed(43)
 
             soi = SpaceOfInterest(
-                number_of_nodes=(3, 3),
+                number_of_nodes=(4, 4),
                 variable_dimensionality=(1, 1),
                 mechanism_family=MechanismFamily.TABULAR,
                 expected_edges=1,
