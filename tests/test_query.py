@@ -199,7 +199,7 @@ class TestQuery(unittest.TestCase):
         )
 
         # Check query representation
-        expected_str = "P(Y1, Y2_{do(T1, T2=[0, 1])} | X1, X2=[4, 5]) - P(Y1, Y2_{do(T1, T2=[2, 3])} | X1, X2=[4, 5])"
+        expected_str = "P(Y1, Y2=[8, 9]_{do(T1, T2=[0, 1])} | X1, X2=[4, 5]) - P(Y1, Y2=[8, 9]_{do(T1, T2=[2, 3])} | X1, X2=[4, 5])"
         self.assertEqual(str(query), expected_str)
 
     def test_sorted_CATE_query(self):

@@ -138,9 +138,10 @@ class Query:
             V_F_vars = ", ".join(sorted(str(v) for v in self.vars.get("V_F", [])))
             T_values = self.vars_values.get("T", [1, 0])
             V_F_value = self.vars_values["V_F"]
+            Y_value = self.vars_values["Y"]
             return (
-                f"P({Y_vars}_{{do({T_vars}={T_values[0]})}} | {V_F_vars}={V_F_value}) - "
-                f"P({Y_vars}_{{do({T_vars}={T_values[1]})}} | {V_F_vars}={V_F_value})"
+                f"P({Y_vars}={Y_value}_{{do({T_vars}={T_values[0]})}} | {V_F_vars}={V_F_value}) - "
+                f"P({Y_vars}={Y_value}_{{do({T_vars}={T_values[1]})}} | {V_F_vars}={V_F_value})"
             )
         elif self.type == QueryType.CTF_DE:
             # TODO
