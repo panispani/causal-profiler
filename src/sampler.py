@@ -731,7 +731,13 @@ class Sampler:
         num_parent_combinations = np.prod([len(r) for r in input_ranges], dtype=int)
         # Calculate the number of ways to map parent configs to output values
         N_r_max = num_output_values**num_parent_combinations
-        N_r = min(len(input_vars[0].noise_regions) + 1, N_r_max)
+        N_r = len(input_vars[0].noise_regions) + 1
+        # Noise regions shouldn't be more than the maximum
+        if N_r_max < N_r:
+            N_r = N_r_max
+            new_noise_regions = np.sort(np.random.rand(N_r - 1)).tolist()
+            input_vars[0].noise_regions = new_noise_regions
+            input_vars[0].num_discrete_values = len(new_noise_regions) + 1
 
         # Track seen output value mappings to ensure unique mechanisms
         seen_mapping = set()
