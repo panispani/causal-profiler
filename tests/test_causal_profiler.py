@@ -221,7 +221,7 @@ class TestCausalProfiler(unittest.TestCase):
 
     def test_queries_support_multiple_variables(self):
         for query_type in [
-            # QueryType.CONDITIONAL,
+            QueryType.CONDITIONAL,
             QueryType.CATE,
             QueryType.CTF_TE,
         ]:

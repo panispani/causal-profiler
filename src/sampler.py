@@ -422,8 +422,12 @@ class Sampler:
                     # conditional query: P(Y=y|X=x)
                     # pick Y and X
                     Y = random.choice(variables)
-                    X = random.choice([v for v in variables if v != Y])
-                    Y_value, X_value = self._sample_single_value_for_vars(data, Y, X)
+                    X = random.sample(
+                        [v for v in variables if v != Y],
+                        random.randint(1, len(variables) - 1),
+                    )
+                    Y_value = self._sample_single_value_for_vars(data, Y)
+                    X_value = self._sample_single_value_for_vars(data, *X)
                     new_query = Query.createL1Conditional(
                         Y=Y, X=X, Y_value=Y_value, X_value=X_value
                     )
@@ -480,7 +484,6 @@ class Sampler:
                         V_F_value=V_F_value,
                         Y_value=Y_value,
                     )
-
                 else:
                     raise NotImplemented(f"{query_type} not supported!")
 
