@@ -211,7 +211,6 @@ class TestSCM(unittest.TestCase):
         self.scm = SCM(
             variables=[A, B, C],
             noise_distribution=NoiseDistribution.UNIFORM,
-            noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
         # Manually set the noise regions of the noise of each variable

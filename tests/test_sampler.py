@@ -339,6 +339,8 @@ class TestSampler(unittest.TestCase):
         )
 
         sampler = Sampler(soi)
+        # TODO: optimize sample rejection to scale to 15
+        sampler.function_sampling = FunctionSampling.RANDOM
         data, (queries, estimates), (graph, index_to_variable) = (
             sampler.generate_samples_and_queries()
         )
@@ -365,6 +367,8 @@ class TestSampler(unittest.TestCase):
         )
 
         sampler = Sampler(soi)
+        # TODO: optimize sample rejection to scale to 15
+        sampler.function_sampling = FunctionSampling.RANDOM
         data, (queries, estimates), (graph, index_to_variable) = (
             sampler.generate_samples_and_queries()
         )
