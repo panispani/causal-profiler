@@ -51,7 +51,7 @@ class SpaceOfInterest:
             mechanism_family: (enum)
                 Takes values in the MechanismFamily enum (constants.py)
                 What type of function to have for mechanisms
-                e.g. linear, neural network
+                e.g. linear, neural network, tabular
             mechanism_args:
                 Any arguments to pass to the mechanism specified in mechanism_family
                 List of values e.g. ['FF', 4] for a FF NN with a single hidden layer of 4 neurons
@@ -78,6 +78,7 @@ class SpaceOfInterest:
             noise_mode: (enum)
                 How noise variables are incorporated in the structural equation
                 e.g. additive, multiplicative, etc.
+                This option is completely ignored if the mechanism_family is set to MechanismFamily.TABULAR
             noise_distribution: (enum)
                 Distribution of noise variables e.g. Uniform
             number_of_noise_regions:

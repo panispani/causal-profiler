@@ -473,6 +473,7 @@ class Sampler:
                         V_F_value=V_F_value,
                         Y_value=Y_value,
                     )
+
                 else:
                     raise NotImplemented(f"{query_type} not supported!")
 
@@ -527,6 +528,7 @@ class Sampler:
                         and not query_standard_form in seen_queries
                     ):
                         seen_queries.add(query_standard_form)
+                        # TODO: this is deepcopied twice (also in _try_distinct_condition_values)
                         queries.append(copy.deepcopy(new_query))
                         estimates.append(estimate)
                 # If still NaN or duplicate, we skip this query and move on

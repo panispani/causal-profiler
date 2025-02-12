@@ -50,7 +50,6 @@ class TestQueryEvaluator(unittest.TestCase):
         scm = SCM(
             variables=[X, Y],
             noise_distribution=NoiseDistribution.UNIFORM,
-            noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
         # Manually set noise regions of exogenous variables
@@ -162,7 +161,6 @@ class TestQueryEvaluator(unittest.TestCase):
         scm = SCM(
             variables=[X, Y, Z],
             noise_distribution=NoiseDistribution.UNIFORM,
-            noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
         # Manually set noise regions of exogenous variables
@@ -241,7 +239,6 @@ class TestQueryEvaluator(unittest.TestCase):
         scm = SCM(
             variables=[T, Y, X1, X2],
             noise_distribution=NoiseDistribution.UNIFORM,
-            noise_mode=NoiseMode.ADDITIVE,
             noise_args=[0, 1],
         )
         # Manually set noise regions of exogenous variables

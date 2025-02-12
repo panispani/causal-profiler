@@ -32,7 +32,6 @@ class TestCausalProfiler(unittest.TestCase):
             variable_dimensionality=(1, 1),
             mechanism_family=MechanismFamily.TABULAR,
             expected_edges=1,
-            noise_mode=NoiseMode.ADDITIVE,
             noise_distribution=NoiseDistribution.UNIFORM,
             noise_args=[-1, 1],
             number_of_noise_regions="N",
@@ -161,7 +160,6 @@ class TestCausalProfiler(unittest.TestCase):
             variable_dimensionality=(3, 3),
             mechanism_family=MechanismFamily.TABULAR,
             expected_edges=1,
-            noise_mode=NoiseMode.ADDITIVE,
             noise_distribution=NoiseDistribution.UNIFORM,
             noise_args=[-1, 1],
             number_of_noise_regions="N",
@@ -198,7 +196,6 @@ class TestCausalProfiler(unittest.TestCase):
                 variable_dimensionality=(1, 1),
                 mechanism_family=MechanismFamily.TABULAR,
                 expected_edges=1,
-                noise_mode=NoiseMode.ADDITIVE,
                 noise_distribution=NoiseDistribution.UNIFORM,
                 noise_args=[-1, 1],
                 number_of_noise_regions="N",
@@ -208,7 +205,7 @@ class TestCausalProfiler(unittest.TestCase):
                 semi_markovian=False,
                 causal_graph=None,
                 control_positivity=False,
-                number_of_queries=500,  # 100,  # You need 100 to get duplicates
+                number_of_queries=500,  # To get duplicates, this is more than the possible ones.
                 query_type=query_type,
                 number_of_data_points=5,
             )
@@ -231,7 +228,6 @@ class TestCausalProfiler(unittest.TestCase):
             variable_dimensionality=(1, 1),
             mechanism_family=MechanismFamily.TABULAR,
             expected_edges=1,
-            noise_mode=NoiseMode.ADDITIVE,
             noise_distribution=NoiseDistribution.UNIFORM,
             noise_args=[-1, 1],
             number_of_noise_regions="N",
