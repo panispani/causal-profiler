@@ -138,13 +138,14 @@ class TestSampler(unittest.TestCase):
 
         # Create variables
         input_var_1 = Variable(
-            name="X1",
+            name="U1",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=2,
         )
+        input_var_1.noise_regions = ([0.5],)
         input_var_2 = Variable(
-            name="X2",
+            name="X",
             dimensionality=1,
             variable_type=VariableDataType.DISCRETE,
             num_discrete_values=3,
