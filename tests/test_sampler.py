@@ -485,7 +485,7 @@ class TestSampler(unittest.TestCase):
 
         for query_type in [
             QueryType.ATE,
-            # QueryType.CATE,
+            QueryType.CATE,
             QueryType.CTF_TE,
         ]:
             random.seed(43)

@@ -493,7 +493,6 @@ class Sampler:
                     cond_vars = new_query.vars["X"]
                 elif query_type == QueryType.CATE:
                     cond_label = "X"
-                    fixed_values["Y"] = new_query.vars_values["Y"]
                     fixed_values["T"] = new_query.vars_values["T"]
                     cond_vars = new_query.vars["X"]
                 elif query_type == QueryType.CTF_TE:

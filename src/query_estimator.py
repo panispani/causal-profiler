@@ -103,6 +103,8 @@ class QueryEstimator:
         mask_t0 = self.filter_data(data_t0, query.vars["X"], [query.vars_values["X"]])
         avg_t0 = np.nanmean(data_t0[Y_variable_id][mask_t0])
 
+        # Remove intervention otherwise the variable will never be able to be reset.
+        scm.remove_interventions(query.vars["T"])
         # Compute CATE
         return avg_t1 - avg_t0
 
