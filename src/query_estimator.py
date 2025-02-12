@@ -41,7 +41,7 @@ class QueryEstimator:
         mask = np.ones(self.n_samples, dtype=bool)
         for variable, target_value in zip(variables, target_values):
             variable_id = variable.name
-            mask &= (data[variable_id] == target_value).flatten()
+            mask &= np.all(data[variable_id] == target_value, axis=1)
         return mask
 
     def evaluate_ATE(self, scm: SCM, query: Query):
