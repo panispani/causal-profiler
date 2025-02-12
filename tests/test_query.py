@@ -138,9 +138,199 @@ class TestQuery(unittest.TestCase):
         )
         self.assertEqual(str(query), expected_str)
 
-    def test_sorted_CtfTE_query(self):
+    def test_standard_form_CATE_query(self):
+        # Create variables
+        Y = [
+            Variable(
+                name="Y2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="Y1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        T = Variable(
+            name="T2",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        X = [
+            Variable(
+                name="X2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="X3",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="X1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        # Setup noise regions
+        Y[0].noise_regions = [0.5]
+        Y[1].noise_regions = [0.5]
+        T.noise_regions = [0.5]
+        X[0].noise_regions = [0.5]
+        X[1].noise_regions = [0.5]
+
+        # Create query
+        query1 = Query.createL2CATE(
+            Y=Y,
+            T=T,
+            X=X,
+            T1_value=6,
+            T0_value=10,
+            X_value=[5, 6, 4],
+        )
+        query2 = Query.createL2CATE(
+            Y=Y[::-1],
+            T=T,
+            X=X[::-1],
+            T1_value=6,
+            T0_value=10,
+            X_value=[5, 6, 4][::-1],
+        )
+
+        # Check query standard form
+        self.assertEqual(query1.standard_form(), query2.standard_form())
+
+    def test_standard_form_ATE_query(self):
+        # Create variables
+        Y = [
+            Variable(
+                name="Y2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="Y1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        T = [
+            Variable(
+                name="T2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="T1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="T3",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        # Setup noise regions
+        Y[0].noise_regions = [0.5]
+        Y[1].noise_regions = [0.5]
+        T[0].noise_regions = [0.5]
+        T[1].noise_regions = [0.5]
+
+        # Create query
+        query1 = Query.createL2ATE(
+            Y=Y,
+            T=T,
+            T1_value=[1, 2, 6],
+            T0_value=[3, 41, 1],
+        )
+        query2 = Query.createL2ATE(
+            Y=Y[::-1],
+            T=T[::-1],
+            T1_value=[1, 2, 6][::-1],
+            T0_value=[3, 41, 1][::-1],
+        )
+
+        # Check query standard form
+        self.assertEqual(query1.standard_form(), query2.standard_form())
+
+    def test_standard_form_CtfTE_query(self):
+        # Create variables
+        Y = [
+            Variable(
+                name="Y2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="Y1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        T = [
+            Variable(
+                name="T2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="T1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        V_F = [
+            Variable(
+                name="X2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="X1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        # Setup noise regions
+        Y[0].noise_regions = [0.5]
+        Y[1].noise_regions = [0.5]
+        T[0].noise_regions = [0.5]
+        T[1].noise_regions = [0.5]
+        V_F[0].noise_regions = [0.5]
+        V_F[1].noise_regions = [0.5]
+
+        # Create query
+        query1 = Query.createL3CtfTE(
+            Y=Y,
+            T=T,
+            V_F=V_F,
+            T1_value=[0, 1],
+            T0_value=[2, 3],
+            V_F_value=[4, 5],
+            Y_value=[8, 9],
+        )
+        # reverse all arguments
+        query2 = Query.createL3CtfTE(
+            Y=Y[::-1],
+            T=T[::-1],
+            V_F=V_F[::-1],
+            T1_value=[0, 1][::-1],
+            T0_value=[2, 3][::-1],
+            V_F_value=[4, 5][::-1],
+            Y_value=[8, 9][::-1],
+        )
+
+        # Check query standard form
+        self.assertEqual(query1.standard_form(), query2.standard_form())
+
+    def test_multiple_variables_CtfTE_query(self):
         """
-        Test that if there are multiple variables, they are sorted.
+        Test that if there are multiple variables
+        they are not sorted but their values are aligned.
         """
         # Create variables
         Y = [

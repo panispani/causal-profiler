@@ -249,6 +249,38 @@ class Query:
         }
         return cls(QueryType.CTF_TE, vars, vars_values)
 
+    def standard_form(self):
+        """
+        Returns a standard form string representation for checking uniqueness.
+        """
+        # TODO make T1_value and T0_value separate in the query representation
+        # to avoid doing this
+        standard_vars = self.vars.copy()
+        standard_vars_values = self.vars_values.copy()
+        if "T" in standard_vars:
+            standard_vars["T0"] = standard_vars["T"]
+            standard_vars["T1"] = standard_vars["T"]
+            standard_vars.pop("T")
+            standard_vars_values["T0"] = standard_vars_values["T"][0]
+            standard_vars_values["T1"] = standard_vars_values["T"][1]
+            standard_vars_values.pop("T")
+
+        # sometimees it deoesnt exist e.e.g y but you should still put the variable in questio in the standsrd form
+        sorted_items = sorted(
+            (
+                sorted([v.name for v in standard_vars[key]]),
+                sorted(
+                    standard_vars_values[key] if key in standard_vars_values else ""
+                ),
+            )
+            for key in standard_vars
+        )
+
+        variable_string = "".join(
+            f"{str(vars)}={str(values)}" for vars, values in sorted_items
+        )
+        return f"{self.type}-{variable_string}"
+
 
 if __name__ == "__main__":
     Y = [Variable(name="Y")]
