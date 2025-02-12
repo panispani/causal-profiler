@@ -40,6 +40,7 @@ class Sampler:
         self.return_adjacency_matrix = return_adjacency_matrix
         self.max_query_attempts = max_query_attempts
         self.function_sampling = FunctionSampling.SAMPLE_REJECTION
+        self.skip_trying_distinct_condition_values = True
 
     def _sample_number_of_nodes(self) -> int:
         """
@@ -506,7 +507,11 @@ class Sampler:
                     fixed_values["Y"] = new_query.vars_values["Y"]
                     fixed_values["T"] = new_query.vars_values["T"]
                     cond_vars = new_query.vars["V_F"]
-                if cond_label is not None and len(cond_vars) > 0:
+                if (
+                    not self.skip_trying_distinct_condition_values
+                    and cond_label is not None
+                    and len(cond_vars) > 0
+                ):
                     new_query, estimate = self._try_distinct_condition_values(
                         scm,
                         new_query,
