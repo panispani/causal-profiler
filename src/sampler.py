@@ -635,6 +635,11 @@ class Sampler:
         # Step 4: Calculate the total number of possible mappings
         # N_r = |\Omega(V)|^{|\Omega(PA(V))|}, the number of ways to map parent configs to output values
         N_r = num_output_values**num_parent_combinations
+        # Noise regions shouldn't be more than the maximum
+        if N_r < len(input_vars[0].noise_regions) + 1:
+            new_noise_regions = np.sort(np.random.rand(N_r - 1)).tolist()
+            input_vars[0].noise_regions = new_noise_regions
+            input_vars[0].num_discrete_values = len(new_noise_regions) + 1
 
         # Step 5: Initialize a table to store all possible mappings
         # This table will enumerate every mapping from \Omega(PA(V)) to \Omega(V)
