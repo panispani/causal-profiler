@@ -219,6 +219,49 @@ class TestCausalProfiler(unittest.TestCase):
             q_strs = set(str(q) for q in queries)
             self.assertEqual(len(q_strs), len(queries))
 
+    def test_queries_support_multiple_variables(self):
+        for query_type in [
+            # QueryType.CONDITIONAL,
+            # QueryType.CATE,
+            QueryType.CTF_TE,
+        ]:
+            random.seed(43)
+            np.random.seed(43)
+
+            soi = SpaceOfInterest(
+                number_of_nodes=(3, 3),
+                variable_dimensionality=(1, 1),
+                mechanism_family=MechanismFamily.TABULAR,
+                expected_edges=1,
+                noise_distribution=NoiseDistribution.UNIFORM,
+                noise_args=[-1, 1],
+                number_of_noise_regions="N",
+                number_of_categories=2,
+                variable_type=VariableDataType.DISCRETE,
+                markovian=True,
+                semi_markovian=False,
+                causal_graph=None,
+                control_positivity=False,
+                number_of_queries=100,
+                query_type=query_type,
+                number_of_data_points=5,
+            )
+
+            profiler = CausalProfiler(
+                soi, return_adjacency_matrix=False, n_samples=1000
+            )
+            data, (queries, estimates), graph = profiler.generate_samples_and_queries()
+
+            # Check that at least one query has more than one conditioned variable
+            for query in queries:
+                _, conditioning_vars = query.get_conditioned_info()
+                if len(conditioning_vars) > 1:
+                    break
+            else:
+                self.fail(
+                    "No query has more than one variable in the conditioning variables."
+                )
+
     def test_query_variables_have_no_values(self):
         random.seed(43)
         np.random.seed(43)

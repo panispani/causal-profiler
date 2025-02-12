@@ -441,6 +441,7 @@ class Sampler:
                     # CATE: E[Y|X=x, do(T=1)] - E[Y|X=x, do(T=0)]
                     Y = random.choice(variables)
                     T = random.choice([v for v in variables if v != Y])
+                    # TODO: here make it so you can select more than 1 variable
                     X = random.choice([v for v in variables if v not in [Y, T]])
 
                     T1_value, T0_value, X_value = self._sample_single_value_for_vars(
@@ -459,11 +460,16 @@ class Sampler:
                     # Counterfactual TE: Need a V_F and Y-value, etc.
                     Y = random.choice(variables)
                     T = random.choice([v for v in variables if v != Y])
-                    V_F = random.choice(variables)
-                    # TODO: assumes V_F is a single variable, can be fixed by extending _sample_vars
-                    T1_value, T0_value, V_F_value, Y_value = (
-                        self._sample_single_sample_for_vars(data, T, T, V_F, Y)
+                    V_F = random.sample(
+                        variables,
+                        random.randint(
+                            1, len(variables)
+                        ),  # choose a random subset size
                     )
+                    T1_value, T0_value, Y_value = self._sample_single_value_for_vars(
+                        data, T, T, Y
+                    )
+                    V_F_value = self._sample_single_value_for_vars(data, *V_F)
                     new_query = Query.createL3CtfTE(
                         Y=Y,
                         T=T,
@@ -496,6 +502,7 @@ class Sampler:
                 fixed_values = {}
                 if query_type == QueryType.CONDITIONAL:
                     # conditioning on X
+                    # TODO: refactor using query.get_conditioned_info
                     cond_label = "X"
                     fixed_values["Y"] = new_query.vars_values["Y"]
                     cond_vars = new_query.vars["X"]
