@@ -138,6 +138,180 @@ class TestQuery(unittest.TestCase):
         )
         self.assertEqual(str(query), expected_str)
 
+    def test_sorted_CtfTE_query(self):
+        """
+        Test that if there are multiple variables, they are sorted.
+        """
+        # Create variables
+        Y = [
+            Variable(
+                name="Y2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="Y1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        T = [
+            Variable(
+                name="T2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="T1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        V_F = [
+            Variable(
+                name="X2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="X1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        # Setup noise regions
+        Y[0].noise_regions = [0.5]
+        Y[1].noise_regions = [0.5]
+        T[0].noise_regions = [0.5]
+        T[1].noise_regions = [0.5]
+        V_F[0].noise_regions = [0.5]
+        V_F[1].noise_regions = [0.5]
+
+        # Create query
+        query = Query.createL3CtfTE(
+            Y=Y,
+            T=T,
+            V_F=V_F,
+            T1_value=[0, 1],
+            T0_value=[2, 3],
+            V_F_value=[4, 5],
+            Y_value=[8, 9],
+        )
+
+        # Check query representation
+        expected_str = "P(Y1, Y2_{do(T1, T2=[0, 1])} | X1, X2=[4, 5]) - P(Y1, Y2_{do(T1, T2=[2, 3])} | X1, X2=[4, 5])"
+        self.assertEqual(str(query), expected_str)
+
+    def test_sorted_CATE_query(self):
+        """
+        Test that if there are multiple variables, they are sorted.
+        """
+        # Create variables
+        Y = [
+            Variable(
+                name="Y2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="Y1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        T = [
+            Variable(
+                name="T2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="T1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        X = [
+            Variable(
+                name="X2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="X1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        # Setup noise regions
+        Y[0].noise_regions = [0.5]
+        Y[1].noise_regions = [0.5]
+        T[0].noise_regions = [0.5]
+        T[1].noise_regions = [0.5]
+        X[0].noise_regions = [0.5]
+        X[1].noise_regions = [0.5]
+
+        # Create query
+        query = Query.createL2CATE(
+            Y=Y,
+            T=T,
+            X=X,
+            T1_value=[1, 2],
+            T0_value=[3, 4],
+            X_value=[5, 6],
+        )
+
+        # Check query representation
+        expected_str = "E[Y1, Y2 | do(T1, T2=[1, 2]), X1, X2=[5, 6]] - E[Y1, Y2 | do(T1, T2=[3, 4]), X1, X2=[5, 6]]"
+        self.assertEqual(str(query), expected_str)
+
+    def test_sorted_ATE_query(self):
+        """
+        Test that if there are multiple variables, they are sorted.
+        """
+        # Create variables
+        Y = [
+            Variable(
+                name="Y2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="Y1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        T = [
+            Variable(
+                name="T2",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+            Variable(
+                name="T1",
+                variable_type=VariableDataType.DISCRETE,
+                num_discrete_values=2,
+            ),
+        ]
+        # Setup noise regions
+        Y[0].noise_regions = [0.5]
+        Y[1].noise_regions = [0.5]
+        T[0].noise_regions = [0.5]
+        T[1].noise_regions = [0.5]
+
+        # Create query
+        query = Query.createL2ATE(
+            Y=Y,
+            T=T,
+            T1_value=[1, 2],
+            T0_value=[3, 4],
+        )
+
+        # Check query representation
+        expected_str = "E[Y1, Y2 | do(T1, T2=[1, 2])] - E[Y1, Y2 | do(T1, T2=[3, 4])]"
+        self.assertEqual(str(query), expected_str)
+
     def test_VariableStr(self):
         var = Variable(name="X")
         self.assertEqual(str(var), "X")
