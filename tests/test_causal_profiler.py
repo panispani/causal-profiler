@@ -208,7 +208,7 @@ class TestCausalProfiler(unittest.TestCase):
                 semi_markovian=False,
                 causal_graph=None,
                 control_positivity=False,
-                number_of_queries=100,  # You need 100 to get duplicates
+                number_of_queries=500,  # 100,  # You need 100 to get duplicates
                 query_type=query_type,
                 number_of_data_points=5,
             )

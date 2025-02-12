@@ -352,16 +352,17 @@ class Sampler:
         # Assume a single conditioning variable for now. TODO for V_F
         # If multiple vars: pick distinct rows from data[conditioning_var.name]
         cond_data = {
-            var: value
-            for var, value in data.items()
-            if var in [var.name for var in conditioning_vars]
+            var.name: data[var.name] for var in conditioning_vars if var.name in data
         }
-
-        conditioning_var = conditioning_vars[0]
-        conditioning_data = cond_data[conditioning_var.name]
-
-        # Get distinct values. Since these are np arrays, use np.unique with axis=0 if multi-dim
-        distinct_values = np.unique(conditioning_data, axis=0)
+        # Stack values together to form unique conditioning tuples
+        conditioning_arrays = [
+            np.array(cond_data[var.name]) for var in conditioning_vars
+        ]
+        stacked_values = np.column_stack(
+            conditioning_arrays
+        )  # Shape (num_samples, num_vars)
+        # Get distinct rows (unique conditioning tuples)
+        distinct_values = np.unique(stacked_values, axis=0)
 
         num_data_points = len(distinct_values)
         attempts = min(self.max_query_attempts, num_data_points)
@@ -369,9 +370,9 @@ class Sampler:
             new_query = copy.deepcopy(query)
             # Keep fixed values the same
             new_query.vars_values = copy.deepcopy(fixed_values)
-            # Pick a distinct conditioning value
-            new_query.vars_values[conditioning_label] = distinct_values[i]
 
+            # Assign distinct values to corresponding conditioning variables
+            new_query.vars_values[conditioning_label] = [distinct_values[i]]
             if new_query.standard_form() in seen_queries:
                 continue
 
