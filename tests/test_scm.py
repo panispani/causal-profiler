@@ -169,7 +169,16 @@ class TestSCM(unittest.TestCase):
         # Manually set the noise regions of the U_D
         [U_D_name] = self.scm.parents[D.name]
         self.scm.variables[U_D_name].noise_regions = [0.0]
-        self.scm.set_function(D, MechanismFamily.TABULAR, mechanism_args=[])
+        self.scm.set_function(
+            D,
+            MechanismFamily.TABULAR,
+            mechanism_args=[
+                (
+                    [(0,)],
+                    0,
+                )
+            ],
+        )
         self.scm.sample_noise_variables()
         noise_var_id = self.scm.parents[D.name][0]
         noise_var = self.scm.variables[noise_var_id]
