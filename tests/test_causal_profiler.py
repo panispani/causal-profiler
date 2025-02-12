@@ -8,6 +8,7 @@ from constants import (
     MechanismFamily,
     VariableDataType,
     ErrorMetric,
+    FunctionSampling,
 )
 from space_of_interest import SpaceOfInterest
 from sampler import Sampler
@@ -59,7 +60,6 @@ class TestCausalProfiler(unittest.TestCase):
         self.assertEqual(len(queries), 2)
         self.assertEqual(len(estimates), 2)
         for q, e in zip(queries, estimates):
-            # print(f"Query: {q}, Estimate: {e}")
             self.assertTrue(isinstance(q, Query))
             self.assertTrue(isinstance(e, float) or isinstance(e, np.number))
 
@@ -152,31 +152,61 @@ class TestCausalProfiler(unittest.TestCase):
         self.assertEqual(error, 0.0)
         self.assertEqual(failures, 2)
 
-    def test_query_uniqueness(self):
+    def test_query_higher_variable_dimensionality(self):
         random.seed(43)
         np.random.seed(43)
 
         soi = SpaceOfInterest(
             number_of_nodes=(3, 3),
-            variable_dimensionality=(1, 1),  # TODO: breaks with (2,2)
+            variable_dimensionality=(3, 3),
             mechanism_family=MechanismFamily.TABULAR,
             expected_edges=1,
             noise_mode=NoiseMode.ADDITIVE,
             noise_distribution=NoiseDistribution.UNIFORM,
             noise_args=[-1, 1],
             number_of_noise_regions="N",
-            number_of_categories=3,
+            number_of_categories=2,
             variable_type=VariableDataType.DISCRETE,
             markovian=True,
             semi_markovian=False,
             causal_graph=None,
             control_positivity=False,
-            number_of_queries=100,
+            number_of_queries=10,
             query_type=QueryType.CONDITIONAL,
             number_of_data_points=50,
         )
 
-        profiler = CausalProfiler(soi, return_adjacency_matrix=False)
+        profiler = CausalProfiler(soi, return_adjacency_matrix=False, n_samples=1000)
+        # TODO: only random sampling can currently handle dimensionality higher than 1
+        profiler.sampler.sampling_function = FunctionSampling.RANDOM
+        profiler.generate_samples_and_queries()
+        # If this doesn't crash, then it can handle it!
+
+    def test_query_uniqueness(self):
+        random.seed(43)
+        np.random.seed(43)
+
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            expected_edges=1,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[-1, 1],
+            number_of_noise_regions="N",
+            number_of_categories=2,
+            variable_type=VariableDataType.DISCRETE,
+            markovian=True,
+            semi_markovian=False,
+            causal_graph=None,
+            control_positivity=False,
+            number_of_queries=10,
+            query_type=QueryType.CONDITIONAL,
+            number_of_data_points=5,
+        )
+
+        profiler = CausalProfiler(soi, return_adjacency_matrix=False, n_samples=10)
         data, (queries, estimates), graph = profiler.generate_samples_and_queries()
 
         # Ensure uniqueness

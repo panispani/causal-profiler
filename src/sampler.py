@@ -767,24 +767,34 @@ class Sampler:
             list: A "mechanism" format definition of the function.
         """
         # Get the range of values for each input variable
-        input_ranges = [range(var.num_discrete_values) for var in input_vars]
+        input_ranges = [
+            product(range(var.num_discrete_values), repeat=var.dimensionality)
+            for var in input_vars
+        ]
+
         # Get the range of values for the output variable
-        output_range = range(output_var.num_discrete_values)
+        output_range = product(
+            range(output_var.num_discrete_values), repeat=output_var.dimensionality
+        )
 
         # Generate all possible input combinations
         input_combinations = list(product(*input_ranges))
 
+        # Flatten the input combinations
+        flattened_input_combinations = [
+            tuple(chain.from_iterable(inp)) for inp in input_combinations
+        ]
+
         # Randomly assign output values to input combinations
         random_output_assignments = random.choices(
-            output_range, k=len(input_combinations)
+            list(output_range), k=len(flattened_input_combinations)
         )
 
         # Group input combinations by their assigned output value
         mechanism = {}
-        for inp, out in zip(input_combinations, random_output_assignments):
+        for inp, out in zip(flattened_input_combinations, random_output_assignments):
             mechanism.setdefault(out, []).append(inp)
 
         # Convert to the required "mechanism" format
         mechanism_list = [(inputs, output) for output, inputs in mechanism.items()]
-
         return mechanism_list
