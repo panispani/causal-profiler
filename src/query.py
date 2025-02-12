@@ -109,33 +109,33 @@ class Query:
         """
         if self.type == QueryType.CONDITIONAL:
             # P(Y=y | X=x)
-            Y_vars = ", ".join(sorted(str(v) for v in self.vars.get("Y", [])))
-            X_vars = ", ".join(sorted(str(v) for v in self.vars.get("X", [])))
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            X_vars = ", ".join(str(v) for v in self.vars.get("X", []))
             Y_value = self.vars_values["Y"]
             X_value = self.vars_values["X"]
             return f"P({Y_vars}={Y_value} | {X_vars}={X_value})"
         elif self.type == QueryType.ATE:
             # E[Y | do(T=T1)] - E[Y | do(T=T0)]
-            Y_vars = ", ".join(sorted(str(v) for v in self.vars.get("Y", [])))
-            T_vars = ", ".join(sorted(str(v) for v in self.vars.get("T", [])))
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
             T_values = self.vars_values.get("T", [1, 0])
             return f"E[{Y_vars} | do({T_vars}={T_values[0]})] - E[{Y_vars} | do({T_vars}={T_values[1]})]"
         elif self.type == QueryType.CATE:
             # E[Y | do(T=T1), X] - E[Y | do(T=T0, X)]
-            Y_vars = ", ".join(sorted(str(v) for v in self.vars.get("Y", [])))
-            T_vars = ", ".join(sorted(str(v) for v in self.vars.get("T", [])))
-            X_vars = ", ".join(sorted(str(v) for v in self.vars.get("X", [])))
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
+            X_vars = ", ".join(str(v) for v in self.vars.get("X", []))
             T_values = self.vars_values.get("T", [1, 0])
             X_value = self.vars_values["X"]
             return f"E[{Y_vars} | do({T_vars}={T_values[0]}), {X_vars}={X_value}] - E[{Y_vars} | do({T_vars}={T_values[1]}), {X_vars}={X_value}]"
         elif self.type == QueryType.ITE:
             # TODO Y_i(T=1) - Y_i(T=0)
-            Y_vars = ", ".join(sorted(str(v) for v in self.vars.get("Y", [])))
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             return f"{Y_vars}(T=1) - {Y_vars}(T=0)"
         elif self.type == QueryType.CTF_TE:
-            Y_vars = ", ".join(sorted(str(v) for v in self.vars.get("Y", [])))
-            T_vars = ", ".join(sorted(str(v) for v in self.vars.get("T", [])))
-            V_F_vars = ", ".join(sorted(str(v) for v in self.vars.get("V_F", [])))
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
+            V_F_vars = ", ".join(str(v) for v in self.vars.get("V_F", []))
             T_values = self.vars_values.get("T", [1, 0])
             V_F_value = self.vars_values["V_F"]
             Y_value = self.vars_values["Y"]
@@ -146,16 +146,16 @@ class Query:
         elif self.type == QueryType.CTF_DE:
             # TODO
             # [Y(M_S, S') - Y(M_S', S')]_{S}
-            Y_vars = ", ".join(sorted(str(v) for v in self.vars.get("Y", [])))
-            S_vars = ", ".join(sorted(str(v) for v in self.vars.get("S", [])))
-            M_vars = ", ".join(sorted(str(v) for v in self.vars.get("M", [])))
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            S_vars = ", ".join(str(v) for v in self.vars.get("S", []))
+            M_vars = ", ".join(str(v) for v in self.vars.get("M", []))
             return f"[{Y_vars}(M_{S_vars}, S') - {Y_vars}(M_{S_vars}', S')]"
         elif self.type == QueryType.CTF_IE:
             # TODO
             # [Y(M_S', S) - Y(M_S', S')]_{S}
-            Y_vars = ", ".join(sorted(str(v) for v in self.vars.get("Y", [])))
-            S_vars = ", ".join(sorted(str(v) for v in self.vars.get("S", [])))
-            M_vars = ", ".join(sorted(str(v) for v in self.vars.get("M", [])))
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            S_vars = ", ".join(str(v) for v in self.vars.get("S", []))
+            M_vars = ", ".join(str(v) for v in self.vars.get("M", []))
             return f"[{Y_vars}(M_{S_vars}', S) - {Y_vars}(M_{S_vars}', S')]"
         else:
             return "Unknown Query Type"
