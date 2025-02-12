@@ -349,22 +349,24 @@ class Sampler:
             float: A non-NaN estimate if found, otherwise np.nan.
         """
         # Extract distinct candidate values for conditioning vars from data
-        # Assume a single conditioning variable for now. TODO for V_F
-        # If multiple vars: pick distinct rows from data[conditioning_var.name]
         cond_data = {
             var.name: data[var.name] for var in conditioning_vars if var.name in data
         }
-        # Stack values together to form unique conditioning tuples
-        conditioning_arrays = [
-            np.array(cond_data[var.name]) for var in conditioning_vars
-        ]
-        stacked_values = np.column_stack(
-            conditioning_arrays
-        )  # Shape (num_samples, num_vars)
-        # Get distinct rows (unique conditioning tuples)
-        distinct_values = np.unique(stacked_values, axis=0)
+        # Create a list of tuples where each tuple contains the values for each variable
+        conditioning_tuples = list(
+            zip(*[cond_data[var.name] for var in conditioning_vars])
+        )
 
-        num_data_points = len(distinct_values)
+        # Convert numpy arrays to tuples to make them hashable
+        hashable_tuples = [
+            tuple(map(tuple, conditioning_tuple))
+            for conditioning_tuple in conditioning_tuples
+        ]
+
+        # Convert the list of tuples to a set to get unique tuples
+        distinct_tuples = list(set(hashable_tuples))
+
+        num_data_points = len(distinct_tuples)
         attempts = min(self.max_query_attempts, num_data_points)
         for i in range(attempts):
             new_query = copy.deepcopy(query)
@@ -372,7 +374,9 @@ class Sampler:
             new_query.vars_values = copy.deepcopy(fixed_values)
 
             # Assign distinct values to corresponding conditioning variables
-            new_query.vars_values[conditioning_label] = [distinct_values[i]]
+            new_query.vars_values[conditioning_label] = [
+                np.array(value) for value in distinct_tuples[i]
+            ]
             if new_query.standard_form() in seen_queries:
                 continue
 
