@@ -6,6 +6,7 @@ import torch.nn as nn
 from variable import Variable
 import operator
 from constants import NoiseMode, MechanismFamily, NeuralNetworkType, VariableDataType
+from itertools import chain
 
 
 def _discretize_exogenous_variables(
@@ -139,6 +140,7 @@ def create_tabular_function(
     parents: List[Variable],
     mechanism_args: List[Any] = None,
     discrete_output=True,
+    raise_on_no_match=True,
 ):
     """
     Create a tabular function (only for discrete variables).
@@ -153,73 +155,57 @@ def create_tabular_function(
                             ([(0, 0)], 1),  # Z = 1 when X = 0 and Y = 0
                             ([(0, 1), (1, 0)], 2),  # Z = 2 when (X, Y) is (0,1) or (1,0)
                         ]
+        discrete_output (bool): Whether to discretize exogenous variables before processing.
+        raise_on_no_match (bool): Whether to raise an error if no match is found.
     """
-    inputs = parents
-    exogenous_inputs = [var for var in inputs if var.exogenous]
-    endogenous_inputs = [var for var in inputs if not var.exogenous]
-    all_inputs = endogenous_inputs + exogenous_inputs
+    if mechanism_args is None:
+        raise ValueError("mechanism_args must be provided.")
 
-    # Preprocess mechanism_args into a structured form
-    input_combinations = []
-    output_values = []
-
-    for combinations, output_value in mechanism_args:
-        for combo in combinations:
-            input_combinations.append(combo)
-            output_values.append(output_value)
-
-    input_combinations = np.array(
-        input_combinations
-    )  # Shape: (num_combinations, total_dimensionality)
-    output_values = np.array(output_values)  # Shape: (num_combinations,)
+    # Convert input combinations into a hashmap for fast lookup
+    # Previous implementation used numpy broadcasting
+    # Because of the size of the noise space, hashmaps are faster (comparisons are very slow otherwise).
+    mechanism_dict = {
+        tuple(pair): value for pairs, value in mechanism_args for pair in pairs
+    }
+    dimensionality = (
+        1 if isinstance(mechanism_args[0][1], int) else len(mechanism_args[0][1])
+    )
 
     def tabular_function():
         # Discretize exogenous variables if needed
         if discrete_output:
             _discretize_exogenous_variables(
-                exogenous_vars=[parent for parent in parents if parent.exogenous]
+                exogenous_vars=[p for p in parents if p.exogenous]
             )
 
-        # Get input values for all parent variables
-        variable_values = [
-            var.value for var in all_inputs
-        ]  # Each var.value: (batch_size, var.dimensionality)
+        # Get values for all parent variables
+        # Each p.value: (batch_size, var.dimensionality)
+        variable_values = [p.value for p in parents]
+
+        # Validate batch sizes
+        batch_size = variable_values[0].shape[0]
+        for v in variable_values:
+            if v.shape[0] != batch_size:
+                raise ValueError("All parent variables must have the same batch size.")
 
         # Flatten each variable's values along the feature dimension
-        flattened_values = [
-            value.reshape(value.shape[0], -1) for value in variable_values
-        ]
+        flattened_values = [v.reshape(batch_size, -1) for v in variable_values]
 
         # Concatenate flattened values along the feature axis
         inputs_array = np.concatenate(
             flattened_values, axis=1
         )  # Shape: (batch_size, total_dimensionality)
+        # Convert to tuples for hashmap lookup
+        input_tuples = [tuple(row) for row in inputs_array]
 
-        # Compare batch inputs to combinations using broadcasting
-        matches = np.all(
-            inputs_array[:, np.newaxis, :] == input_combinations[np.newaxis, :, :],
-            axis=2,
-        )  # Shape: (batch_size, num_combinations)
+        MISSING = object()  # Unique sentinel value
+        output = np.array([mechanism_dict.get(inp, MISSING) for inp in input_tuples])
+        if raise_on_no_match and (MISSING in output):
+            raise ValueError(
+                f"Some inputs did not match any defined combinations. Unmatched: {np.array(input_tuples)[np.where(output == MISSING)[0]]}"
+            )
 
-        # Find matching combinations
-        match_found = np.any(matches, axis=1)
-        match_indices = np.argmax(matches, axis=1)
-
-        # Initialize output array
-        batch_size = inputs_array.shape[0]
-
-        # Initialize output array based on inputs_array dtype
-        if inputs_array.dtype == np.int64:
-            default_value = -1
-            dtype = np.int64
-        else:
-            default_value = np.nan
-            dtype = np.float64
-        output = np.full((batch_size,), default_value, dtype=dtype)
-        output[match_found] = output_values[match_indices[match_found]]
-
-        # Reshape output to match the expected dimensionality
-        return output.reshape(-1, 1)  # Shape: (batch_size, 1)
+        return output.reshape(-1, dimensionality)  # Shape: (batch_size, dimensionality)
 
     return tabular_function
 
