@@ -388,7 +388,9 @@ class TestQuery(unittest.TestCase):
 
         # Check query representation
         expected_str = "P(Y2, Y1=[8, 9]_{do(T2, T1=[0, 1])} | X2, X1=[4, 5]) - P(Y2, Y1=[8, 9]_{do(T2, T1=[2, 3])} | X2, X1=[4, 5])"
-        expected_standard_form = "QueryType.CTF_TE-['T1', 'T2']=[0, 1]['T1', 'T2']=[2, 3]['X1', 'X2']=[4, 5]['Y1', 'Y2']=[8, 9]"
+        expected_standard_form = (
+            "QueryType.CTF_TE--T1=1--T2=0--T1=3--T2=2--X1=5--X2=4--Y1=9--Y2=8"
+        )
         self.assertEqual(str(query), expected_str)
         self.assertEqual(query.standard_form(), expected_standard_form)
 

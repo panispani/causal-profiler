@@ -265,21 +265,32 @@ class Query:
             standard_vars_values["T1"] = standard_vars_values["T"][1]
             standard_vars_values.pop("T")
 
-        # sometimees it deoesnt exist e.e.g y but you should still put the variable in questio in the standsrd form
+        # TODO: write this more clearly
         sorted_items = sorted(
             (
-                sorted([v.name for v in standard_vars[key]]),
                 sorted(
-                    standard_vars_values[key] if key in standard_vars_values else ""
-                ),
-            )
-            for key in standard_vars
+                    zip(
+                        [v.name for v in standard_vars[key]],  # Sort key
+                        (
+                            standard_vars_values[key]
+                            if key in standard_vars_values
+                            else ""
+                        ),  # Maintain pairing
+                    ),
+                    key=lambda x: x[0],  # Sort by variable name (order within subgroup)
+                )
+                for key in standard_vars
+            ),
+            key=lambda x: (
+                x[0][0] if x else ""
+            ),  # Sort top-level by the first variable name if exists (order of subgroups)
         )
 
-        variable_string = "".join(
-            f"{str(vars)}={str(values)}" for vars, values in sorted_items
+        variable_string = "--".join(
+            f"{var}={value}" for key_vars in sorted_items for var, value in key_vars
         )
-        return f"{self.type}-{variable_string}"
+
+        return f"{self.type}--{variable_string}"
 
 
 if __name__ == "__main__":
