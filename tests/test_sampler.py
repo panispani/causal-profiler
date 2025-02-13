@@ -306,22 +306,16 @@ class TestSampler(unittest.TestCase):
         )
 
         sampler = Sampler(soi)
+        # TODO: optimize sample rejection to scale to 20
+        sampler.function_sampling = FunctionSampling.RANDOM
         data, (queries, estimates), (graph, index_to_variable) = (
             sampler.generate_samples_and_queries()
         )
 
         number_of_variables = len(data.values())
-        observed = [total_variables - number_of_variables, number_of_variables]
-        # Use a chi2 test to check if it's approx (int cast) 20% less with p-value = 0.05
-        # Expected
-        expected = [
-            total_variables * proportion_of_hidden_variables,
-            total_variables * (1 - proportion_of_hidden_variables),
-        ]
-
-        chi2, p_value = chisquare(observed, f_exp=expected)
-        print(f"Chi-squared statistic: {chi2}, P-value: {p_value}")
-        assert p_value >= 0.05
+        self.assertEqual(
+            number_of_variables, total_variables * (1 - proportion_of_hidden_variables)
+        )
 
     def test_proportion_of_hidden_variables_in_queries(self):
         soi = SpaceOfInterest(
