@@ -133,9 +133,7 @@ class TestQuery(unittest.TestCase):
         )
 
         # Check query representation
-        expected_str = (
-            "P(Y_{do(T=[1])} | X1, X2=[1, 0]) - P(Y_{do(T=[0])} | X1, X2=[1, 0])"
-        )
+        expected_str = "P(Y=[1]_{do(T=[1])} | X1, X2=[1, 0]) - P(Y=[1]_{do(T=[0])} | X1, X2=[1, 0])"
         self.assertEqual(str(query), expected_str)
 
     def test_standard_form_CATE_query(self):
