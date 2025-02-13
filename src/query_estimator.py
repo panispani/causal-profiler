@@ -75,6 +75,9 @@ class QueryEstimator:
 
         # Filter data
         mask = self.filter_data(data, query.vars["X"], query.vars_values["X"])
+
+        if not np.any(mask):
+            return np.nan
         y_variable_id = query.vars["Y"][0].name
         y_values = data[y_variable_id][mask]
 
@@ -92,6 +95,9 @@ class QueryEstimator:
         scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][0])
         data_t1 = self.compute_data(scm)
         mask_t1 = self.filter_data(data_t1, query.vars["X"], query.vars_values["X"])
+        if not np.any(mask_t1):
+            scm.remove_interventions(query.vars["T"])
+            return np.nan
         Y_variable_id = query.vars["Y"][0].name
         avg_t1 = np.nanmean(data_t1[Y_variable_id][mask_t1])
         scm.remove_interventions(query.vars["T"])
@@ -101,6 +107,9 @@ class QueryEstimator:
         scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][1])
         data_t0 = self.compute_data(scm)
         mask_t0 = self.filter_data(data_t0, query.vars["X"], query.vars_values["X"])
+        if not np.any(mask_t0):
+            scm.remove_interventions(query.vars["T"])
+            return np.nan
         avg_t0 = np.nanmean(data_t0[Y_variable_id][mask_t0])
 
         # Remove intervention otherwise the variable will never be able to be reset.
