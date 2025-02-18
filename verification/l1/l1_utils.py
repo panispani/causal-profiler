@@ -102,4 +102,12 @@ def list_all_cond_indep_tests(df_data: pd.DataFrame, max_nb_conditional_vars=2):
     res = (
         pd.concat([res, conditioned_test]).reset_index(drop=True).replace(np.nan, None)
     )
+
+    # Convert all columns that should be integers back to pandas' nullable integer type
+    for col in conditioned_test.columns:
+        if conditioned_test[col].dtype == int:  # Check original dtype
+            res[col] = res[col].astype("Int64")  # Convert back to nullable integer
+            res[col] = (
+                res[col].astype(object).where(pd.notna(res[col]), None)
+            )  # Ensure None instead of <NA>
     return res
