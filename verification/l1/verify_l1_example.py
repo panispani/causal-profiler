@@ -34,7 +34,7 @@ def verify_markov_l1_with_profiler():
         number_of_nodes=(5, 5),
         variable_dimensionality=(1, 1),
         mechanism_family=MechanismFamily.TABULAR,
-        expected_edges="2 * N",
+        expected_edges=2,  # "2 * N",
         noise_distribution=NoiseDistribution.UNIFORM,
         number_of_categories=3,
         noise_args=[0, 1],
