@@ -95,7 +95,6 @@ def compute_CMI_cond_indep_tests(
                 == 0
             ):
                 # only discrete variables -> combination of Chi2 indep tests
-                exit()
                 p_val, crit = p_val_indep_cond_chi2(
                     df_data[[row["variable_1"], row["variable_2"], *conditional_var]],
                     row["variable_1"],

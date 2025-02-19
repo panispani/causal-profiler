@@ -95,7 +95,12 @@ def check_markov_assumption(
         test_args=test_args,
     )
     # compair d-sep. and cond. indep. tests
-    df_test_results["test_respected_in_graph"] = ~(
-        df_test_results["d_separated"] ^ df_test_results["is_independent"]
-    )
+    if "is_independent" in df_test_results:
+        df_test_results["test_respected_in_graph"] = ~(
+            df_test_results["d_separated"] ^ df_test_results["is_independent"]
+        )
+    else:
+        # None of the combinations are d-separated
+        df_test_results["test_respected_in_graph"] = None
+
     return df_test_results
