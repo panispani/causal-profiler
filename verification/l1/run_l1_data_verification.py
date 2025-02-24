@@ -1,15 +1,15 @@
 """
-Integrate L1 verification (Markov, faithfulness checks) with CausalProfiler
-to generate and test many SCMs under different parameter combos.
+Statistical tests to verify that the generated data come from the returned graph.
 
 TLDR:
 - Defines parameter grids (like NUM_VARIABLES_LIST, EDGES_RATIOS, etc.).
 - Loops over each parameter combination to build a SpaceOfInterest.
 - Instantiates the CausalProfiler.
 - Runs generate_samples_and_queries() multiple times.
+- Picks the L1 data.
 - Extracts the adjacency dictionary from the generated SCM.
 - Converts it to a networkx.DiGraph.
-- Calls L1 checks (Markov and Faithfulness).
+- Calls L1 Markov checks for the data and DiGraph.
 - Stores or prints the verification results.
 """
 
@@ -147,25 +147,6 @@ def run_l1_verification():
                                     },
                                 )
 
-                                # Run faithfulness assumption checks
-                                faithfulness_res = check_faithfulness_assumption(
-                                    causal_graph=dag,
-                                    df_data=df_data,
-                                    variables_to_ignore=[],
-                                    only_discrete_variables=True,  # Everything is discrete here
-                                    max_nb_conditional_vars=2,
-                                    confidence_level=0.95,
-                                    validity_criterion="koehler",
-                                    continuous_variables_list=[],  # none
-                                    statistic_args={"k": 5},
-                                    test_args={
-                                        "k_perm": 10,
-                                        "n_trials": 1000,
-                                        "subsample_size": None,
-                                        "n_jobs": 2,
-                                    },
-                                )
-
                                 # Summarize or flatten them as needed
                                 summary_dict = {
                                     "N": N,
@@ -184,20 +165,10 @@ def run_l1_verification():
                                     ]
                                     .notna()
                                     .sum(),  # Count only non-None tests
-                                    "num_failed_faithfulness": (
-                                        ~faithfulness_res[
-                                            "test_respected_in_graph"
-                                        ].dropna()  # Drop None values before negation
-                                    ).sum(),
-                                    "num_tests_faithfulness": faithfulness_res[
-                                        "test_respected_in_graph"
-                                    ]
-                                    .notna()
-                                    .sum(),  # Count only non-None tests
                                 }
                                 all_results.append(summary_dict)
 
-    # 8. Convert `all_results` to DataFrame or do some aggregated analysis
+    # Convert `all_results` to DataFrame or do some aggregated analysis
     all_results_df = pd.DataFrame(all_results)
     print("---- Summary of L1 Verification Results ----")
     print(all_results_df)
