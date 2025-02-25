@@ -22,7 +22,6 @@ import random
 import torch
 
 from markov_assumption import check_markov_assumption
-from faithfulness_assumption import check_faithfulness_assumption
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 # Get the root directory of the project
