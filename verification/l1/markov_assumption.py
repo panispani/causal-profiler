@@ -102,7 +102,7 @@ def check_markov_assumption(
             bool
         )
         df_test_results["test_respected_in_graph"] = ~(
-            df_test_results["d_separated"] ^ df_test_results["is_independent"]
+            df_test_results["d_separated"] & ~df_test_results["is_independent"]
         )
     else:
         # None of the combinations are d-separated
