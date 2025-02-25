@@ -18,6 +18,8 @@ import sys
 import networkx as nx
 import pandas as pd
 import numpy as np
+import random
+import torch
 
 from markov_assumption import check_markov_assumption
 from faithfulness_assumption import check_faithfulness_assumption
@@ -56,9 +58,17 @@ elif PARAMETER_GRID == "test2":
     DATASET_SIZES = [50000]
     SAMPLES_PER_COMBO = 1
 
-
 # We use nx.Digraph which only supports directed graps, hiding variables will break that assumption
 PROP_HIDDEN_LIST = [0.0]
+SEED = 43
+
+# Set seed for reproducility
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
 
 
 def run_l1_verification():
@@ -148,7 +158,7 @@ def run_l1_verification():
                                     causal_graph=dag,
                                     df_data=df_data,
                                     variables_to_ignore=[],
-                                    max_nb_conditional_vars=2,
+                                    max_nb_conditional_vars=3,
                                     confidence_level=0.95,
                                     validity_criterion="koehler",
                                     continuous_variables_list=[],  # Everything is discrete here
