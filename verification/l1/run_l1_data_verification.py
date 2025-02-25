@@ -193,7 +193,7 @@ def run_l1_verification():
 
                                 # Count the total number of Markov tests excluding None values (can happen if variables can't be d-separated)
                                 num_tests_markov = (
-                                    markov_res["test_respected_in_graph"].notna().sum()
+                                    markov_res["test_respected_in_graph"].dropna().sum()
                                 )
 
                                 summary_dict = {
