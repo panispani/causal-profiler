@@ -162,6 +162,22 @@ def run_l1_verification():
                                 )
 
                                 # Summarize or flatten them as needed
+                                # Count the number of queries where the criterion_verified is False
+                                num_criterion_false = (
+                                    markov_res["criterion_verified"] == False
+                                ).sum()
+
+                                # Count the number of failed markov tests where the criterion was verified
+                                num_failed_markov = (
+                                    (~markov_res["test_respected_in_graph"].dropna())
+                                    & (markov_res["criterion_verified"].dropna())
+                                ).sum()
+
+                                # Count the total number of Markov tests excluding None values (can happen if variables can't be d-separated)
+                                num_tests_markov = (
+                                    markov_res["test_respected_in_graph"].notna().sum()
+                                )
+
                                 summary_dict = {
                                     "N": N,
                                     "edge_ratio": edge_ratio,
@@ -169,16 +185,9 @@ def run_l1_verification():
                                     "num_cats": num_cats,
                                     "noise_regions": noise_regions,
                                     "dataset_size": dataset_size,
-                                    "num_failed_markov": (
-                                        ~markov_res[
-                                            "test_respected_in_graph"
-                                        ].dropna()  # Drop None values before negation
-                                    ).sum(),
-                                    "num_tests_markov": markov_res[
-                                        "test_respected_in_graph"
-                                    ]
-                                    .notna()
-                                    .sum(),  # Count only non-None tests
+                                    "num_failed_markov": num_failed_markov,
+                                    "num_criterion_false": num_criterion_false,
+                                    "num_tests_markov": num_tests_markov,
                                 }
                                 all_results.append(summary_dict)
 
