@@ -35,6 +35,7 @@ def test_indep_cond_chi2(
     Returns:
         pd.DataFrame: table containing the results of all the chi2 square tests performed
     """
+    # print(f"variables at play ({var_1}, {var_2}) | {cond_set}")
     vars_indep = True
     # pure independence test
     if len(cond_set) == 0:
@@ -127,6 +128,7 @@ def test_indep_cond_chi2(
             unique_values_set_cond.groupby(cond_set).agg("count").reset_index()
         )
         unique_values_set_cond = unique_values_set_cond[cond_set]
+        # Note: we are ignoring cases where the conditioned variable doesn't show up in the hidden variables
         # for each set of discrete values taken by the cond_set
         for i in range(unique_values_set_cond.shape[0]):
             set_cond_values = list(unique_values_set_cond.iloc[i])
@@ -271,4 +273,6 @@ def p_val_indep_cond_chi2(
     )
     p_val = df_res["p"].min()
     crit = df_res["crit"].min()
-    return p_val, crit
+    p_vals = df_res["p"].tolist()
+    crits = df_res["crit"].tolist()
+    return p_val, crit, p_vals, crits

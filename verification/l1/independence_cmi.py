@@ -88,6 +88,8 @@ def compute_CMI_cond_indep_tests(
                     test_args=test_args,
                 )
                 crit = True
+                p_vals = None
+                crits = None
             elif (
                 len(
                     set(
@@ -97,7 +99,7 @@ def compute_CMI_cond_indep_tests(
                 == 0
             ):
                 # only discrete variables -> combination of Chi2 indep tests
-                p_val, crit = p_val_indep_cond_chi2(
+                p_val, crit, p_vals, crits = p_val_indep_cond_chi2(
                     df_data[[row["variable_1"], row["variable_2"], *conditional_var]],
                     row["variable_1"],
                     row["variable_2"],
@@ -116,7 +118,10 @@ def compute_CMI_cond_indep_tests(
                     test_args=test_args,
                 )
                 crit = True
+                p_vals = None
+                crits = None
         else:
+            # print("no cond")
             # chose continuous or mixed CMI test
             if (row["variable_1"] in continuous_variables_list) & (
                 row["variable_2"] in continuous_variables_list
@@ -129,6 +134,8 @@ def compute_CMI_cond_indep_tests(
                     test_args=test_args,
                 )
                 crit = True
+                p_vals = None
+                crits = None
             elif (
                 len(
                     set(
@@ -138,7 +145,7 @@ def compute_CMI_cond_indep_tests(
                 == 0
             ):
                 # only discrete variables -> combination of Chi2 indep tests
-                p_val, crit = p_val_indep_cond_chi2(
+                p_val, crit, p_vals, crits = p_val_indep_cond_chi2(
                     df_data[[row["variable_1"], row["variable_2"], *conditional_var]],
                     row["variable_1"],
                     row["variable_2"],
@@ -155,6 +162,10 @@ def compute_CMI_cond_indep_tests(
                     test_args=test_args,
                 )
                 crit = True
+                p_vals = None
+                crits = None
+
+
         df_test_results.loc[index, "p_value"] = p_val
         df_test_results.loc[index, "criterion_verified"] = crit
         # compare to confidence level
