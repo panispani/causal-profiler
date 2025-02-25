@@ -196,6 +196,27 @@ def run_l1_verification():
                                     markov_res["test_respected_in_graph"].dropna().sum()
                                 )
 
+                                # Compute number of Markov tests that pass under the soft criterion
+                                num_tests_markov_soft = (
+                                    markov_res["test_respected_in_graph_soft"]
+                                    .dropna()
+                                    .sum()
+                                )
+
+                                # Compute the average percentage of p-values passing among valid tests (where crit passed)
+                                # This is only over the d-separated vars
+                                avg_percentage_pass = (
+                                    markov_res["count_pvals_pass_with_crit"]
+                                    / markov_res["count_crits_true"]
+                                ).mean()  # skips na by default
+
+                                # Ensure NaN values from division are handled (e.g., if count_crits_true is 0 for some rows)
+                                # avg_percentage_pass = (
+                                #     avg_percentage_pass
+                                #     if not np.isnan(avg_percentage_pass)
+                                #     else -1
+                                # )
+
                                 summary_dict = {
                                     "N": N,
                                     "edge_ratio": edge_ratio,
@@ -206,6 +227,11 @@ def run_l1_verification():
                                     "num_failed_markov": num_failed_markov,
                                     "num_criterion_false": num_criterion_false,
                                     "num_tests_markov": num_tests_markov,
+                                    "num_tests_markov_soft": num_tests_markov_soft,
+                                    # Number of d-separated sets (A, B, C) and how many were soft conditionally independent according to chi2
+                                    "num_tests_ratio_soft": f'{num_tests_markov_soft} / {markov_res["d_separated"].dropna().sum()}',
+                                    # Average percentage at which it's independent, if one fails badly because of weak independence this is ruined!
+                                    "avg_percentage_pass": avg_percentage_pass,
                                 }
                                 all_results.append(summary_dict)
 
