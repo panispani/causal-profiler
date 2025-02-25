@@ -64,8 +64,14 @@ def compute_CMI_cond_indep_tests(
     cond_vars_columns_list = [
         "cond_var_" + str(i) for i in range(1, max_nb_conditional_vars + 1)
     ]
-    # Sometimes this loop isn't entered, so we insert this column manually to not break summary code in eval
+    # Sometimes this loop isn't entered, so we insert some columns manually to not break summary code in eval
     df_test_results["criterion_verified"] = pd.NA
+    df_test_results["count_pvals_pass"] = pd.NA
+    df_test_results["count_crits_true"] = pd.NA
+    df_test_results["nb_tests_run"] = pd.NA
+    df_test_results["expected_false_positives"] = pd.NA
+    df_test_results["count_pvals_pass_with_crit"] = pd.NA
+
     # fill the `is_independent` column per row
     for index, row in tqdm(
         df_test_results.iterrows(), total=df_test_results.shape[0]
@@ -165,6 +171,20 @@ def compute_CMI_cond_indep_tests(
                 p_vals = None
                 crits = None
 
+        # set new columns if p_vals and crits exist
+        if p_vals is not None and crits is not None:
+            df_test_results.loc[index, "count_pvals_pass"] = sum(
+                pv >= 1 - confidence_level for pv in p_vals
+            )
+            # count_pvals_pass_with_crit/count_crits_true
+            df_test_results.loc[index, "count_pvals_pass_with_crit"] = sum(
+                pv >= 1 - confidence_level and crit for pv, crit in zip(p_vals, crits)
+            )
+            df_test_results.loc[index, "count_crits_true"] = sum(crits)
+            df_test_results.loc[index, "nb_tests_run"] = len(p_vals)
+            df_test_results.loc[index, "expected_false_positives"] = sum(crits) * (
+                1 - confidence_level
+            )
 
         df_test_results.loc[index, "p_value"] = p_val
         df_test_results.loc[index, "criterion_verified"] = crit
