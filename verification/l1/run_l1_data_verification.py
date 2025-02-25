@@ -40,14 +40,25 @@ from causal_profiler import CausalProfiler, ErrorMetric
 
 
 # Parameter grids
-NUM_VARIABLES_LIST = range(3, 6)  # range(3, 21) # [3..20]
-EDGES_RATIOS = [0.2, 0.4]  # [0.2, 0.4, 0.6, 0.8, 1.0]
-PROP_HIDDEN_LIST = [0.0, 0.1]  # [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]
-NUM_CATEGORIES_LIST = [2, 3]  # [2, 3, 4, 5, 7, 10]
-NUM_NOISE_REGIONS_LIST = [2, 10]  # [2, 10, 30, 50, 100, 200, 500] # [2, 3, 4, 5, 6, 7]
-DATASET_SIZES = [100]  # [1]
-SAMPLES_PER_COMBO = 2  # how many SCM draws per combo # 10
-NUM_QUERIES = 3  # queries per SCM # 10
+PARAMETER_GRID = "test2"
+if PARAMETER_GRID == "test1":
+    NUM_VARIABLES_LIST = range(3, 21)
+    EDGES_RATIOS = [0.2, 0.4, 0.6, 0.8, 1.0]
+    NUM_CATEGORIES_LIST = [2, 3, 4, 5, 7, 10]
+    NUM_NOISE_REGIONS_LIST = [2, 10, 30, 50, 100, 200, 500]
+    DATASET_SIZES = [100000]
+    SAMPLES_PER_COMBO = 2  # how many SCM draws per combo
+elif PARAMETER_GRID == "test2":
+    NUM_VARIABLES_LIST = range(3, 6)
+    EDGES_RATIOS = [0.2, 0.4]
+    NUM_CATEGORIES_LIST = [2, 3]
+    NUM_NOISE_REGIONS_LIST = [2, 10]
+    DATASET_SIZES = [50000]
+    SAMPLES_PER_COMBO = 1
+
+
+# We use nx.Digraph which only supports directed graps, hiding variables will break that assumption
+PROP_HIDDEN_LIST = [0.0]
 
 
 def run_l1_verification():
@@ -64,7 +75,10 @@ def run_l1_verification():
                 for num_cats in NUM_CATEGORIES_LIST:
                     for noise_regions in NUM_NOISE_REGIONS_LIST:
                         for dataset_size in DATASET_SIZES:
-
+                            print(
+                                f"N: {N}, Edge Ratio: {edge_ratio}, Hidden Prop: {hidden_prop}, "
+                                f"Num Categories: {num_cats}, Noise Regions: {noise_regions}, Dataset Size: {dataset_size}"
+                            )
                             # Build a SpaceOfInterest for each combo
                             expected_edges = int(edge_ratio * N * (N - 1))
                             space = SpaceOfInterest(
@@ -84,7 +98,7 @@ def run_l1_verification():
                                 # hidden variables
                                 proportion_of_hidden_variables=hidden_prop,
                                 # queries
-                                number_of_queries=NUM_QUERIES,
+                                number_of_queries=1,  # queries per SCM, not used here
                                 query_type=QueryType.CONDITIONAL,
                                 # dataset
                                 number_of_data_points=dataset_size,
