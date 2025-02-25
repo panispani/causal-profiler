@@ -104,8 +104,31 @@ def check_markov_assumption(
         df_test_results["test_respected_in_graph"] = ~(
             df_test_results["d_separated"] & ~df_test_results["is_independent"]
         )
+        # Define a threshold for expected false positives
+        false_positive_threshold = df_test_results["expected_false_positives"].astype(
+            float
+        )
+        # Count actual p-values that pass AND satisfy the Koehler criterion
+        valid_independence_count = df_test_results["count_pvals_pass_with_crit"]
+        # Define a threshold that accounts for expected false positives
+        adjusted_threshold = false_positive_threshold + 1  # Adding 1 to be conservative
+        # Bayesian correction
+        # adjusted_threshold = np.ceil(
+        #     false_positive_threshold + np.sqrt(false_positive_threshold)
+        # )
+
+        # The test is "respected" if:
+        # - d_separation implies independence, and we have sufficient valid independence tests
+        # - Or d_separation does not imply independence
+        df_test_results["test_respected_in_graph_soft"] = ~(
+            df_test_results["d_separated"]
+            & (
+                valid_independence_count < adjusted_threshold
+            )  # dependence on tests that pass the threshold
+        )
+
     else:
         # None of the combinations are d-separated
         df_test_results["test_respected_in_graph"] = None
-
+        df_test_results["test_respected_in_graph_soft"] = None
     return df_test_results
