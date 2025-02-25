@@ -4,6 +4,7 @@ Checks whether all d-separations in a DAG imply conditional independences in dat
 
 import networkx as nx
 import pandas as pd
+import numpy as np
 
 from l1_utils import list_all_cond_indep_tests
 from dseparation import test_d_separations
@@ -74,6 +75,7 @@ def check_markov_assumption(
     df_test_list = test_d_separations(
         df_test_list, causal_graph, max_nb_conditional_vars=max_nb_conditional_vars
     )
+    # TODO: if none of the combinations are d-separated then you need to just return without any tests, nothing to check here!
     # keep only d-separated variables
     df_test_list = df_test_list[df_test_list["d_separated"] == True]
     # remove ignored variables
@@ -94,8 +96,11 @@ def check_markov_assumption(
         statistic_args=statistic_args,
         test_args=test_args,
     )
-    # compair d-sep. and cond. indep. tests
+    # Compare d-sep. and cond. indep. tests
     if "is_independent" in df_test_results:
+        df_test_results["is_independent"] = df_test_results["is_independent"].astype(
+            bool
+        )
         df_test_results["test_respected_in_graph"] = ~(
             df_test_results["d_separated"] ^ df_test_results["is_independent"]
         )
