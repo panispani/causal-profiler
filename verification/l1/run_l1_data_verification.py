@@ -42,7 +42,7 @@ from causal_profiler import CausalProfiler, ErrorMetric
 
 
 # Parameter grids
-PARAMETER_GRID = "test2"
+PARAMETER_GRID = "test3"
 if PARAMETER_GRID == "test1":
     NUM_VARIABLES_LIST = range(3, 21)
     EDGES_RATIOS = [0.2, 0.4, 0.6, 0.8, 1.0]
@@ -56,6 +56,13 @@ elif PARAMETER_GRID == "test2":
     NUM_CATEGORIES_LIST = [2, 3]
     NUM_NOISE_REGIONS_LIST = [2, 10]
     DATASET_SIZES = [50000]
+    SAMPLES_PER_COMBO = 1
+elif PARAMETER_GRID == "test3":
+    NUM_VARIABLES_LIST = range(3, 7)
+    EDGES_RATIOS = [0.2, 0.4, 0.6]
+    NUM_CATEGORIES_LIST = [2, 3]
+    NUM_NOISE_REGIONS_LIST = [2, 10, 30]
+    DATASET_SIZES = [100000]
     SAMPLES_PER_COMBO = 1
 
 # We use nx.Digraph which only supports directed graps, hiding variables will break that assumption
