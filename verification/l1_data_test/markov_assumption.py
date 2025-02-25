@@ -6,7 +6,7 @@ import networkx as nx
 import pandas as pd
 import numpy as np
 
-from l1_utils import list_all_cond_indep_tests
+from l1_data_utils import list_all_cond_indep_tests
 from dseparation import test_d_separations
 from independence_cmi import compute_CMI_cond_indep_tests
 

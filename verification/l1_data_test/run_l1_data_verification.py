@@ -41,7 +41,7 @@ from causal_profiler import CausalProfiler, ErrorMetric
 
 
 # Parameter grids
-PARAMETER_GRID = "test3"
+PARAMETER_GRID = "test2"
 if PARAMETER_GRID == "test1":
     NUM_VARIABLES_LIST = range(3, 21)
     EDGES_RATIOS = [0.2, 0.4, 0.6, 0.8, 1.0]
