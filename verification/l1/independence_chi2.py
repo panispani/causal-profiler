@@ -16,10 +16,10 @@ def test_indep_cond_chi2(
     to_print=False,
     validity_criterion="koehler",
 ):
-    """Test wether two varaibles are independent conditionally to a set of other variables by testing,
+    """Test wether two variables are independent conditionally to a set of other variables by testing,
     using the pearson's chi2 squared test. If these two variables are independent for each values taken by the conditionning set,
     they are considered conditionally independent to the set cond_set.
-    Can only be applied to discrete varaibles.
+    Can only be applied to discrete variables.
 
     Args:
         dataset (pd.DataFrame): the dataset containing the samples
@@ -241,10 +241,10 @@ def p_val_indep_cond_chi2(
     prob_threshold=0.05,
     validity_criterion="koehler",
 ):
-    """Test wether two varaibles are independent conditionally to a set of other variables by testing,
+    """Test wether two variables are independent conditionally to a set of other variables by testing,
     using the pearson's chi2 squared test. If these two variables are independent for each values taken by the conditionning set,
     they are considered conditionally independent to the set cond_set.
-    Can only be applied to discrete varaibles.
+    Can only be applied to discrete variables.
 
     Args:
         dataset (pd.DataFrame): the dataset containing the samples

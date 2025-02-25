@@ -64,6 +64,8 @@ def compute_CMI_cond_indep_tests(
     cond_vars_columns_list = [
         "cond_var_" + str(i) for i in range(1, max_nb_conditional_vars + 1)
     ]
+    # Sometimes this loop isn't entered, so we insert this column manually to not break summary code in eval
+    df_test_results["criterion_verified"] = pd.NA
     # fill the `is_independent` column per row
     for index, row in tqdm(
         df_test_results.iterrows(), total=df_test_results.shape[0]
