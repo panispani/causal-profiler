@@ -111,11 +111,11 @@ def check_markov_assumption(
         # Count actual p-values that pass AND satisfy the Koehler criterion
         valid_independence_count = df_test_results["count_pvals_pass_with_crit"]
         # Define a threshold that accounts for expected false positives
-        adjusted_threshold = false_positive_threshold + 1  # Adding 1 to be conservative
+        # adjusted_threshold = false_positive_threshold + 1  # Adding 1 to be conservative
         # Bayesian correction
-        # adjusted_threshold = np.ceil(
-        #     false_positive_threshold + np.sqrt(false_positive_threshold)
-        # )
+        adjusted_threshold = np.ceil(
+            false_positive_threshold + np.sqrt(false_positive_threshold)
+        )
 
         # The test is "respected" if:
         # - d_separation implies independence, and we have sufficient valid independence tests
