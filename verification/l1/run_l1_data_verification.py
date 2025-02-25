@@ -86,6 +86,7 @@ def run_l1_verification():
 
     all_results = []  # Accumulate results here
 
+    saved_first = False  # Save one full dataframe for debugging
     for N in NUM_VARIABLES_LIST:
         for edge_ratio in EDGES_RATIOS:
             for hidden_prop in PROP_HIDDEN_LIST:
@@ -207,6 +208,13 @@ def run_l1_verification():
                                     "num_tests_markov": num_tests_markov,
                                 }
                                 all_results.append(summary_dict)
+
+                                # Save the first dataframe only once for debugging
+                                if not saved_first:
+                                    markov_res.to_csv(
+                                        "debug_markov_res.csv", index=False
+                                    )
+                                    saved_first = True
 
     # Convert `all_results` to DataFrame or do some aggregated analysis
     all_results_df = pd.DataFrame(all_results)
