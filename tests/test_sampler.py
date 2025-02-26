@@ -553,5 +553,85 @@ class TestSampler(unittest.TestCase):
             sampler.generate_samples_and_queries()
 
 
+class TestSampleSingleValueForVars(unittest.TestCase):
+    def setUp(self):
+        """
+        Create a small dataset of two variables, each with 3 samples (rows)
+        and 1-dimensional values (columns).
+
+        var1: [[1], [2], [3]]
+        var2: [[10], [20], [30]]
+
+        This way, if they come from the same index:
+            index = 0  => var1=1,  var2=10
+            index = 1  => var1=2,  var2=20
+            index = 2  => var1=3,  var2=30
+        """
+        random.seed(42)
+        np.random.seed(42)
+        self.mock_data = {
+            "var1": np.array([[1], [2], [3]]),
+            "var2": np.array([[10], [20], [30]]),
+        }
+        self.var1 = Variable(
+            name="var1", num_discrete_values=4, variable_type=VariableDataType.DISCRETE
+        )
+        self.var2 = Variable(
+            name="var2", num_discrete_values=31, variable_type=VariableDataType.DISCRETE
+        )
+        self.sampler = Sampler(SpaceOfInterest())
+
+    def test_sample_single_value_for_vars_same_datapoint(self):
+        """
+        Test that when same_datapoint=True, we always sample the same row
+        for both variables.
+        """
+        # Sample multiple times to see consistent "pairing" of var1/var2
+        for _ in range(10):
+            values = self.sampler._sample_single_value_for_vars(
+                self.mock_data, self.var1, self.var2, same_datapoint=True
+            )
+            # values is a list of length 2: [value_for_var1, value_for_var2]
+            val_var1 = values[0][0]  # since each shape is (1,)
+            val_var2 = values[1][0]
+
+            # Because of how we've set up the data:
+            # index=0 => (1, 10)
+            # index=1 => (2, 20)
+            # index=2 => (3, 30)
+            # We check the pairing belongs to { (1,10), (2,20), (3,30) }:
+            valid_pairs = {(1, 10), (2, 20), (3, 30)}
+            self.assertIn((val_var1, val_var2), valid_pairs)
+
+    def test_sample_single_value_for_vars_different_datapoints(self):
+        """
+        Test that when same_datapoint=False, var1 and var2 can come from
+        different rows.
+
+        Since it's random, we can't guarantee they *will* differ on a single draw,
+        but calling multiple times makes it very likely we'll see at least one mismatch.
+        """
+        mismatched_samples = False
+        for _ in range(50):  # more draws => more likely a mismatch
+            values = self.sampler._sample_single_value_for_vars(
+                self.mock_data, self.var1, self.var2, same_datapoint=False
+            )
+            val_var1 = values[0][0]
+            val_var2 = values[1][0]
+
+            # If we ever see a mismatch that doesn't appear in the same-datapoint pairing,
+            # we know they've been sampled independently.
+            if (val_var1, val_var2) not in {(1, 10), (2, 20), (3, 30)}:
+                mismatched_samples = True
+                break
+
+        # We don't strictly need to enforce that it must happen,
+        # but it's a strong probabilistic check. We'll rely on a somewhat large sample.
+        self.assertTrue(
+            mismatched_samples,
+            msg="Never saw a mismatch in 50 trials (unlikely); check random seeding or distribution.",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

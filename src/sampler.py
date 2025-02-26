@@ -296,7 +296,9 @@ class Sampler:
                 mechanism_args=mechanism_args,
             )
 
-    def _sample_single_value_for_vars(self, data: dict, *variables: Variable):
+    def _sample_single_value_for_vars(
+        self, data: dict, *variables: Variable, same_datapoint: bool = True
+    ):
         """
         Samples one value per variable from an SCM.
 
@@ -304,22 +306,39 @@ class Sampler:
             data: A dict from each variable name to a (M, N) np array where M is the number
                     of samples and N is the dimensionality of the variable
             *variables: Variable objects to sample.
+             same_datapoint (bool, optional):
+                    If True, all variables are sampled from the same data point (i.e., the same index in the data).
+                    If False, each variable is sampled independently.
+
 
         Returns:
             list: List of sampled values, one per input variable.
         """
         sampled_values = []
 
-        for variable in variables:
-            # Sample one value for the given variable
-            variable_data = data[variable.name]
-            value = variable_data[np.random.randint(0, variable_data.shape[0]), :]
-            if variable.variable_type == VariableDataType.CONTINUOUS:
-                # TODO: introduce r-balls
-                # raise NotImplemented("Continuous queries not supported yet")
-                pass
+        if same_datapoint:
+            # Sample a single index from available data points
+            index = np.random.randint(0, next(iter(data.values())).shape[0])
 
-            sampled_values.append(value)
+            for variable in variables:
+                variable_data = data[variable.name]
+                value = variable_data[index, :]
+                if variable.variable_type == VariableDataType.CONTINUOUS:
+                    # TODO: introduce r-balls
+                    # raise NotImplemented("Continuous queries not supported yet")
+                    pass
+                sampled_values.append(value)
+
+        else:
+            for variable in variables:
+                variable_data = data[variable.name]
+                index = np.random.randint(0, variable_data.shape[0])
+                value = variable_data[index, :]
+                if variable.variable_type == VariableDataType.CONTINUOUS:
+                    # TODO: introduce r-balls
+                    # raise NotImplemented("Continuous queries not supported yet")
+                    pass
+                sampled_values.append(value)
 
         return sampled_values
 
@@ -426,7 +445,9 @@ class Sampler:
                         [v for v in variables if v != Y],
                         random.randint(1, len(variables) - 1),
                     )
-                    Y_value = self._sample_single_value_for_vars(data, Y)
+                    Y_value = self._sample_single_value_for_vars(
+                        data, Y, same_datapoint=False
+                    )
                     X_value = self._sample_single_value_for_vars(data, *X)
                     new_query = Query.createL1Conditional(
                         Y=Y, X=X, Y_value=Y_value, X_value=X_value
@@ -436,7 +457,9 @@ class Sampler:
                     # ATE: E[Y|do(T=1)] - E[Y|do(T=0)]
                     Y = random.choice(variables)
                     T = random.choice([v for v in variables if v != Y])
-                    T1_value, T0_value = self._sample_single_value_for_vars(data, T, T)
+                    T1_value, T0_value = self._sample_single_value_for_vars(
+                        data, T, T, same_datapoint=False
+                    )
                     new_query = Query.createL2ATE(
                         Y=Y, T=T, T1_value=T1_value, T0_value=T0_value
                     )
@@ -449,7 +472,9 @@ class Sampler:
                         [v for v in variables if v not in [Y, T]],
                         random.randint(1, len(variables) - 2),
                     )
-                    T1_value, T0_value = self._sample_single_value_for_vars(data, T, T)
+                    T1_value, T0_value = self._sample_single_value_for_vars(
+                        data, T, T, same_datapoint=False
+                    )
                     X_value = self._sample_single_value_for_vars(data, *X)
 
                     new_query = Query.createL2CATE(
@@ -472,7 +497,7 @@ class Sampler:
                         ),  # choose a random subset size
                     )
                     T1_value, T0_value, Y_value = self._sample_single_value_for_vars(
-                        data, T, T, Y
+                        data, T, T, Y, same_datapoint=False
                     )
                     V_F_value = self._sample_single_value_for_vars(data, *V_F)
                     new_query = Query.createL3CtfTE(
