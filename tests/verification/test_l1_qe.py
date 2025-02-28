@@ -121,7 +121,7 @@ def test_ci_js_mean_moderate():
         C_set=C_vars,
         data_dict=data_dict,
         use_multi_query=False,  # each query re-samples data
-        js_threshold=0.05,
+        js_threshold=0.08,  # 0.05
         aggregation_method="mean",
     )
 

@@ -158,24 +158,23 @@ def check_query_estimator_conditional_independence_js(
         # Bigger variance but less correlation between the evaluations (bias/variance tradeoff)
         query_results = [query_estimator.evaluate_query(scm, q) for q in all_queries]
 
-    # JS Divergence helper
-    def js_divergence(dist_p, dist_q):
-        """
-        dist_p, dist_q: 1D arrays that should sum to 1.
-        We do a simple Jensen-Shannon divergence: 0 <= JS <= 1 (bounded).
-        """
-        eps = 1e-12
-        dist_p = np.maximum(dist_p, eps)
-        dist_q = np.maximum(dist_q, eps)
-        dist_p = dist_p / dist_p.sum()
-        dist_q = dist_q / dist_q.sum()
-        m = 0.5 * (dist_p + dist_q)
+    # Convert probabilities to log probabilities
+    eps = 1e-12
+    log_results = np.log(np.maximum(query_results, eps))
 
-        # KL helper
+    def js_divergence(p, q):
+        """Computes JS divergence between two probability distributions."""
+        eps = 1e-12
+        p = np.maximum(p, eps)
+        q = np.maximum(q, eps)
+        p /= p.sum()
+        q /= q.sum()
+        m = 0.5 * (p + q)
+
         def kl_div(x, y):
             return np.sum(x * np.log(x / y))
 
-        return 0.5 * kl_div(dist_p, m) + 0.5 * kl_div(dist_q, m)
+        return 0.5 * kl_div(p, m) + 0.5 * kl_div(q, m)
 
     # For each c_tuple, build the joint distribution & product-of-marginals
     js_values = []
@@ -183,9 +182,9 @@ def check_query_estimator_conditional_independence_js(
     for c_tuple in all_c_combinations:
         # Reconstruct the joint distribution P(A=a, B=b | C=c_tuple) from the queries
         joint_dist = np.zeros((len(A_domain), len(B_domain)), dtype=float)
-        # We'll also build pA and pB from separate queries
-        pA = np.zeros(len(A_domain), dtype=float)
-        pB = np.zeros(len(B_domain), dtype=float)
+        # We'll also build pA and pB from separate queries in logspace
+        log_pA = np.full(len(A_domain), np.nan)
+        log_pB = np.full(len(B_domain), np.nan)
 
         # (a) Fill joint_dist
         # If any query is NaN, skip entire c_tuple, TODO: is this the right behavior?
@@ -207,11 +206,11 @@ def check_query_estimator_conditional_independence_js(
         # (b) Build P(A=a|C=c_tuple) from separate queries
         for a_i, a_val in enumerate(A_domain):
             idx = query_map[("A", c_tuple, a_val)]
-            val = query_results[idx]
+            val = log_results[idx]
             if np.isnan(val):
                 skip = True
                 break
-            pA[a_i] = val
+            log_pA[a_i] = val
         if skip:
             skipped_c_values.append(c_tuple)
             continue
@@ -219,17 +218,18 @@ def check_query_estimator_conditional_independence_js(
         # (c) Build P(B=b|C=c_tuple) from separate queries
         for b_j, b_val in enumerate(B_domain):
             idx = query_map[("B", c_tuple, b_val)]
-            val = query_results[idx]
+            val = log_results[idx]
             if np.isnan(val):
                 skip = True
                 break
-            pB[b_j] = val
+            log_pB[b_j] = val
         if skip:
             skipped_c_values.append(c_tuple)
             continue
 
-        # (d) Product distribution
-        product_dist = np.outer(pA, pB)
+        # Compute product in log-space, then exponentiate
+        log_product_dist = log_pA[:, None] + log_pB[None, :]
+        product_dist = np.exp(log_product_dist)
 
         # (e) Flatten & compute JS
         js_val = js_divergence(joint_dist.flatten(), product_dist.flatten())
