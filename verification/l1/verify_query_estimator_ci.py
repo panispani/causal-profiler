@@ -6,7 +6,7 @@ if __name__ != "__main__":
     from query import Query
 
 
-def check_query_estimator_conditional_independence_js(
+def verify_query_estimator_conditional_independence(
     query_estimator,
     scm,
     A: str,
@@ -327,7 +327,7 @@ if __name__ == "__main__":
     A, B, *C = index_to_var
 
     # Call the function
-    result = check_query_estimator_conditional_independence_js(
+    result = verify_query_estimator_conditional_independence(
         query_estimator=query_estimator,
         scm=scm,
         A=A,

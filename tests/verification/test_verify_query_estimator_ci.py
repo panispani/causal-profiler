@@ -11,8 +11,8 @@ from space_of_interest import (
 from causal_profiler import CausalProfiler, ErrorMetric
 from query import Query
 
-from verification.l1_query_estimator.check_query_estimator_conditional_independence import (
-    check_query_estimator_conditional_independence_js,
+from verification.l1.verify_query_estimator_ci import (
+    verify_query_estimator_conditional_independence,
 )
 
 
@@ -113,7 +113,7 @@ def test_ci_js_mean_moderate():
 
     A, B, *C_vars = index_to_var
 
-    result = check_query_estimator_conditional_independence_js(
+    result = verify_query_estimator_conditional_independence(
         query_estimator=query_estimator,
         scm=scm,
         A=A,
@@ -146,7 +146,7 @@ def test_ci_js_median_lenient():
 
     A, B, *C_vars = index_to_var
 
-    result = check_query_estimator_conditional_independence_js(
+    result = verify_query_estimator_conditional_independence(
         query_estimator=query_estimator,
         scm=scm,
         A=A,

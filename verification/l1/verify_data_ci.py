@@ -4,7 +4,7 @@ from scipy.stats import chi2_contingency
 from statsmodels.stats.multitest import multipletests
 
 
-def check_data_conditional_independence(
+def verify_data_conditional_independence(
     data_dict, A, B, C_set, alpha=0.05, correction="BH"
 ):
     """
@@ -179,7 +179,7 @@ if __name__ == "__main__":
         "C2": np.random.randint(0, 3, num_samples),  # C2 has 3 categories
     }
 
-    results = check_data_conditional_independence(
+    results = verify_data_conditional_independence(
         data_dict, A="X1", B="X2", C_set=["C1", "C2"], alpha=0.05, correction="BH"
     )
 
