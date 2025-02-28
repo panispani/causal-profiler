@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from pprint import pprint
 
-from verification.l1_query_estimator.check_conditional_independence import (
-    check_conditional_independence,
+from verification.l1_query_estimator.check_data_conditional_independence import (
+    check_data_conditional_independence,
 )
 
 
@@ -33,7 +33,7 @@ def generate_dependent_data(num_samples=5000, num_categories=5, num_c_values=4):
 def test_independence_case():
     """Test correct acceptance of independence."""
     data_dict = generate_independent_data()
-    results = check_conditional_independence(
+    results = check_data_conditional_independence(
         data_dict, A="A", B="B", C_set=["C1", "C2"]
     )
     assert results["independence_accepted"], "Should accept independence!"
@@ -42,7 +42,7 @@ def test_independence_case():
 def test_dependence_case():
     """Test correct rejection of dependence."""
     data_dict = generate_dependent_data()
-    results = check_conditional_independence(
+    results = check_data_conditional_independence(
         data_dict, A="A", B="B", C_set=["C1", "C2"]
     )
     assert not results["independence_accepted"], "Should reject dependence!"
@@ -55,7 +55,7 @@ def test_small_dataset():
         "B": np.array([1, 2, 0]),
         "C1": np.array([0, 0, 1]),
     }
-    results = check_conditional_independence(data_dict, A="A", B="B", C_set=["C1"])
+    results = check_data_conditional_independence(data_dict, A="A", B="B", C_set=["C1"])
     assert (
         results["independence_accepted"] is None
     ), "All tests should be skipped because of Koehler criterion!"
@@ -64,7 +64,7 @@ def test_small_dataset():
 def test_large_dataset():
     """Test performance on a large dataset."""
     data_dict = generate_independent_data(num_samples=100000)
-    results = check_conditional_independence(
+    results = check_data_conditional_independence(
         data_dict, A="A", B="B", C_set=["C1", "C2"]
     )
     assert results[
@@ -81,7 +81,7 @@ def test_identical_values():
         "C1": np.ones(num_samples),
         "C2": np.ones(num_samples),
     }
-    results = check_conditional_independence(
+    results = check_data_conditional_independence(
         data_dict, A="A", B="B", C_set=["C1", "C2"]
     )
     pprint(results)
@@ -93,7 +93,7 @@ def test_identical_values():
 def test_empty_dataset():
     """Test handling of an empty dataset."""
     data_dict = {"A": np.array([]), "B": np.array([]), "C1": np.array([])}
-    results = check_conditional_independence(data_dict, A="A", B="B", C_set=["C1"])
+    results = check_data_conditional_independence(data_dict, A="A", B="B", C_set=["C1"])
     assert results["independence_accepted"] is None, "Empty dataset should return None!"
 
 

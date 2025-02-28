@@ -17,7 +17,7 @@ def check_query_estimator_conditional_independence_js(
     use_multi_query: bool = True,
     js_threshold: float = 0.05,
     aggregation_method: str = "mean",
-    n_samples: int = 100000,
+    n_samples: int = 10000,
 ):
     """
     Check if A and B are conditionally independent given C_set using the Jensen-Shannon (JS) divergence.
