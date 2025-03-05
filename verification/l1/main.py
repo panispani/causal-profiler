@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 import random
 import torch
+from itertools import combinations
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 # Get the root directory of the project
@@ -29,7 +30,7 @@ from causal_profiler import CausalProfiler, ErrorMetric
 
 # --------------------------------------------------
 # Parameter grids
-PARAMETER_GRID = "test2"
+PARAMETER_GRID = "toy"
 if PARAMETER_GRID == "test1":  # full
     NUM_VARIABLES_LIST = range(3, 21)
     EDGES_RATIOS = [0.2, 0.4, 0.6, 0.8, 1.0]
@@ -37,12 +38,12 @@ if PARAMETER_GRID == "test1":  # full
     NUM_NOISE_REGIONS_LIST = [2, 10, 30, 50, 100, 200, 500]
     DATASET_SIZES = [100000]
     SAMPLES_PER_COMBO = 2  # how many SCM draws per combo
-elif PARAMETER_GRID == "test2":  # toy
+elif PARAMETER_GRID == "test2":
     NUM_VARIABLES_LIST = range(3, 6)
     EDGES_RATIOS = [0.2, 0.4]
     NUM_CATEGORIES_LIST = [2, 3]
     NUM_NOISE_REGIONS_LIST = [2, 10]
-    DATASET_SIZES = [50000]
+    DATASET_SIZES = [5]
     SAMPLES_PER_COMBO = 1
 elif PARAMETER_GRID == "test3":
     NUM_VARIABLES_LIST = range(3, 7)
@@ -50,6 +51,13 @@ elif PARAMETER_GRID == "test3":
     NUM_CATEGORIES_LIST = [2, 3]
     NUM_NOISE_REGIONS_LIST = [2, 10, 30]
     DATASET_SIZES = [100000]
+    SAMPLES_PER_COMBO = 1
+elif PARAMETER_GRID == "toy":
+    NUM_VARIABLES_LIST = range(3, 7)
+    EDGES_RATIOS = [0.3]
+    NUM_CATEGORIES_LIST = [3]
+    NUM_NOISE_REGIONS_LIST = [3]
+    DATASET_SIZES = [5000]
     SAMPLES_PER_COMBO = 1
 
 PROP_HIDDEN_LIST = [0.0]
@@ -73,7 +81,12 @@ def run_conditional_verifications():
       - verify_query_estimator_conditionals
     """
 
-    all_results = []  # We'll store dictionaries summarizing each test
+    # Three separate accumulators for summarizing each of the tests
+    single_conditionals_records = []  # for verify_query_estimator_conditionals(A|C)
+    data_ci_records = []  # for verify_data_conditional_independence(A,B|C)
+    estimator_ci_records = (
+        []
+    )  # for verify_query_estimator_conditional_independence(A,B|C)
 
     for N in NUM_VARIABLES_LIST:
         for edge_ratio in EDGES_RATIOS:
@@ -127,82 +140,107 @@ def run_conditional_verifications():
                                     for child_idx in children_idxs:
                                         dag.add_edge(parent_idx, child_idx)
 
-                                # <> maybe not needed
-                                # Example: each variable's data is shaped [num_samples, 1].
-                                # Let us flatten them into 1-D arrays for the new verification fns
-                                # which often expect shape [num_samples].
-                                # Also convert the index-based dictionary keys -> variable names
-                                # print(data_dict)
-                                flat_data_dict = {}
-                                for idx, var_name in index_to_var.items():
-                                    # data_dict[var_name] shape could be (num_samples, 1)
-                                    arr = data_dict[var_name].ravel()
-                                    flat_data_dict[var_name] = arr
-                                # print(flat_data_dict)
-                                # exit()
-
-                                # --------------------------------------------------------
+                                ##########################################################
                                 # (A) Verify single-variable distributions: P(A|C)
-                                # For each variable A, let C = parents(A)
-                                # --------------------------------------------------------
-                                for node_idx in dag.nodes():
-                                    A_name = index_to_var[node_idx]
-                                    parent_idxs = list(dag.predecessors(node_idx))
-                                    # Convert each parent idx to var name
-                                    C_names = [index_to_var[p] for p in parent_idxs]
+                                # For each variable A, pick all subsets C of size 1..3
+                                # from the other variables in the DAG.
+                                ##########################################################
+                                var_names = [index_to_var[i] for i in dag.nodes()]
+                                for A_name in var_names:
+                                    others = [v for v in var_names if v != A_name]
+                                    # All combos of size 1, 2, or 3
+                                    possible_C_sets = []
+                                    for r in [1, 2, 3]:
+                                        for combo in combinations(others, r):
+                                            possible_C_sets.append(list(combo))
 
-                                    cond_res = verify_query_estimator_conditionals(
-                                        query_estimator=profiler,
-                                        scm=profiler.sampler._scm,
-                                        A=A_name,
-                                        C=C_names,
-                                        data_dict=flat_data_dict,
-                                        use_multi_query=True,
-                                        js_threshold=0.05,
-                                        aggregation_method="mean",
-                                        n_samples=5000,
-                                        min_count=2,
-                                    )
-                                    # Store or print as needed
-                                    cond_res_summary = {
-                                        "test_type": "single_conditional",
-                                        "A": A_name,
-                                        "C": C_names,
-                                        **cond_res,
-                                        "N": N,
-                                        "edge_ratio": edge_ratio,
-                                        "hidden_prop": hidden_prop,
-                                        "num_cats": num_cats,
-                                        "noise_regions": noise_regions,
-                                        "dataset_size": dataset_size,
-                                    }
-                                    all_results.append(cond_res_summary)
+                                    # Evaluate for each combo
+                                    for C_names in possible_C_sets:
+                                        cond_res = verify_query_estimator_conditionals(
+                                            query_estimator=profiler.sampler.query_estimator,
+                                            scm=profiler.sampler._scm,
+                                            A=A_name,
+                                            C=C_names,
+                                            data_dict=data_dict,
+                                            use_multi_query=False,  # multi-query not implemented
+                                            js_threshold=0.05,
+                                            aggregation_method="mean",
+                                            n_samples=5000,
+                                            min_count=2,
+                                        )
+                                        rec = {
+                                            "test_type": "single_conditional",
+                                            "A": A_name,
+                                            "C": C_names,
+                                            **cond_res,
+                                            "N": N,
+                                            "edge_ratio": edge_ratio,
+                                            "hidden_prop": hidden_prop,
+                                            "num_cats": num_cats,
+                                            "noise_regions": noise_regions,
+                                            "dataset_size": dataset_size,
+                                        }
+                                        single_conditionals_records.append(rec)
 
-                                # --------------------------------------------------------
+                                ##########################################################
                                 # (B) Verify conditional independence: A ⟂ B | C_set
-                                # We'll do it for pairs (A,B) that are d-separated
-                                # under some set C (toy example: check pairs that do NOT share an edge).
-                                # In practice, you'd want real d-sep sets from the DAG.
-                                # --------------------------------------------------------
-                                node_list = list(dag.nodes())
-                                for i in range(len(node_list)):
-                                    for j in range(i + 1, len(node_list)):
-                                        # If there's no direct edge i->j or j->i,
-                                        # we attempt a simple "C = parents(i) ∪ parents(j)" check
-                                        if not dag.has_edge(i, j) and not dag.has_edge(
-                                            j, i
-                                        ):
-                                            A_name = index_to_var[i]
-                                            B_name = index_to_var[j]
-                                            parents_i = set(dag.predecessors(i))
-                                            parents_j = set(dag.predecessors(j))
-                                            C_idxs = parents_i.union(parents_j)
-                                            C_names = [index_to_var[p] for p in C_idxs]
+                                # For each pair (A,B), pick C combos of size 1..3 from the rest.
+                                # Skip if DAG does not show that A,B are d-separated by C.
+                                ##########################################################
+                                var_to_index = {}
+                                for idx, var_name in enumerate(index_to_var):
+                                    var_to_index[var_name] = idx
+                                for i in range(len(var_names)):
+                                    for j in range(i + 1, len(var_names)):
+                                        A_name = var_names[i]
+                                        B_name = var_names[j]
 
-                                            # (B1) Data-based test
+                                        # The set of all other variables (besides A,B)
+                                        other_vars = [
+                                            v
+                                            for v in var_names
+                                            if v not in (A_name, B_name)
+                                        ]
+
+                                        # Generate combos of size 1..3
+                                        c_sets = []
+                                        for r in [1, 2, 3]:
+                                            for combo in combinations(other_vars, r):
+                                                c_sets.append(list(combo))
+
+                                        for C_names in c_sets:
+                                            # Check if d-separation is satisfied
+                                            # If not, skip
+
+                                            A_node_idx = var_to_index.get(A_name, None)
+                                            B_node_idx = var_to_index.get(B_name, None)
+                                            C_nodes_idxs = [
+                                                var_to_index.get(c, None)
+                                                for c in C_names
+                                            ]
+
+                                            if (
+                                                A_node_idx is None
+                                                or B_node_idx is None
+                                                or any(c is None for c in C_nodes_idxs)
+                                            ):
+                                                print(
+                                                    "Warning: One or more variable names None! This is 100% a bug"
+                                                )
+                                                continue
+
+                                            if not nx.d_separated(
+                                                dag,
+                                                {A_node_idx},
+                                                {B_node_idx},
+                                                set(C_nodes_idxs),
+                                            ):
+                                                continue
+
+                                            # (B) Data-based test
                                             data_ci_res = (
                                                 verify_data_conditional_independence(
-                                                    data_dict=flat_data_dict,
+                                                    data_dict=data_dict,
                                                     A=A_name,
                                                     B=B_name,
                                                     C_set=C_names,
@@ -210,7 +248,7 @@ def run_conditional_verifications():
                                                     correction="BH",
                                                 )
                                             )
-                                            data_ci_summary = {
+                                            data_ci_rec = {
                                                 "test_type": "data_cond_indep",
                                                 "A": A_name,
                                                 "B": B_name,
@@ -223,22 +261,22 @@ def run_conditional_verifications():
                                                 "noise_regions": noise_regions,
                                                 "dataset_size": dataset_size,
                                             }
-                                            all_results.append(data_ci_summary)
+                                            data_ci_records.append(data_ci_rec)
 
-                                            # (B2) Query-estimator-based test
+                                            # (C) Estimator-based test
                                             est_ci_res = verify_query_estimator_conditional_independence(
-                                                query_estimator=profiler,
+                                                query_estimator=profiler.sampler.query_estimator,
                                                 scm=profiler.sampler._scm,
                                                 A=A_name,
                                                 B=B_name,
                                                 C_set=C_names,
-                                                data_dict=flat_data_dict,
-                                                use_multi_query=True,
+                                                data_dict=data_dict,
+                                                use_multi_query=False,  # multi-query not implemented
                                                 js_threshold=0.05,
                                                 aggregation_method="mean",
                                                 n_samples=5000,
                                             )
-                                            est_ci_summary = {
+                                            est_ci_rec = {
                                                 "test_type": "est_cond_indep",
                                                 "A": A_name,
                                                 "B": B_name,
@@ -251,15 +289,89 @@ def run_conditional_verifications():
                                                 "noise_regions": noise_regions,
                                                 "dataset_size": dataset_size,
                                             }
-                                            all_results.append(est_ci_summary)
+                                            estimator_ci_records.append(est_ci_rec)
 
-    # Convert `all_results` to a DataFrame or do some aggregated analysis
-    results_df = pd.DataFrame(all_results)
-    print("\n---- Summary of Conditional Verification Results (first 5 rows) ----")
-    print(results_df.head())
+    ###################################################
+    # Convert to DataFrames
+    ###################################################
+    single_cond_df = pd.DataFrame(single_conditionals_records)
+    data_ci_df = pd.DataFrame(data_ci_records)
+    estimator_ci_df = pd.DataFrame(estimator_ci_records)
 
-    # Save final summary to CSV if desired
-    results_df.to_csv("conditional_verification_summary.csv", index=False)
+    # Print and save
+    print("---- Single Conditionals (A|C) Results (5 rows sample) ----")
+    print(single_cond_df.head())
+    single_cond_df.to_csv("single_conditionals_results.csv", index=False)
+
+    print("---- Data-based CI (A,B|C) Results (5 rows sample) ----")
+    print(data_ci_df.head())
+    data_ci_df.to_csv("data_ci_results.csv", index=False)
+
+    print("---- Estimator-based CI (A,B|C) Results (5 rows sample) ----")
+    print(estimator_ci_df.head())
+    estimator_ci_df.to_csv("estimator_ci_results.csv", index=False)
+
+    ###################################################
+    # Simple Visualization (not needed, mainly for debugging)
+    ###################################################
+    import matplotlib.pyplot as plt
+
+    def visualize_single_conditional(df: pd.DataFrame):
+        """
+        Plot how many times 'agreement_accepted' was True or False
+        grouped by some parameter or combination.
+        """
+        if "agreement_accepted" not in df.columns:
+            print("No 'agreement_accepted' in single-conditionals df")
+            return
+
+        # Count how often agreement_accepted is True vs False
+        agg = df.groupby("agreement_accepted").size().reset_index(name="count")
+
+        plt.bar(agg["agreement_accepted"].astype(str), agg["count"])
+        plt.title("Single Conditionals: distribution of agreement_accepted")
+        plt.xlabel("agreement_accepted")
+        plt.ylabel("count")
+        plt.show()
+
+    def visualize_data_ci(df: pd.DataFrame):
+        """
+        Plot how many times independence_accepted was True vs False
+        for data-based CI checks.
+        """
+        if "independence_accepted" not in df.columns:
+            print("No 'independence_accepted' in data-ci df")
+            return
+
+        agg = df.groupby("independence_accepted").size().reset_index(name="count")
+
+        plt.bar(agg["independence_accepted"].astype(str), agg["count"])
+        plt.title("Data-based CI: distribution of independence_accepted")
+        plt.xlabel("independence_accepted")
+        plt.ylabel("count")
+        plt.show()
+
+    def visualize_estimator_ci(df: pd.DataFrame):
+        """
+        Plot how many times independence_accepted was True vs False
+        for estimator-based CI checks.
+        """
+        if "independence_accepted" not in df.columns:
+            print("No 'independence_accepted' in estimator-ci df")
+            return
+
+        agg = df.groupby("independence_accepted").size().reset_index(name="count")
+
+        plt.bar(agg["independence_accepted"].astype(str), agg["count"])
+        plt.title("Estimator-based CI: distribution of independence_accepted")
+        plt.xlabel("independence_accepted")
+        plt.ylabel("count")
+        plt.show()
+
+    # Call visualizations
+    visualize_single_conditional(single_cond_df)
+    visualize_data_ci(data_ci_df)
+    visualize_estimator_ci(estimator_ci_df)
 
 
 if __name__ == "__main__":
