@@ -165,14 +165,23 @@ def run_conditional_verifications():
                                             use_multi_query=False,  # multi-query not implemented
                                             js_threshold=0.05,
                                             aggregation_method="mean",
-                                            n_samples=5000,
+                                            n_samples=50000,
                                             min_count=2,
                                         )
                                         rec = {
+                                            key: cond_res[key]
+                                            for key in [
+                                                "agreement_accepted",
+                                                "aggregation",
+                                                "threshold",
+                                                "aggregation_method",
+                                                "num_c_values",
+                                                "num_queries",
+                                            ]
                                             # "test_type": "single_conditional",
                                             # "A": A_name,
                                             # "C": C_names,
-                                            **cond_res,
+                                            # **cond_res,
                                             # "N": N,
                                             # "edge_ratio": edge_ratio,
                                             # "hidden_prop": hidden_prop,
@@ -249,11 +258,17 @@ def run_conditional_verifications():
                                                 )
                                             )
                                             data_ci_rec = {
+                                                key: data_ci_res[key]
+                                                for key in [
+                                                    "alpha",
+                                                    "correction",
+                                                    "independence_accepted",
+                                                ]
                                                 # "test_type": "data_cond_indep",
                                                 # "A": A_name,
                                                 # "B": B_name,
                                                 # "C": C_names,
-                                                **data_ci_res,
+                                                # **data_ci_res,
                                                 # "N": N,
                                                 # "edge_ratio": edge_ratio,
                                                 # "hidden_prop": hidden_prop,
@@ -261,7 +276,6 @@ def run_conditional_verifications():
                                                 # "noise_regions": noise_regions,
                                                 # "dataset_size": dataset_size,
                                             }
-                                            data_ci_rec = data_ci_res
                                             data_ci_records.append(data_ci_rec)
 
                                             # (C) Estimator-based test
@@ -273,16 +287,24 @@ def run_conditional_verifications():
                                                 C_set=C_names,
                                                 data_dict=data_dict,
                                                 use_multi_query=False,  # multi-query not implemented
-                                                js_threshold=0.05,
-                                                aggregation_method="mean",
-                                                n_samples=5000,
+                                                js_threshold=0.15,
+                                                aggregation_method="median",  # to defend against outliers -> extremely large error due to lack of data
+                                                n_samples=50000,
                                             )
                                             est_ci_rec = {
+                                                key: est_ci_res[key]
+                                                for key in [
+                                                    "aggregation",
+                                                    "independence_accepted",
+                                                    "threshold",
+                                                    "aggregation_method",
+                                                    "num_queries",
+                                                ]
                                                 # "test_type": "est_cond_indep",
                                                 # "A": A_name,
                                                 # "B": B_name,
                                                 # "C": C_names,
-                                                **est_ci_res,
+                                                # **est_ci_res,
                                                 # "N": N,
                                                 # "edge_ratio": edge_ratio,
                                                 # "hidden_prop": hidden_prop,
