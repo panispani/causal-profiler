@@ -6,6 +6,7 @@ import numpy as np
 import random
 import torch
 from itertools import combinations
+import time
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 # Get the root directory of the project
@@ -88,6 +89,13 @@ def run_conditional_verifications():
         []
     )  # for verify_query_estimator_conditional_independence(A,B|C)
 
+    conditional_time_total = 0.0
+    conditional_count = 0
+    data_ci_time_total = 0.0
+    data_ci_count = 0
+    est_ci_time_total = 0.0
+    est_ci_count = 0
+
     for N in NUM_VARIABLES_LIST:
         for edge_ratio in EDGES_RATIOS:
             for hidden_prop in PROP_HIDDEN_LIST:
@@ -156,6 +164,7 @@ def run_conditional_verifications():
 
                                     # Evaluate for each combo
                                     for C_names in possible_C_sets:
+                                        start_time = time.time()
                                         cond_res = verify_query_estimator_conditionals(
                                             query_estimator=profiler.sampler.query_estimator,
                                             scm=profiler.sampler._scm,
@@ -168,6 +177,9 @@ def run_conditional_verifications():
                                             n_samples=50000,
                                             min_count=2,
                                         )
+                                        end_time = time.time()
+                                        conditional_time_total += end_time - start_time
+                                        conditional_count += 1
                                         rec = {
                                             key: cond_res[key]
                                             for key in [
@@ -247,6 +259,7 @@ def run_conditional_verifications():
                                                 continue
 
                                             # (B) Data-based test
+                                            start_time = time.time()
                                             data_ci_res = (
                                                 verify_data_conditional_independence(
                                                     data_dict=data_dict,
@@ -257,6 +270,9 @@ def run_conditional_verifications():
                                                     correction="BH",
                                                 )
                                             )
+                                            end_time = time.time()
+                                            data_ci_time_total += end_time - start_time
+                                            data_ci_count += 1
                                             data_ci_rec = {
                                                 key: data_ci_res[key]
                                                 for key in [
@@ -279,6 +295,7 @@ def run_conditional_verifications():
                                             data_ci_records.append(data_ci_rec)
 
                                             # (C) Estimator-based test
+                                            start_time = time.time()
                                             est_ci_res = verify_query_estimator_conditional_independence(
                                                 query_estimator=profiler.sampler.query_estimator,
                                                 scm=profiler.sampler._scm,
@@ -291,6 +308,9 @@ def run_conditional_verifications():
                                                 aggregation_method="median",  # to defend against outliers -> extremely large error due to lack of data
                                                 n_samples=50000,
                                             )
+                                            end_time = time.time()
+                                            est_ci_time_total += end_time - start_time
+                                            est_ci_count += 1
                                             est_ci_rec = {
                                                 key: est_ci_res[key]
                                                 for key in [
@@ -333,6 +353,20 @@ def run_conditional_verifications():
     print("---- Estimator-based CI (A,B|C) Results (5 rows sample) ----")
     print(estimator_ci_df.head())
     estimator_ci_df.to_csv("estimator_ci_results.csv", index=False)
+
+    # Print total and average times
+    if conditional_count > 0:
+        print(
+            f"verify_query_estimator_conditionals: total={conditional_time_total:.2f}s, average={conditional_time_total/conditional_count:.4f}s"
+        )
+    if data_ci_count > 0:
+        print(
+            f"verify_data_conditional_independence: total={data_ci_time_total:.2f}s, average={data_ci_time_total/data_ci_count:.4f}s"
+        )
+    if est_ci_count > 0:
+        print(
+            f"verify_query_estimator_conditional_independence: total={est_ci_time_total:.2f}s, average={est_ci_time_total/est_ci_count:.4f}s"
+        )
 
     ###################################################
     # Simple result inspection (not needed, mainly for debugging)
