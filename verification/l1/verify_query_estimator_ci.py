@@ -14,7 +14,7 @@ def verify_query_estimator_conditional_independence(
     C_set: List[str],
     # If provided, extract unique values, otherwise use `num_discrete_values`
     data_dict: Optional[Dict[str, np.ndarray]] = None,
-    use_multi_query: bool = True,
+    use_multi_query: bool = False,
     js_threshold: float = 0.05,
     aggregation_method: str = "mean",
     n_samples: int = 10000,

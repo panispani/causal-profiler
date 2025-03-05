@@ -13,7 +13,7 @@ def verify_query_estimator_conditionals(
     A: str,
     C: Union[str, List[str]],
     data_dict: Dict[str, np.ndarray],
-    use_multi_query: bool = True,
+    use_multi_query: bool = False,
     js_threshold: float = 0.05,
     aggregation_method: str = "mean",
     n_samples: int = 10000,

@@ -243,8 +243,8 @@ def run_l1_verification():
 
     # Convert `all_results` to DataFrame or do some aggregated analysis
     all_results_df = pd.DataFrame(all_results)
-    print("---- Summary of L1 Verification Results ----")
-    print(all_results_df)
+    print("---- Summary of L1 Verification Results (first 5 rows) ----")
+    print(all_results_df.head())
 
     # Save to CSV or return the results if you wish
     all_results_df.to_csv("l1_data_verification_summary.csv", index=False)
