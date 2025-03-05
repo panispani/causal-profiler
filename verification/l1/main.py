@@ -53,8 +53,8 @@ elif PARAMETER_GRID == "test3":
     DATASET_SIZES = [100000]
     SAMPLES_PER_COMBO = 1
 elif PARAMETER_GRID == "toy":
-    NUM_VARIABLES_LIST = range(3, 5)
-    EDGES_RATIOS = [0.1, 0.3]
+    NUM_VARIABLES_LIST = range(3, 4)
+    EDGES_RATIOS = [0.1, 0.2, 0.3, 0.4, 0.5]
     NUM_CATEGORIES_LIST = [3]
     NUM_NOISE_REGIONS_LIST = [3]
     DATASET_SIZES = [5000]
@@ -169,16 +169,16 @@ def run_conditional_verifications():
                                             min_count=2,
                                         )
                                         rec = {
-                                            "test_type": "single_conditional",
-                                            "A": A_name,
-                                            "C": C_names,
+                                            # "test_type": "single_conditional",
+                                            # "A": A_name,
+                                            # "C": C_names,
                                             **cond_res,
-                                            "N": N,
-                                            "edge_ratio": edge_ratio,
-                                            "hidden_prop": hidden_prop,
-                                            "num_cats": num_cats,
-                                            "noise_regions": noise_regions,
-                                            "dataset_size": dataset_size,
+                                            # "N": N,
+                                            # "edge_ratio": edge_ratio,
+                                            # "hidden_prop": hidden_prop,
+                                            # "num_cats": num_cats,
+                                            # "noise_regions": noise_regions,
+                                            # "dataset_size": dataset_size,
                                         }
                                         single_conditionals_records.append(rec)
 
@@ -249,18 +249,19 @@ def run_conditional_verifications():
                                                 )
                                             )
                                             data_ci_rec = {
-                                                "test_type": "data_cond_indep",
-                                                "A": A_name,
-                                                "B": B_name,
-                                                "C": C_names,
+                                                # "test_type": "data_cond_indep",
+                                                # "A": A_name,
+                                                # "B": B_name,
+                                                # "C": C_names,
                                                 **data_ci_res,
-                                                "N": N,
-                                                "edge_ratio": edge_ratio,
-                                                "hidden_prop": hidden_prop,
-                                                "num_cats": num_cats,
-                                                "noise_regions": noise_regions,
-                                                "dataset_size": dataset_size,
+                                                # "N": N,
+                                                # "edge_ratio": edge_ratio,
+                                                # "hidden_prop": hidden_prop,
+                                                # "num_cats": num_cats,
+                                                # "noise_regions": noise_regions,
+                                                # "dataset_size": dataset_size,
                                             }
+                                            data_ci_rec = data_ci_res
                                             data_ci_records.append(data_ci_rec)
 
                                             # (C) Estimator-based test
@@ -277,17 +278,17 @@ def run_conditional_verifications():
                                                 n_samples=5000,
                                             )
                                             est_ci_rec = {
-                                                "test_type": "est_cond_indep",
-                                                "A": A_name,
-                                                "B": B_name,
-                                                "C": C_names,
+                                                # "test_type": "est_cond_indep",
+                                                # "A": A_name,
+                                                # "B": B_name,
+                                                # "C": C_names,
                                                 **est_ci_res,
-                                                "N": N,
-                                                "edge_ratio": edge_ratio,
-                                                "hidden_prop": hidden_prop,
-                                                "num_cats": num_cats,
-                                                "noise_regions": noise_regions,
-                                                "dataset_size": dataset_size,
+                                                # "N": N,
+                                                # "edge_ratio": edge_ratio,
+                                                # "hidden_prop": hidden_prop,
+                                                # "num_cats": num_cats,
+                                                # "noise_regions": noise_regions,
+                                                # "dataset_size": dataset_size,
                                             }
                                             estimator_ci_records.append(est_ci_rec)
 
