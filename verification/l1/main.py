@@ -312,22 +312,24 @@ def run_conditional_verifications():
     estimator_ci_df.to_csv("estimator_ci_results.csv", index=False)
 
     ###################################################
-    # Simple Visualization (not needed, mainly for debugging)
+    # Simple result inspection (not needed, mainly for debugging)
     ###################################################
-    import matplotlib.pyplot as plt
-
-    def plot_results(df, column, title):
+    def print_positive_percentage(df, column, title):
         if column not in df.columns:
             return
-        counts = df[column].value_counts()
-        counts.plot(kind="bar", title=title)
-        plt.xlabel(column)
-        plt.ylabel("Count")
-        plt.show()
+        counts = df[column].value_counts(normalize=True) * 100
+        true_percentage = counts.get(
+            True, 0
+        )  # Get percentage of True values, default to 0 if missing
+        print(f"{title}: True is \033[1m{true_percentage:.2f}%\033[0m")
 
-    plot_results(single_cond_df, "agreement_accepted", "Agreement Accepted (A|C)")
-    plot_results(data_ci_df, "independence_accepted", "Independence Accepted (Data)")
-    plot_results(
+    print_positive_percentage(
+        single_cond_df, "agreement_accepted", "Agreement Accepted (A|C)"
+    )
+    print_positive_percentage(
+        data_ci_df, "independence_accepted", "Independence Accepted (Data)"
+    )
+    print_positive_percentage(
         estimator_ci_df, "independence_accepted", "Independence Accepted (Estimator)"
     )
 
