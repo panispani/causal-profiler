@@ -53,8 +53,8 @@ elif PARAMETER_GRID == "test3":
     DATASET_SIZES = [100000]
     SAMPLES_PER_COMBO = 1
 elif PARAMETER_GRID == "toy":
-    NUM_VARIABLES_LIST = range(3, 7)
-    EDGES_RATIOS = [0.3]
+    NUM_VARIABLES_LIST = range(3, 5)
+    EDGES_RATIOS = [0.1, 0.3]
     NUM_CATEGORIES_LIST = [3]
     NUM_NOISE_REGIONS_LIST = [3]
     DATASET_SIZES = [5000]
@@ -316,62 +316,20 @@ def run_conditional_verifications():
     ###################################################
     import matplotlib.pyplot as plt
 
-    def visualize_single_conditional(df: pd.DataFrame):
-        """
-        Plot how many times 'agreement_accepted' was True or False
-        grouped by some parameter or combination.
-        """
-        if "agreement_accepted" not in df.columns:
-            print("No 'agreement_accepted' in single-conditionals df")
+    def plot_results(df, column, title):
+        if column not in df.columns:
             return
-
-        # Count how often agreement_accepted is True vs False
-        agg = df.groupby("agreement_accepted").size().reset_index(name="count")
-
-        plt.bar(agg["agreement_accepted"].astype(str), agg["count"])
-        plt.title("Single Conditionals: distribution of agreement_accepted")
-        plt.xlabel("agreement_accepted")
-        plt.ylabel("count")
+        counts = df[column].value_counts()
+        counts.plot(kind="bar", title=title)
+        plt.xlabel(column)
+        plt.ylabel("Count")
         plt.show()
 
-    def visualize_data_ci(df: pd.DataFrame):
-        """
-        Plot how many times independence_accepted was True vs False
-        for data-based CI checks.
-        """
-        if "independence_accepted" not in df.columns:
-            print("No 'independence_accepted' in data-ci df")
-            return
-
-        agg = df.groupby("independence_accepted").size().reset_index(name="count")
-
-        plt.bar(agg["independence_accepted"].astype(str), agg["count"])
-        plt.title("Data-based CI: distribution of independence_accepted")
-        plt.xlabel("independence_accepted")
-        plt.ylabel("count")
-        plt.show()
-
-    def visualize_estimator_ci(df: pd.DataFrame):
-        """
-        Plot how many times independence_accepted was True vs False
-        for estimator-based CI checks.
-        """
-        if "independence_accepted" not in df.columns:
-            print("No 'independence_accepted' in estimator-ci df")
-            return
-
-        agg = df.groupby("independence_accepted").size().reset_index(name="count")
-
-        plt.bar(agg["independence_accepted"].astype(str), agg["count"])
-        plt.title("Estimator-based CI: distribution of independence_accepted")
-        plt.xlabel("independence_accepted")
-        plt.ylabel("count")
-        plt.show()
-
-    # Call visualizations
-    visualize_single_conditional(single_cond_df)
-    visualize_data_ci(data_ci_df)
-    visualize_estimator_ci(estimator_ci_df)
+    plot_results(single_cond_df, "agreement_accepted", "Agreement Accepted (A|C)")
+    plot_results(data_ci_df, "independence_accepted", "Independence Accepted (Data)")
+    plot_results(
+        estimator_ci_df, "independence_accepted", "Independence Accepted (Estimator)"
+    )
 
 
 if __name__ == "__main__":
