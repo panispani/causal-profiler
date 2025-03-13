@@ -59,6 +59,14 @@ PARAMETER_GRIDS = {
         "DATASET_SIZES": [100000],
         "SAMPLES_PER_COMBO": 1,
     },
+    "test4": {
+        "NUM_VARIABLES_LIST": range(3, 8),
+        "EDGES_RATIOS": [0.2, 0.4, 0.8, 1.0],
+        "NUM_CATEGORIES_LIST": [2, 3, 4, 5],
+        "NUM_NOISE_REGIONS_LIST": [2, 10, 100, 200, 500],
+        "DATASET_SIZES": [100000],
+        "SAMPLES_PER_COMBO": 10,
+    },
     "toy": {
         "NUM_VARIABLES_LIST": range(3, 4),
         "EDGES_RATIOS": [0.1, 0.2, 0.3, 0.4, 0.5],
@@ -104,8 +112,8 @@ def main():
     parser.add_argument(
         "--verifications-to-run",
         nargs="+",
-        default=["l1_data_ci", "l1_estimator_ci", "l1_estimator_conditionals"],
-        help="List of verifications to run, e.g. l1_data_ci | l1_estimator_ci | l1_estimator_conditionals",
+        default=["l1_estimator_conditionals", "l1_data_ci", "l1_estimator_ci"],
+        help="List of verifications to run, e.g. l1_estimator_conditionals l1_data_ci l1_estimator_ci",
     )
     parser.add_argument(
         "--output-dir", default=".", help="Directory where CSV results are saved."
