@@ -175,6 +175,55 @@ def verify_structural_counterfactual_axioms(
         composition_passes / composition_tests if composition_tests > 0 else None
     )
 
+    ############################################################################
+    # 2) Effectiveness
+    ############################################################################
+    effectiveness_passes, effectiveness_tests = 0, 0
+
+    # For Effectiveness, we pick X and W, do do(X=x), do(W=w), then check if X remains x.
+    for _ in range(n_tests):
+        set_sizes = sample_positive_integers_max_sum(len(endogenous_vars), 2)
+        X = set(random.sample(endogenous_vars, set_sizes[0]))
+        remaining_vars = [v for v in endogenous_vars if v not in X]
+        W = set(random.sample(remaining_vars, set_sizes[1]))
+
+        if not W:
+            print("Effectiveness has empty W: might be a bug!")
+            continue
+
+        # Sample new noise
+        scm.reset_values(reset_noise=True)
+        scm.sample_noise_variables()
+        scm.compute_variables()
+
+        # Pick values for X and W
+        x_vals = {x: get_current_value_array(x) for x in X}
+        w_vals = {w: get_current_value_array(w) for w in W}
+        if any(v is None for v in x_vals.values()) or any(
+            v is None for v in w_vals.values()
+        ):
+            continue
+
+        # Apply do(X=x), do(W=w)
+        scm.reset_values(reset_noise=False)
+        for x, val in x_vals.items():
+            scm.do_hard_intervention(x, val)
+        for w, val in w_vals.items():
+            scm.do_hard_intervention(w, val)
+        scm.compute_variables()
+
+        x_vals_after = {x: get_current_value_array(x) for x in X}
+        scm.remove_interventions(list(X) + list(W))
+
+        # Check consistency
+        effectiveness_tests += 1
+        if all(values_close(x_vals[x], x_vals_after[x]) for x in X):
+            effectiveness_passes += 1
+
+    effectiveness_success_rate = (
+        effectiveness_passes / effectiveness_tests if effectiveness_tests > 0 else None
+    )
+
     results_dict = {
         "composition_success_rate": composition_success_rate,
         "effectiveness_success_rate": effectiveness_success_rate,
