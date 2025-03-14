@@ -3,7 +3,7 @@ import random
 
 
 def verify_structural_counterfactual_axioms(
-    scm, n_tests: int = 100, tolerance: float = 1e-5, seed: int = None
+    scm, n_tests: int = 1, tolerance: float = 1e-5, seed: int = None
 ):
     """
     Tests Pearl's three structural counterfactual axioms on the given SCM.
@@ -29,6 +29,8 @@ def verify_structural_counterfactual_axioms(
 
     n_tests : int
         How many random tests to attempt per axiom.
+        Not needed because for 1 test we perform SCM.n_samples tests,
+        and that is set to 100k by default (and is much faster because it's vectorized)
 
     tolerance : float
         Numerical tolerance for comparing continuous or discrete values.
@@ -135,8 +137,13 @@ def verify_structural_counterfactual_axioms(
         scm.sample_noise_variables()
         scm.compute_variables()
 
-        # Pick values for X
-        x_vals = {x: get_current_value_array(x) for x in X}
+        # Pick values for X to do(X=x)
+        x_vals = {}
+        for x in X:
+            x_value = np.copy(x.value)
+            np.random.shuffle(x_value)
+            x_vals[x] = x_value
+
         if any(v is None for v in x_vals.values()):
             continue
 
@@ -146,8 +153,8 @@ def verify_structural_counterfactual_axioms(
         for x, val in x_vals.items():
             scm.do_hard_intervention(x, val)
         scm.compute_variables()
-        w_vals = {w: get_current_value_array(w) for w in W}
-        y_vals_doX = {y: get_current_value_array(y) for y in Y}  # Y_{do(X=x)}(u)
+        w_vals = {w: w.value for w in W}
+        y_vals_doX = {y: y.value for y in Y}  # Y_{do(X=x)}(u)
         # remove the intervention on X so we can do a fresh do(X=x), do(W=w)
         scm.remove_interventions(list(X))
 
@@ -199,8 +206,16 @@ def verify_structural_counterfactual_axioms(
         scm.compute_variables()
 
         # Pick values for X and W
-        x_vals = {x: get_current_value_array(x) for x in X}
-        w_vals = {w: get_current_value_array(w) for w in W}
+        x_vals = {}
+        for x in X:
+            x_value = np.copy(x.value)
+            np.random.shuffle(x_value)
+            x_vals[x] = x_value
+        w_vals = {}
+        for w in W:
+            w_value = np.copy(w.value)
+            np.random.shuffle(w_value)
+            w_vals[w] = w_value
         if any(v is None for v in x_vals.values()) or any(
             v is None for v in w_vals.values()
         ):
@@ -248,8 +263,13 @@ def verify_structural_counterfactual_axioms(
         scm.compute_variables()
 
         # Pick value for X
-        x_vals = {x: get_current_value_array(x) for x in X}
-        w_val = get_current_value_array(W)
+        x_vals = {}
+        for x in X:
+            x_value = np.copy(x.value)
+            np.random.shuffle(x_value)
+            x_vals[x] = x_value
+        w_val = np.copy(w.value)
+        np.random.shuffle(w_val)
         if any(v is None for v in x_vals.values()) or w_val is None:
             continue
 
@@ -259,7 +279,7 @@ def verify_structural_counterfactual_axioms(
             scm.do_hard_intervention(x, val)
         scm.do_hard_intervention(W, w_val)
         scm.compute_variables()
-        y_val = get_current_value_array(Y)
+        y_val = Y.value
         scm.remove_interventions(list(X) + [W])
 
         if y_val is None:
