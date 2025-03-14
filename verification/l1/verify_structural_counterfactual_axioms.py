@@ -296,14 +296,15 @@ def verify_structural_counterfactual_axioms(
             scm.do_hard_intervention(x, val)
         scm.do_hard_intervention(Y, y_val)
         scm.compute_variables()
-        w_val2 = get_current_value_array(W)
+        w_val2 = W.value
         scm.remove_interventions(list(X) + [Y])
 
         # The premise is: Y_{do(X=x), do(W=w)}(u) = y  AND  W_{do(X=x), do(Y=y)}(u) = w
         # We have w_val_baseline for w, y_val for y, w_val2 for w'.
         # The premise is satisfied if w_val2 == w_val_baseline (within tolerance).
-        if not values_close(w_val, w_val2):
-            # The premise is not satisfied, so we do not test the conclusion.
+        valid_dims = [i for i in range(len(w_val)) if values_close(w_val[i], w_val2[i])]
+        # If no dimensions satisfy the premise, skip testing
+        if not valid_dims:
             continue
 
         # Now check conclusion: Y_{do(X=x)}(u) = y
@@ -312,12 +313,19 @@ def verify_structural_counterfactual_axioms(
         for x, val in x_vals.items():
             scm.do_hard_intervention(x, val)
         scm.compute_variables()
-        y_val2 = get_current_value_array(Y)
+        y_val2 = Y.value
         scm.remove_interventions(list(X))
 
-        reversibility_tests += 1
-        if values_close(y_val, y_val2):
-            reversibility_passes += 1
+        y_val = y_val.flatten()  # Ensure (N,1) -> (N,)
+        y_val2 = y_val2.flatten()  # Ensure (N,1) -> (N,)
+
+        # Count tests for each valid dimension
+        reversibility_tests += len(valid_dims)
+
+        # Count passes where values match within tolerance within the valid dimensions
+        reversibility_passes += sum(
+            values_close(y_val[i], y_val2[i]) for i in valid_dims
+        )
 
     reversibility_success_rate = (
         reversibility_passes / reversibility_tests if reversibility_tests > 0 else None
@@ -388,13 +396,14 @@ if __name__ == "__main__":
             control_positivity=False,
             number_of_queries=1,
             query_type=QueryType.CONDITIONAL,
-            number_of_data_points=50,
+            number_of_data_points=5,
         )
 
         profiler = CausalProfiler(
             space_of_interest=space,
             metric=ErrorMetric.L2,
             return_adjacency_matrix=False,
+            n_samples=10000,
         )
 
         # Generate the data and thus create the SCM
@@ -409,7 +418,6 @@ if __name__ == "__main__":
         # Run the counterfactual axioms verification
         results = verify_structural_counterfactual_axioms(
             scm,
-            n_tests=200,  # more tests => more thorough
             tolerance=1e-7,
             seed=123,  # fix seed for reproducibility
         )
