@@ -70,17 +70,6 @@ def verify_structural_counterfactual_axioms(
         }
 
     # Helpers
-    def get_current_value_array(variable, batch_index=0):
-        """
-        Returns the current 'batch' value of a variable as a NumPy array
-        shaped (variable.dimensionality,). We'll just use the first sample [0] by default.
-        """
-        val = variable.value  # shape (n_samples, dimensionality)
-        if val is None:
-            return None
-        # Return the first row, so shape becomes (dim,)
-        return val[batch_index]
-
     def values_close(v1, v2, tol=tolerance):
         """Check if two arrays or scalars are numerically close. Handles None gracefully."""
         if v1 is None or v2 is None:
@@ -171,13 +160,21 @@ def verify_structural_counterfactual_axioms(
         for w, val in w_vals.items():
             scm.do_hard_intervention(w, val)
         scm.compute_variables()
-        y_vals_doXW = {y: get_current_value_array(y) for y in Y}
+        y_vals_doXW = {y: y.value for y in Y}
         scm.remove_interventions(list(X) + list(W))
 
         # Compare
-        composition_tests += 1
-        if all(values_close(y_vals_doX[y], y_vals_doXW[y]) for y in Y):
-            composition_passes += 1
+        for y in Y:
+            y_x = y_vals_doX[y].flatten()  # Ensure (N,1) -> (N,)
+            y_xw = y_vals_doXW[y].flatten()  # Ensure (N,1) -> (N,)
+
+            # Count tests for each dimension
+            composition_tests += len(y_x)
+
+            # Count passes where values match within tolerance
+            composition_passes += sum(
+                values_close(y_x[i], y_xw[i]) for i in range(len(y_x))
+            )
 
     composition_success_rate = (
         composition_passes / composition_tests if composition_tests > 0 else None
@@ -229,13 +226,21 @@ def verify_structural_counterfactual_axioms(
             scm.do_hard_intervention(w, val)
         scm.compute_variables()
 
-        x_vals_after = {x: get_current_value_array(x) for x in X}
+        x_vals_after = {x: x.value for x in X}
         scm.remove_interventions(list(X) + list(W))
 
         # Check consistency
-        effectiveness_tests += 1
-        if all(values_close(x_vals[x], x_vals_after[x]) for x in X):
-            effectiveness_passes += 1
+        for x in X:
+            x_before = x_vals[x].flatten()  # Ensure (N,1) -> (N,)
+            x_after = x_vals_after[x].flatten()  # Ensure (N,1) -> (N,)
+
+            # Count tests for each dimension
+            effectiveness_tests += len(x_before)
+
+            # Count passes where values match within tolerance
+            effectiveness_passes += sum(
+                values_close(x_before[i], x_after[i]) for i in range(len(x_before))
+            )
 
     effectiveness_success_rate = (
         effectiveness_passes / effectiveness_tests if effectiveness_tests > 0 else None
