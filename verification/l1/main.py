@@ -29,6 +29,9 @@ from causal_profiler import CausalProfiler, ErrorMetric
 from verify_query_estimator_conditionals import verify_query_estimator_conditionals
 from verify_query_estimator_ci import verify_query_estimator_conditional_independence
 from verify_data_ci import verify_data_conditional_independence
+from verify_structural_counterfactual_axioms import (
+    verify_structural_counterfactual_axioms,
+)
 
 ######################################################
 # Parameter grids
@@ -112,8 +115,13 @@ def main():
     parser.add_argument(
         "--verifications-to-run",
         nargs="+",
-        default=["l1_estimator_conditionals", "l1_data_ci", "l1_estimator_ci"],
-        help="List of verifications to run, e.g. l1_estimator_conditionals l1_data_ci l1_estimator_ci",
+        default=[
+            "l1_estimator_conditionals",
+            "l1_data_ci",
+            "l1_estimator_ci",
+            "l3_structural_counterfactual_axioms",
+        ],
+        help="List of verifications to run, e.g. l1_estimator_conditionals l1_data_ci l1_estimator_ci l3_structural_counterfactual_axioms",
     )
     parser.add_argument(
         "--output-dir", default=".", help="Directory where CSV results are saved."
@@ -143,6 +151,8 @@ def main():
     l1_data_ci_records = []
     # for verify_query_estimator_conditional_independence(A,B|C)
     l1_estimator_ci_records = []
+    # for verify_structural_counterfactual_axioms(SCM)
+    l3_structural_counterfactual_axioms_records = []
 
     # Timers
     conditional_time_total = 0.0
@@ -151,6 +161,8 @@ def main():
     data_ci_count = 0
     est_ci_time_total = 0.0
     est_ci_count = 0
+    counterfactual_axioms_time_total = 0.0
+    counterfactual_axioms_count = 0
 
     # Orchestrate
     for N in num_vars_list:
@@ -416,12 +428,47 @@ def main():
                                                         est_ci_rec
                                                     )
 
+                                ##########################################
+                                # L3 Structural Counterfactual Axioms
+                                ##########################################
+                                if (
+                                    "l3_structural_counterfactual_axioms"
+                                    in args.verifications_to_run
+                                ):
+                                    start_time = time.time()
+                                    axioms_res = (
+                                        verify_structural_counterfactual_axioms(
+                                            scm=profiler.sampler._scm,
+                                        )
+                                    )
+                                    end_time = time.time()
+                                    counterfactual_axioms_time_total += (
+                                        end_time - start_time
+                                    )
+                                    counterfactual_axioms_count += 1
+
+                                    axioms_rec = {
+                                        "composition_success_rate": axioms_res[
+                                            "composition_success_rate"
+                                        ],
+                                        "effectiveness_success_rate": axioms_res[
+                                            "effectiveness_success_rate"
+                                        ],
+                                        "reversibility_success_rate": axioms_res[
+                                            "reversibility_success_rate"
+                                        ],
+                                    }
+                                    l3_structural_counterfactual_axioms_records.append(
+                                        axioms_rec
+                                    )
+
     ##########################################
     # Convert results to DataFrame and save
     ##########################################
     l1_single_cond_df = pd.DataFrame(l1_estimator_conditionals_records)
     l1_data_ci_df = pd.DataFrame(l1_data_ci_records)
     l1_estimator_ci_df = pd.DataFrame(l1_estimator_ci_records)
+    l3_axioms_df = pd.DataFrame(l3_structural_counterfactual_axioms_records)
 
     os.makedirs(args.output_dir, exist_ok=True)
     if not l1_single_cond_df.empty:
@@ -433,6 +480,11 @@ def main():
     if not l1_estimator_ci_df.empty:
         path_est = os.path.join(args.output_dir, "l1_estimator_ci_results.csv")
         l1_estimator_ci_df.to_csv(path_est, index=False)
+    if not l3_axioms_df.empty:
+        path_axioms = os.path.join(
+            args.output_dir, "l3_structural_counterfactual_axioms_results.csv"
+        )
+        l3_axioms_df.to_csv(path_axioms, index=False)
 
     ##########################################
     # Print timing info
@@ -452,15 +504,24 @@ def main():
             f"verify_query_estimator_conditional_independence: total={est_ci_time_total:.2f}s, "
             f"avg={est_ci_time_total/est_ci_count:.4f}s"
         )
+    if counterfactual_axioms_count > 0:
+        print(
+            f"verify_structural_counterfactual_axioms: total={counterfactual_axioms_time_total:.2f}s, "
+            f"avg={counterfactual_axioms_time_total/counterfactual_axioms_count:.4f}s"
+        )
 
     ##########################################
     # High-level summarization (for debug)
     ##########################################
     def print_positive_percentage(df, column, title):
         if column in df.columns and not df.empty:
-            counts = df[column].value_counts(normalize=True) * 100
-            true_percentage = counts.get(True, 0)
-            print(f"{title}: True is {true_percentage:.2f}%")
+            if df[column].dtype == bool:  # Handle boolean columns
+                counts = df[column].value_counts(normalize=True) * 100
+                true_percentage = counts.get(True, 0)
+                print(f"{title}: True is {true_percentage:.2f}%")
+            elif df[column].dtype in [float, int]:  # Handle numerical columns
+                mean_percentage = df[column].mean() * 100  # Scale to percentage
+                print(f"{title}: {mean_percentage:.2f}%")
 
     print_positive_percentage(
         l1_single_cond_df, "agreement_accepted", "Agreement Accepted (A|C)"
@@ -470,6 +531,15 @@ def main():
     )
     print_positive_percentage(
         l1_estimator_ci_df, "independence_accepted", "Independence Accepted (Estimator)"
+    )
+    print_positive_percentage(
+        l3_axioms_df, "composition_success_rate", "Composition Success Rate"
+    )
+    print_positive_percentage(
+        l3_axioms_df, "effectiveness_success_rate", "Effectiveness Success Rate"
+    )
+    print_positive_percentage(
+        l3_axioms_df, "reversibility_success_rate", "Reversibility Success Rate"
     )
 
 
