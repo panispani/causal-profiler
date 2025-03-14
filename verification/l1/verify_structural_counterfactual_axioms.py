@@ -114,7 +114,8 @@ def verify_structural_counterfactual_axioms(
     ############################################################################
     composition_passes, composition_tests = 0, 0
 
-    # For Composition, we need sets X, Y, W. We need Y \cap W = \emptyset.
+    # For Composition, we need sets X, Y, W.
+    # Ensure Y \cap W = \emptyset.
     # Then we do the scenario:
     #   W_{do(X=x)}(u) = w  =>  Y_{do(X=x), do(W=w)}(u) = Y_{do(X=x)}(u).
     for _ in range(n_tests):
@@ -182,6 +183,7 @@ def verify_structural_counterfactual_axioms(
 
     # For Effectiveness, we pick X and W, do do(X=x), do(W=w), then check if X remains x.
     for _ in range(n_tests):
+        # Ensure X \cap W = \emptyset
         set_sizes = sample_positive_integers_max_sum(len(endogenous_vars), 2)
         X = set(random.sample(endogenous_vars, set_sizes[0]))
         remaining_vars = [v for v in endogenous_vars if v not in X]
@@ -222,6 +224,78 @@ def verify_structural_counterfactual_axioms(
 
     effectiveness_success_rate = (
         effectiveness_passes / effectiveness_tests if effectiveness_tests > 0 else None
+    )
+
+    ############################################################################
+    # 3) Reversibility
+    ############################################################################
+    reversibility_passes = 0
+    reversibility_tests = 0
+
+    # Reversibility says:
+    # If Y_{do(X=x), do(W=w)}(u) = y and W_{do(X=x), do(Y=y)}(u) = w, then Y_{do(X=x)}(u) = y.
+    # This is a conditional statement, so only test the conclusion if the premise is true.
+    for _ in range(n_tests):
+        # Ensure X \cap {Y, W} = \emptyset and Y \neq W
+        set_sizes = sample_positive_integers_max_sum(len(endogenous_vars) - 2, 1)
+        X = set(random.sample(endogenous_vars, set_sizes[0]))
+        remaining_vars = [v for v in endogenous_vars if v not in X]
+        Y, W = random.sample(remaining_vars, 2)
+
+        # Sample new noise
+        scm.reset_values(reset_noise=True)
+        scm.sample_noise_variables()
+        scm.compute_variables()
+
+        # Pick value for X
+        x_vals = {x: get_current_value_array(x) for x in X}
+        w_val = get_current_value_array(W)
+        if any(v is None for v in x_vals.values()) or w_val is None:
+            continue
+
+        # Apply do(X=x), do(W=w), get Y
+        scm.reset_values(reset_noise=False)
+        for x, val in x_vals.items():
+            scm.do_hard_intervention(x, val)
+        scm.do_hard_intervention(W, w_val)
+        scm.compute_variables()
+        y_val = get_current_value_array(Y)
+        scm.remove_interventions(list(X) + [W])
+
+        if y_val is None:
+            continue
+
+        # Apply do(X=x), do(Y=y), get W'
+        scm.reset_values(reset_noise=False)
+        for x, val in x_vals.items():
+            scm.do_hard_intervention(x, val)
+        scm.do_hard_intervention(Y, y_val)
+        scm.compute_variables()
+        w_val2 = get_current_value_array(W)
+        scm.remove_interventions(list(X) + [Y])
+
+        # The premise is: Y_{do(X=x), do(W=w)}(u) = y  AND  W_{do(X=x), do(Y=y)}(u) = w
+        # We have w_val_baseline for w, y_val for y, w_val2 for w'.
+        # The premise is satisfied if w_val2 == w_val_baseline (within tolerance).
+        if not values_close(w_val, w_val2):
+            # The premise is not satisfied, so we do not test the conclusion.
+            continue
+
+        # Now check conclusion: Y_{do(X=x)}(u) = y
+        # Apply do(X=x), check Y
+        scm.reset_values(reset_noise=False)
+        for x, val in x_vals.items():
+            scm.do_hard_intervention(x, val)
+        scm.compute_variables()
+        y_val2 = get_current_value_array(Y)
+        scm.remove_interventions(list(X))
+
+        reversibility_tests += 1
+        if values_close(y_val, y_val2):
+            reversibility_passes += 1
+
+    reversibility_success_rate = (
+        reversibility_passes / reversibility_tests if reversibility_tests > 0 else None
     )
 
     results_dict = {
