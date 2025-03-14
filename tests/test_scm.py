@@ -634,6 +634,35 @@ class TestSCM(unittest.TestCase):
 
         print("All hidden variable tests passed!")
 
+    def test_do_hard_intervention(self):
+        # (n_samples, dimensionality)
+        self.scm.n_samples = 2
+
+        # Test with scalar value
+        self.scm.do_hard_intervention(self.X, 5)
+        expected_value = np.full((self.scm.n_samples, self.X.dimensionality), 5)
+        self.assertTrue(np.array_equal(self.X.value, expected_value))
+
+        # Test with 1D array
+        self.scm.do_hard_intervention(self.X, [5])
+        self.assertTrue(np.array_equal(self.X.value, expected_value))
+
+        # Test with pre-broadcasted 2D array
+        pre_broadcasted_value = np.array([[5], [5]])
+        self.scm.n_samples = 2
+        self.scm.do_hard_intervention(self.X, pre_broadcasted_value)
+        self.assertTrue(np.array_equal(self.X.value, pre_broadcasted_value))
+
+        # Test with invalid shape for pre-broadcasted array
+        invalid_value = np.array([[5, 5]])
+        with self.assertRaises(ValueError):
+            self.scm.do_hard_intervention(self.X, invalid_value)
+
+        # Test with mismatched batch size
+        mismatched_value = np.array([[5], [5], [5]])
+        with self.assertRaises(ValueError):
+            self.scm.do_hard_intervention(self.X, mismatched_value)
+
 
 if __name__ == "__main__":
     unittest.main()

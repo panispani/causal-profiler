@@ -281,9 +281,22 @@ class SCM:
             variable:
                 Variable to be intervened.
             value:
-                Value to set the variable to.
+                Value to set the variable to. Can be a pre-broadcasted array
+                or a scalar/1D array to be broadcasted.
         """
-        variable.set_value(broadcast_value_to_batch(value, self.n_samples))
+        if isinstance(value, np.ndarray) and value.ndim == 2:
+            # Validate shape of pre-broadcasted array
+            if value.shape != (self.n_samples, variable.dimensionality):
+                raise ValueError(
+                    f"Provided value shape {value.shape} does not match "
+                    f"expected shape ({self.n_samples}, {variable.dimensionality})"
+                )
+            broadcasted_value = value
+        else:
+            # Broadcast scalar or 1D array
+            broadcasted_value = broadcast_value_to_batch(value, self.n_samples)
+
+        variable.set_value(broadcasted_value)
         variable.variable_role = VariableRole.INTERVENED
 
     def remove_interventions(self, variables: List[Variable]):
