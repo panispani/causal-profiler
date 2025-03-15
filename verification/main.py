@@ -541,6 +541,7 @@ def main():
     print_positive_percentage(
         l3_axioms_df, "reversibility_success_rate", "Reversibility Success Rate"
     )
+    print("Done!")
 
 
 if __name__ == "__main__":
