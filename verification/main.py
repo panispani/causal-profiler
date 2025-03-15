@@ -78,14 +78,23 @@ PARAMETER_GRIDS = {
         "DATASET_SIZES": [5000],
         "SAMPLES_PER_COMBO": 1,
     },
+    "toy2": {
+        "NUM_VARIABLES_LIST": [4],
+        "EDGES_RATIOS": [0.1],
+        "NUM_CATEGORIES_LIST": [2],
+        "NUM_NOISE_REGIONS_LIST": [3],
+        "DATASET_SIZES": [10000],
+        "SAMPLES_PER_COMBO": 1,
+    },
 }
 
+# Default configuration
 DEFAULT_GRID_NAME = "toy"
 PROP_HIDDEN_LIST = [0.0]
 DEFAULT_SEED = 43
 
 ######################################################
-# Utility function(s)
+# Utility functions
 ######################################################
 
 
@@ -97,6 +106,18 @@ def configure_seed(seed):
     torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
+
+
+def save_dataframe(df, output_dir, filename):
+    """Append new records to a CSV file to avoid losing data if the script crashes."""
+    os.makedirs(output_dir, exist_ok=True)
+    file_path = os.path.join(output_dir, filename)
+
+    # Save in "append" mode if the file exists, without headers
+    if os.path.exists(file_path):
+        df.to_csv(file_path, mode="a", header=False, index=False)
+    else:
+        df.to_csv(file_path, index=False)
 
 
 ######################################################
@@ -286,6 +307,11 @@ def main():
                                                 # "noise_regions": noise_regions,
                                                 # "dataset_size": dataset_size,
                                             }
+                                            save_dataframe(
+                                                pd.DataFrame([rec]),
+                                                args.output_dir,
+                                                "l1_single_conditionals_results.csv",
+                                            )
                                             l1_estimator_conditionals_records.append(
                                                 rec
                                             )
@@ -372,6 +398,11 @@ def main():
                                                         # "noise_regions": noise_regions,
                                                         # "dataset_size": dataset_size,
                                                     }
+                                                    save_dataframe(
+                                                        pd.DataFrame([data_ci_rec]),
+                                                        args.output_dir,
+                                                        "l1_data_ci_results.csv",
+                                                    )
                                                     l1_data_ci_records.append(
                                                         data_ci_rec
                                                     )
@@ -424,6 +455,11 @@ def main():
                                                         # "noise_regions": noise_regions,
                                                         # "dataset_size": dataset_size,
                                                     }
+                                                    save_dataframe(
+                                                        pd.DataFrame([est_ci_rec]),
+                                                        args.output_dir,
+                                                        "l1_estimator_ci_results.csv",
+                                                    )
                                                     l1_estimator_ci_records.append(
                                                         est_ci_rec
                                                     )
@@ -458,33 +494,14 @@ def main():
                                             "reversibility_success_rate"
                                         ],
                                     }
+                                    save_dataframe(
+                                        pd.DataFrame([axioms_rec]),
+                                        args.output_dir,
+                                        "l3_structural_counterfactual_axioms_results.csv",
+                                    )
                                     l3_structural_counterfactual_axioms_records.append(
                                         axioms_rec
                                     )
-
-    ##########################################
-    # Convert results to DataFrame and save
-    ##########################################
-    l1_single_cond_df = pd.DataFrame(l1_estimator_conditionals_records)
-    l1_data_ci_df = pd.DataFrame(l1_data_ci_records)
-    l1_estimator_ci_df = pd.DataFrame(l1_estimator_ci_records)
-    l3_axioms_df = pd.DataFrame(l3_structural_counterfactual_axioms_records)
-
-    os.makedirs(args.output_dir, exist_ok=True)
-    if not l1_single_cond_df.empty:
-        path_cond = os.path.join(args.output_dir, "l1_single_conditionals_results.csv")
-        l1_single_cond_df.to_csv(path_cond, index=False)
-    if not l1_data_ci_df.empty:
-        path_data = os.path.join(args.output_dir, "l1_data_ci_results.csv")
-        l1_data_ci_df.to_csv(path_data, index=False)
-    if not l1_estimator_ci_df.empty:
-        path_est = os.path.join(args.output_dir, "l1_estimator_ci_results.csv")
-        l1_estimator_ci_df.to_csv(path_est, index=False)
-    if not l3_axioms_df.empty:
-        path_axioms = os.path.join(
-            args.output_dir, "l3_structural_counterfactual_axioms_results.csv"
-        )
-        l3_axioms_df.to_csv(path_axioms, index=False)
 
     ##########################################
     # Print timing info
@@ -522,6 +539,12 @@ def main():
             elif df[column].dtype in [float, int]:  # Handle numerical columns
                 mean_percentage = df[column].mean() * 100  # Scale to percentage
                 print(f"{title}: {mean_percentage:.2f}%")
+
+    # TODO: this is unnecessary and uses lots of memory
+    l1_single_cond_df = pd.DataFrame(l1_estimator_conditionals_records)
+    l1_data_ci_df = pd.DataFrame(l1_data_ci_records)
+    l1_estimator_ci_df = pd.DataFrame(l1_estimator_ci_records)
+    l3_axioms_df = pd.DataFrame(l3_structural_counterfactual_axioms_records)
 
     print_positive_percentage(
         l1_single_cond_df, "agreement_accepted", "Agreement Accepted (A|C)"
