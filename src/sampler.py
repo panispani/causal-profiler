@@ -781,12 +781,16 @@ class Sampler:
             range(var.num_discrete_values) for var in input_vars if not var.exogenous
         ]
         # Calculate the total number of parent configurations
-        num_parent_combinations = np.prod([len(r) for r in input_ranges], dtype=int)
+        num_parent_combinations = np.prod([len(r) for r in input_ranges], dtype=object)
         # Calculate the number of ways to map parent configs to output values
         N_r_max = num_output_values**num_parent_combinations
         N_r = len(input_vars[0].noise_regions) + 1
         # Noise regions shouldn't be more than the maximum
         if N_r_max < N_r:
+            if N_r_max == 0:
+                print(
+                    "Max number of noise regions is 0, this is invalid please check again the parameters of the space of interest or if this is an overflow"
+                )
             N_r = N_r_max
             new_noise_regions = np.sort(np.random.rand(N_r - 1)).tolist()
             input_vars[0].noise_regions = new_noise_regions
