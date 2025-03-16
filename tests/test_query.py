@@ -491,6 +491,29 @@ class TestQuery(unittest.TestCase):
         query_ate = Query.createL2ATE(Y=self.Y, T=self.T, T1_value=1, T0_value=0)
         self.assertEqual(query_ate.get_conditioned_info(), (None, []))
 
+    def test_interventional_prob_query(self):
+        """Test the string representation of an Interventional Probability query"""
+        query = Query.createInterventionalProb(
+            Y=self.Y, T=self.T, X=self.X, Y_value=5, T_value=1, X_value=2
+        )
+        expected_str = "P(Y=[5] | do(T=[1]), X=[2])"
+        self.assertEqual(str(query), expected_str)
+        self.assertEqual(query.type, QueryType.INTERVENTIONAL_PROB)
+        self.assertIn("Y", query.vars)
+        self.assertIn("T", query.vars)
+        self.assertIn("X", query.vars)
+        self.assertEqual(query.vars_values["Y"], [5])
+        self.assertEqual(query.vars_values["T"], [1])
+        self.assertEqual(query.vars_values["X"], [2])
+
+    def test_get_info_methods_with_interventional_prob(self):
+        """Test that get_conditioned_info and get_intervened_info work with INTERVENTIONAL_PROB"""
+        query = Query.createInterventionalProb(
+            Y=self.Y, T=self.T, X=self.X, Y_value=5, T_value=1, X_value=2
+        )
+        self.assertEqual(query.get_conditioned_info(), ("X", self.X))
+        self.assertEqual(query.get_intervened_info(), ("T", self.T))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -61,6 +61,8 @@ class Query:
             return "X", self.vars.get("X", [])
         elif self.type == QueryType.CTF_TE:
             return "V_F", self.vars.get("V_F", [])
+        elif self.type == QueryType.INTERVENTIONAL_PROB:
+            return "X", self.vars.get("X", [])
         else:
             return None, []
 
@@ -82,6 +84,7 @@ class Query:
             QueryType.CATE,
             QueryType.ITE,
             QueryType.CTF_TE,
+            QueryType.INTERVENTIONAL_PROB,
         }:
             return "T", self.vars.get("T", [])
         return None, []
@@ -143,6 +146,14 @@ class Query:
                 f"P({Y_vars}={Y_value}_{{do({T_vars}={T_values[0]})}} | {V_F_vars}={V_F_value}) - "
                 f"P({Y_vars}={Y_value}_{{do({T_vars}={T_values[1]})}} | {V_F_vars}={V_F_value})"
             )
+        elif self.type == QueryType.INTERVENTIONAL_PROB:
+            Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
+            T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
+            X_vars = ", ".join(str(v) for v in self.vars.get("X", []))
+            Y_value = self.vars_values["Y"]
+            T_value = self.vars_values["T"]
+            X_value = self.vars_values["X"]
+            return f"P({Y_vars}={Y_value} | do({T_vars}={T_value}), {X_vars}={X_value})"
         elif self.type == QueryType.CTF_DE:
             # TODO
             # [Y(M_S, S') - Y(M_S', S')]_{S}
@@ -248,6 +259,37 @@ class Query:
             "Y": Y_value,  # Target value of Y
         }
         return cls(QueryType.CTF_TE, vars, vars_values)
+
+    @classmethod
+    def createInterventionalProb(
+        cls,
+        Y: List[Variable],
+        T: List[Variable],
+        X: List[Variable],
+        Y_value: Any,
+        T_value: Any,
+        X_value: Any,
+    ) -> "Query":
+        """
+        Creates a query to evaluate the interventional probability P(Y=y | do(T=t), X=x).
+
+        Args:
+            Y: Target variables for which to compute probability.
+            T: Variables to be intervened on.
+            X: Conditioning variables.
+            Y_value: The value for Y variables.
+            T_value: The intervention value for T variables.
+            X_value: The conditioning value for X variables.
+
+        Returns:
+            A Query object representing P(Y=y | do(T=t), X=x).
+        """
+        Y, T, X, Y_value, T_value, X_value = ensure_list(
+            Y, T, X, Y_value, T_value, X_value
+        )
+        vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "X": X}
+        vars_values: Dict[str, Any] = {"Y": Y_value, "T": T_value, "X": X_value}
+        return cls(QueryType.INTERVENTIONAL_PROB, vars, vars_values)
 
     def standard_form(self):
         """
