@@ -281,6 +281,88 @@ class TestQueryEvaluator(unittest.TestCase):
         self.assertIsNotNone(estimate, "CTF-TE estimate should not be None")
         print(f"CTF-TE Estimate: {estimate}")
 
+    def test_evaluate_INTERVENTIONAL_PROB_discrete_SCM(self):
+        """
+        Test interventional probability evaluation on a simple discrete SCM.
+        """
+        # Create SCM
+        X = Variable(
+            name="X",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        Y = Variable(
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=3,
+        )
+        Z = Variable(
+            name="Z",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        scm = SCM(
+            variables=[X, Y, Z],
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[0, 1],
+        )
+        # Manually set noise regions of exogenous variables
+        [U_X_name] = scm.parents[X.name]
+        scm.variables[U_X_name].noise_regions = [0.2]
+        [U_Y_name] = scm.parents[Y.name]
+        scm.variables[U_Y_name].noise_regions = [0.1, 0.6]
+        [U_Z_name] = scm.parents[Z.name]
+        scm.variables[U_Z_name].noise_regions = [0.5]
+        scm.add_edges([(Z, X), (Z, Y), (X, Y)])
+        # Set mechanism for X using a tabular function (includes U_X) - never used because of do
+        mechanism_args_x = [
+            ([(0, 0), (0, 1)], 1),
+            ([(1, 0), (1, 1)], 0),
+        ]
+        scm.set_function(X, MechanismFamily.TABULAR, mechanism_args=mechanism_args_x)
+        mechanism_args_y = [
+            ([(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 1), (1, 1, 1), (2, 0, 1)], 0),
+            (
+                [
+                    (2, 1, 1),
+                    (0, 1, 0),
+                    (1, 1, 0),
+                    (2, 1, 0),
+                    (0, 0, 1),
+                    (1, 0, 1),
+                ],
+                1,
+            ),
+        ]
+        scm.set_function(Y, MechanismFamily.TABULAR, mechanism_args=mechanism_args_y)
+        mechanism_args_z = [
+            ([(0,)], 0),
+            ([(1,)], 1),
+        ]
+        scm.set_function(Z, MechanismFamily.TABULAR, mechanism_args=mechanism_args_z)
+
+        # Create Interventional Probability Query:
+        # Format: P(Y=y | do(X=x), Z=z)
+        query = Query.createInterventionalProb(
+            Y=Y, T=X, X=Z, Y_value=1, T_value=1, X_value=0
+        )
+
+        # Evaluate query
+        estimate = self.query_estimator.evaluate_interventional_prob(scm, query)
+        self.assertIsNotNone(
+            estimate, "Interventional probability estimate should not be None"
+        )
+        self.assertGreaterEqual(estimate, 0.0, "Probability should be non-negative")
+        self.assertLessEqual(estimate, 1.0, "Probability should not exceed 1.0")
+        print(f"Interventional Probability Estimate: {estimate}")
+
+        # Also test through the general evaluate_query method
+        general_estimate = self.query_estimator.evaluate_query(scm, query)
+        self.assertEqual(round(estimate, 1), 0.6, "Estimate should round to 0.6")
+        self.assertEqual(
+            round(general_estimate, 1), 0.6, "General estimate should round to 0.6"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

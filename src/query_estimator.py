@@ -194,6 +194,34 @@ class QueryEstimator:
         # Step 7: Return the difference
         return P_t - P_c
 
+    def evaluate_interventional_prob(self, scm: SCM, query: Query):
+        """
+        Evaluates the probability of Y=y under the intervention do(T=t) and conditioned on X=x.
+        P(Y=y | do(T=t), X=x)
+        """
+        self.reset_and_sample(scm)
+
+        # Apply intervention do(T=t)
+        scm.do_hard_interventions(query.vars["T"], query.vars_values["T"])
+        data = self.compute_data(scm)
+
+        # Filter by X=x
+        mask = self.filter_data(data, query.vars["X"], query.vars_values["X"])
+        if not np.any(mask):
+            scm.remove_interventions(query.vars["T"])
+            return np.nan
+
+        # Compute probability of Y=y given the intervention and conditioning
+        Y_variable_id = query.vars["Y"][0].name
+        Y_value = query.vars_values["Y"][0]
+        Y_values = data[Y_variable_id][mask]
+
+        # Remove the intervention otherwise the variable will never be able to be reset
+        scm.remove_interventions(query.vars["T"])
+
+        # For discrete variables, compute the probability
+        return np.mean(Y_values == Y_value)
+
     def evaluate_query(self, scm: SCM, query: Query):
         if query.type == QueryType.ATE:
             return self.evaluate_ATE(scm, query)
@@ -203,5 +231,7 @@ class QueryEstimator:
             return self.evaluate_CATE(scm, query)
         elif query.type == QueryType.CTF_TE:
             return self.evaluate_CTF_TE(scm, query)
+        elif query.type == QueryType.INTERVENTIONAL_PROB:
+            return self.evaluate_interventional_prob(scm, query)
         else:
             raise ValueError(f"Unsupported query type {query.type}")
