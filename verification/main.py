@@ -86,6 +86,22 @@ PARAMETER_GRIDS = {
         "DATASET_SIZES": [10000],
         "SAMPLES_PER_COMBO": 1,
     },
+    "test5": {
+        "NUM_VARIABLES_LIST": [3, 5, 10],
+        "EDGES_RATIOS": [0.1, 0.5, 0.7],
+        "NUM_CATEGORIES_LIST": [2, 5, 7],
+        "NUM_NOISE_REGIONS_LIST": [3, 5, 10],
+        "DATASET_SIZES": [50000],
+        "SAMPLES_PER_COMBO": 5,
+    },
+    "test6": {
+        "NUM_VARIABLES_LIST": [4, 5],
+        "EDGES_RATIOS": [0.1, 0.4],
+        "NUM_CATEGORIES_LIST": [5],
+        "NUM_NOISE_REGIONS_LIST": [100],
+        "DATASET_SIZES": [50000],
+        "SAMPLES_PER_COMBO": 5,
+    },
 }
 
 # Default configuration
