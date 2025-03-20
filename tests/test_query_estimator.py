@@ -363,6 +363,99 @@ class TestQueryEstimator(unittest.TestCase):
             round(general_estimate, 1), 0.6, "General estimate should round to 0.6"
         )
 
+    def test_evaluate_INTERVENTIONAL_PROB_without_conditioning(self):
+        """
+        Test interventional probability evaluation without conditioning variables.
+        This tests the computation of P(Y=y | do(X=x)) without any additional conditioning.
+        """
+        # Create variables
+        X = Variable(
+            name="X",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        Y = Variable(
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        # Create SCM
+        scm = SCM(
+            variables=[X, Y],
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[0, 1],
+        )
+
+        # Manually set noise regions of exogenous variables
+        [U_X_name] = scm.parents[X.name]
+        noise_threshold_X = 0.5
+        noise_threshold_Y = 0.5
+        scm.variables[U_X_name].noise_regions = [noise_threshold_X]
+        [U_Y_name] = scm.parents[Y.name]
+        scm.variables[U_Y_name].noise_regions = [noise_threshold_Y]
+
+        # Add X->Y edge
+        scm.add_edges([(X, Y)])
+
+        # Set mechanisms using simple custom functions
+        # X is determined by its noise variable U_X: X = U_X
+        scm.set_function(
+            X,
+            MechanismFamily.CUSTOM,
+            custom_function=lambda parents: (
+                parents[0].value > noise_threshold_X
+            ).astype(int),
+        )
+
+        # Y is determined by X and its noise variable U_Y:
+        # Y = 1 if X = 1 and U_Y > threshold, or if X = 0 and U_Y <= threshold
+        # Y = 0 otherwise
+        def y_mechanism(parents):
+            # parents[0] is U_Y, parents[1] is X
+            u_y_val = parents[0].value
+            x_val = parents[1].value
+            return (
+                (x_val == 1) & (u_y_val > noise_threshold_Y)
+                | (x_val == 0) & (u_y_val <= noise_threshold_Y)
+            ).astype(int)
+
+        scm.set_function(Y, MechanismFamily.CUSTOM, custom_function=y_mechanism)
+
+        # Create Interventional Probability Query without conditioning: P(Y=1 | do(X=1))
+        query = Query.createInterventionalProb(
+            Y=Y, T=X, X=[], Y_value=1, T_value=1, X_value=[]
+        )
+
+        # Evaluate query
+        estimate = self.query_estimator.evaluate_interventional_prob(scm, query)
+
+        # Assertions
+        self.assertIsNotNone(
+            estimate, "Interventional probability estimate should not be None"
+        )
+        self.assertGreaterEqual(estimate, 0.0, "Probability should be non-negative")
+        self.assertLessEqual(estimate, 1.0, "Probability should not exceed 1.0")
+
+        # According to our mechanism, P(Y=1 | do(X=1)) = P(U_Y=1) = 0.5
+        self.assertAlmostEqual(
+            estimate,
+            0.5,
+            delta=0.1,
+            msg="Estimate should be close to 0.5 based on our mechanism",
+        )
+
+        print(f"Interventional Probability without conditioning: {estimate}")
+
+        # Also test through the general evaluate_query method
+        general_estimate = self.query_estimator.evaluate_query(scm, query)
+        self.assertAlmostEqual(
+            general_estimate,
+            0.5,
+            delta=0.1,
+            msg="General estimate should be close to 0.5 based on our mechanism",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
