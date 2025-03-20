@@ -18,7 +18,7 @@ import torch
 from typing import List, Any, Dict, Callable
 
 
-class TestQueryEvaluator(unittest.TestCase):
+class TestQueryEstimator(unittest.TestCase):
     def setUp(self):
         """
         Set up reusable SCMs, queries, and the QueryEvaluator for the tests.
