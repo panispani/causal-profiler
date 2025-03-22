@@ -14,6 +14,7 @@ sys.path.insert(0, src_dir)
 from verification.verify_do_calculus import (
     verify_rule1_insertion_deletion_observation,
     verify_rule2_action_observation_exchange,
+    verify_rule3_insertion_deletion_action,
 )
 
 from space_of_interest import (
@@ -162,4 +163,52 @@ def test_rule2_chain_graph():
                 assert result[
                     "rule_verified"
                 ], "Rule 2 should be verified when d-separation holds"
+                break
+
+
+def test_rule3_fork_graph():
+    """Test rule 3 with a fork-like graph."""
+    # Set seed for reproducibility
+    random.seed(44)
+    np.random.seed(44)
+    torch.manual_seed(44)
+
+    # Create SCM with a few edges (aiming for fork-like)
+    data_dict, index_to_var, scm, query_estimator = create_test_scm_and_estimator(
+        expected_edges=3
+    )
+
+    # Choose variables for testing - we'll try multiple combinations
+    for i in range(3):  # Try a few combinations
+        Y = index_to_var[i]  # Target variable
+        Z = [index_to_var[(i + 1) % 4]]  # Action variable
+        X = [index_to_var[(i + 2) % 4]]  # Intervention
+        W = [index_to_var[(i + 3) % 4]]  # Conditioning
+
+        # Test rule 3
+        result = verify_rule3_insertion_deletion_action(
+            query_estimator=query_estimator,
+            scm=scm,
+            Y=Y,
+            Z=Z,
+            X=X,
+            W=W,
+            data_dict=data_dict,
+            js_threshold=0.05,
+            aggregation_method="mean",
+            n_samples=5000,
+        )
+
+        # Output the result for debugging
+        print(
+            f"Rule 3 test {i}: d-separation: {result['d_separation_holds']}, verified: {result['rule_verified']}"
+        )
+        print(f"Z(W): {result.get('z_w', [])}")
+
+        if result["d_separation_holds"]:
+            # If d-separation holds, rule should be verified
+            if result["rule_verified"] is not None:
+                assert result[
+                    "rule_verified"
+                ], "Rule 3 should be verified when d-separation holds"
                 break
