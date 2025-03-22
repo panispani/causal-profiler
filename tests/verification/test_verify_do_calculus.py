@@ -15,6 +15,7 @@ from verification.verify_do_calculus import (
     verify_rule1_insertion_deletion_observation,
     verify_rule2_action_observation_exchange,
     verify_rule3_insertion_deletion_action,
+    verify_do_calculus,
 )
 
 from space_of_interest import (
@@ -212,3 +213,65 @@ def test_rule3_fork_graph():
                     "rule_verified"
                 ], "Rule 3 should be verified when d-separation holds"
                 break
+
+
+def test_full_do_calculus_verification():
+    """Test the combined do-calculus verification function."""
+    # Set seed for reproducibility
+    random.seed(45)
+    np.random.seed(45)
+    torch.manual_seed(45)
+
+    # Create SCM
+    data_dict, index_to_var, scm, query_estimator = create_test_scm_and_estimator(
+        expected_edges=1  # Simple graph for faster testing
+    )
+
+    # Choose variables for testing
+    Y = index_to_var[0]  # Target variable
+    Z = [index_to_var[1]]  # Variables to test in rules
+    X = [index_to_var[2]]  # Intervention
+    W = []  # No extra conditioning
+
+    # Test do-calculus verification
+    results = verify_do_calculus(
+        query_estimator=query_estimator,
+        scm=scm,
+        Y=Y,
+        Z=Z,
+        X=X,
+        W=W,
+        data_dict=data_dict,
+        js_threshold=0.05,
+        aggregation_method="mean",
+        n_samples=5000,
+    )
+
+    # Verify that we get results for each rule
+    assert "rule1_results" in results
+    assert "rule2_results" in results
+    assert "rule3_results" in results
+
+    print("Do-calculus verification results:")
+    print(f"Rule 1 d-separation: {results['rule1_results']['d_separation_holds']}")
+    print(f"Rule 2 d-separation: {results['rule2_results']['d_separation_holds']}")
+    print(f"Rule 3 d-separation: {results['rule3_results']['d_separation_holds']}")
+
+    # For any rule where d-separation holds, verify the rule is checked
+    if results["rule1_results"]["d_separation_holds"]:
+        assert (
+            results["rule1_results"]["rule_verified"] is not None
+            or not results["rule1_results"]["js_divergences"]
+        ), "Rule 1 should be verified or have no valid tests when d-separation holds"
+
+    if results["rule2_results"]["d_separation_holds"]:
+        assert (
+            results["rule2_results"]["rule_verified"] is not None
+            or not results["rule2_results"]["js_divergences"]
+        ), "Rule 2 should be verified or have no valid tests when d-separation holds"
+
+    if results["rule3_results"]["d_separation_holds"]:
+        assert (
+            results["rule3_results"]["rule_verified"] is not None
+            or not results["rule3_results"]["js_divergences"]
+        ), "Rule 3 should be verified or have no valid tests when d-separation holds"

@@ -698,3 +698,115 @@ def verify_do_calculus(
             "W": W,
         },
     }
+
+
+if __name__ == "__main__":
+    import os
+    import sys
+    import random
+    import torch
+
+    current_dir = os.path.dirname(os.path.realpath(__file__))
+    # Get the root directory of the project
+    project_root = os.path.abspath(os.path.join(current_dir, os.pardir, "src"))
+    # Add the project root directory to the Python path
+    sys.path.insert(0, project_root)
+
+    from space_of_interest import (
+        SpaceOfInterest,
+        MechanismFamily,
+        NoiseMode,
+        NoiseDistribution,
+        VariableDataType,
+        QueryType,
+    )
+    from causal_profiler import CausalProfiler, ErrorMetric
+    from query import Query
+
+    # Set seed for reproducibility
+    SEED = 42
+    random.seed(SEED)
+    np.random.seed(SEED)
+    torch.manual_seed(SEED)
+    torch.cuda.manual_seed_all(SEED)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+    # Generate an SCM, data, and a query estimator
+    space = SpaceOfInterest(
+        number_of_nodes=(4, 4),
+        expected_edges=2,
+        variable_dimensionality=(1, 1),
+        mechanism_family=MechanismFamily.TABULAR,
+        noise_distribution=NoiseDistribution.UNIFORM,
+        noise_args=[-1, 1],
+        number_of_noise_regions="N",
+        number_of_categories=2,
+        variable_type=VariableDataType.DISCRETE,
+        markovian=True,
+        semi_markovian=False,
+        causal_graph=None,
+        control_positivity=False,
+        number_of_queries=1,
+        query_type=QueryType.CONDITIONAL,
+        number_of_data_points=50,
+    )
+    profiler = CausalProfiler(
+        space_of_interest=space,
+        metric=ErrorMetric.L2,
+        return_adjacency_matrix=False,
+    )
+
+    (data_dict, (_, _), (_, index_to_var)) = profiler.generate_samples_and_queries()
+    scm = profiler.sampler._scm
+    query_estimator = profiler.sampler.query_estimator
+
+    # Set up variables for testing
+    if len(index_to_var) >= 4:
+        Y, Z, X, W = (
+            index_to_var[0],
+            [index_to_var[1]],
+            [index_to_var[2]],
+            [index_to_var[3]],
+        )
+    else:
+        # If not enough variables, adjust accordingly
+        Y = index_to_var[0]
+        Z = [index_to_var[1]] if len(index_to_var) > 1 else []
+        X = [index_to_var[2]] if len(index_to_var) > 2 else []
+        W = []
+
+    # Test the do-calculus verification
+    results = verify_do_calculus(
+        query_estimator=query_estimator,
+        scm=scm,
+        Y=Y,
+        Z=Z,
+        X=X,
+        W=W,
+        data_dict=data_dict,
+        js_threshold=0.05,
+        aggregation_method="mean",
+    )
+
+    print("DO-CALCULUS VERIFICATION RESULTS:")
+    print(f"Variables: Y={Y}, Z={Z}, X={X}, W={W}")
+
+    print("\nRule 1 (Insertion/deletion of observation):")
+    print(f"D-separation holds: {results['rule1_results']['d_separation_holds']}")
+    if results["rule1_results"]["d_separation_holds"]:
+        print(f"Rule verified: {results['rule1_results']['rule_verified']}")
+        print(f"Aggregated JS: {results['rule1_results']['aggregated_js']}")
+
+    print("\nRule 2 (Action/observation exchange):")
+    print(f"D-separation holds: {results['rule2_results']['d_separation_holds']}")
+    if results["rule2_results"]["d_separation_holds"]:
+        print(f"Rule verified: {results['rule2_results']['rule_verified']}")
+        print(f"Aggregated JS: {results['rule2_results']['aggregated_js']}")
+
+    print("\nRule 3 (Insertion/deletion of action):")
+    print(f"D-separation holds: {results['rule3_results']['d_separation_holds']}")
+    if results["rule3_results"]["d_separation_holds"]:
+        print(f"Z(W): {results['rule3_results'].get('z_w', [])}")
+        print(f"Rule verified: {results['rule3_results']['rule_verified']}")
+        print(f"Aggregated JS: {results['rule3_results']['aggregated_js']}")
