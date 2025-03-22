@@ -13,6 +13,7 @@ sys.path.insert(0, src_dir)
 
 from verification.verify_do_calculus import (
     verify_rule1_insertion_deletion_observation,
+    verify_rule2_action_observation_exchange,
 )
 
 from space_of_interest import (
@@ -113,3 +114,52 @@ def test_rule1_empty_graph():
     # Rule should be verified (if d-separation holds and we have results)
     if result["rule_verified"] is not None:
         assert result["rule_verified"], "Rule 1 should be verified in empty graph"
+
+
+def test_rule2_chain_graph():
+    """Test rule 2 with a chain graph (X → Z → Y)."""
+    # Set seed for reproducibility
+    random.seed(43)
+    np.random.seed(43)
+    torch.manual_seed(43)
+
+    # Create SCM with a few edges (aiming for chain-like)
+    data_dict, index_to_var, scm, query_estimator = create_test_scm_and_estimator(
+        expected_edges=2
+    )
+
+    # Choose variables for testing - we'll try multiple combinations
+    # since we don't control the graph structure precisely
+    for i in range(3):  # Try a few times
+        Y = index_to_var[i]  # Target variable
+        Z = [index_to_var[(i + 1) % 4]]  # Observation/action variable
+        X = [index_to_var[(i + 2) % 4]]  # Intervention
+        W = []  # No extra conditioning
+
+        # Test rule 2
+        result = verify_rule2_action_observation_exchange(
+            query_estimator=query_estimator,
+            scm=scm,
+            Y=Y,
+            Z=Z,
+            X=X,
+            W=W,
+            data_dict=data_dict,
+            js_threshold=0.05,
+            aggregation_method="mean",
+            n_samples=5000,
+        )
+
+        # Output the result for debugging
+        print(
+            f"Rule 2 test {i}: d-separation: {result['d_separation_holds']}, verified: {result['rule_verified']}"
+        )
+
+        # Some combinations should lead to d-separation in reasonable graphs
+        if result["d_separation_holds"]:
+            # If d-separation holds, rule should be verified
+            if result["rule_verified"] is not None:
+                assert result[
+                    "rule_verified"
+                ], "Rule 2 should be verified when d-separation holds"
+                break

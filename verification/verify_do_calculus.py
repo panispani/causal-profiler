@@ -265,6 +265,163 @@ def verify_rule1_insertion_deletion_observation(
     }
 
 
+def verify_rule2_action_observation_exchange(
+    query_estimator,
+    scm,
+    Y: str,
+    Z: List[str],
+    X: List[str],
+    W: List[str],
+    data_dict: Optional[Dict[str, np.ndarray]] = None,
+    js_threshold: float = 0.05,
+    aggregation_method: str = "mean",
+    n_samples: int = 10000,
+):
+    """
+    Verify Rule 2 of do-calculus: Action/observation exchange.
+
+    If Y and Z are d-separated by X ∪ W in G_bar_X,underline_Z, then:
+    P(Y | do(X), do(Z), W) = P(Y | do(X), Z, W)
+
+    Parameters
+    ----------
+    query_estimator : object
+        An estimator with methods:
+            - evaluate_query(scm, query) -> float
+    scm : SCM
+        The structural causal model
+    Y : str
+        Target variable name
+    Z : List[str]
+        Variables to be changed between intervention and observation
+    X : List[str]
+        Intervention variables
+    W : List[str]
+        Additional conditioning variables
+    data_dict : Dict[str, np.ndarray], optional
+        If provided, extract unique values from this dataset
+    js_threshold : float, default 0.05
+        Threshold for JS divergence to accept equivalence
+    aggregation_method : str, default "mean"
+        Method to aggregate JS divergences across all value combinations
+    n_samples : int, default 10000
+        Number of samples for the query_estimator
+
+    Returns
+    -------
+    Dict
+        Dictionary with test results including:
+        - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X,underline_Z
+        - js_divergences: list of JS divergences for each value combination
+        - aggregated_js: aggregated JS divergence
+        - rule_verified: whether the rule holds (test passed)
+        - skipped_values: combinations that were skipped due to NaN
+    """
+    query_estimator.n_samples = n_samples
+
+    # Check d-separation in G_bar_X,underline_Z
+    G_bar_X_underline_Z = build_modified_graph(
+        scm, intervention_variables=X, observation_variables=Z
+    )
+    d_separated = nx.d_separated(G_bar_X_underline_Z, {Y}, set(Z), set(X + W))
+
+    if not d_separated:
+        # If d-separation doesn't hold, rule doesn't apply
+        return {
+            "d_separation_holds": False,
+            "js_divergences": [],
+            "aggregated_js": None,
+            "rule_verified": None,
+            "skipped_values": [],
+            "js_threshold": js_threshold,
+            "aggregation_method": aggregation_method,
+        }
+
+    # Extract domains
+    Y_domain = extract_domain(scm, Y, data_dict)
+    X_domains = [extract_domain(scm, x_var, data_dict) for x_var in X]
+    W_domains = [extract_domain(scm, w_var, data_dict) for w_var in W]
+    Z_domains = [extract_domain(scm, z_var, data_dict) for z_var in Z]
+
+    # Get all value combinations
+    X_combinations = list(product(*X_domains))
+    W_combinations = list(product(*W_domains)) if W else [()]
+    Z_combinations = list(product(*Z_domains))
+
+    # For each combination of X, W, Z values, compare the distributions
+    js_values = []
+    skipped_values = []
+
+    for x_vals in X_combinations:
+        for w_vals in W_combinations:
+            for z_vals in Z_combinations:
+                # Build and evaluate P(Y | do(X=x), do(Z=z), W=w)
+                left_dists = []
+                for y_val in Y_domain:
+                    # Combine X and Z into a single intervention set
+                    combined_intervention_vars = [scm.variables[x] for x in X] + [
+                        scm.variables[z] for z in Z
+                    ]
+                    combined_intervention_vals = list(x_vals) + list(z_vals)
+
+                    # Create query for P(Y=y | do(X=x), do(Z=z), W=w)
+                    left_query = Query.createInterventionalProb(
+                        Y=[scm.variables[Y]],
+                        T=combined_intervention_vars,
+                        X=[scm.variables[w] for w in W],
+                        Y_value=y_val,
+                        T_value=combined_intervention_vals,
+                        X_value=list(w_vals),
+                    )
+                    left_prob = query_estimator.evaluate_query(scm, left_query)
+                    left_dists.append(left_prob)
+
+                # Build and evaluate P(Y | do(X=x), Z=z, W=w)
+                right_dists = []
+                for y_val in Y_domain:
+                    # Create query for P(Y=y | do(X=x), Z=z, W=w)
+                    right_query = Query.createInterventionalProb(
+                        Y=[scm.variables[Y]],
+                        T=[scm.variables[x] for x in X],
+                        X=[scm.variables[z] for z in Z] + [scm.variables[w] for w in W],
+                        Y_value=y_val,
+                        T_value=list(x_vals),
+                        X_value=list(z_vals) + list(w_vals),
+                    )
+                    right_prob = query_estimator.evaluate_query(scm, right_query)
+                    right_dists.append(right_prob)
+
+                # Skip if any value is NaN
+                if any(np.isnan(p) for p in left_dists) or any(
+                    np.isnan(p) for p in right_dists
+                ):
+                    skipped_values.append((x_vals, w_vals, z_vals))
+                    continue
+
+                # Compute JS divergence
+                js_val = js_divergence(np.array(left_dists), np.array(right_dists))
+                js_values.append(js_val)
+
+    # Aggregate results
+    aggregation_func = {"max": max, "mean": np.mean, "median": np.median}
+    if len(js_values) > 0:
+        aggregated_js = aggregation_func[aggregation_method](js_values)
+        rule_verified = aggregated_js <= js_threshold
+    else:
+        aggregated_js = np.nan
+        rule_verified = None
+
+    return {
+        "d_separation_holds": True,
+        "js_divergences": js_values,
+        "aggregated_js": aggregated_js,
+        "rule_verified": rule_verified,
+        "skipped_values": skipped_values,
+        "js_threshold": js_threshold,
+        "aggregation_method": aggregation_method,
+    }
+
+
 def verify_do_calculus(
     query_estimator,
     scm,
@@ -322,8 +479,22 @@ def verify_do_calculus(
         n_samples=n_samples,
     )
 
+    rule2_results = verify_rule2_action_observation_exchange(
+        query_estimator=query_estimator,
+        scm=scm,
+        Y=Y,
+        Z=Z,
+        X=X,
+        W=W,
+        data_dict=data_dict,
+        js_threshold=js_threshold,
+        aggregation_method=aggregation_method,
+        n_samples=n_samples,
+    )
+
     return {
         "rule1_results": rule1_results,
+        "rule2_results": rule2_results,
         "variables": {
             "Y": Y,
             "Z": Z,
