@@ -1,0 +1,115 @@
+import os
+import sys
+import random
+import numpy as np
+import pytest
+import torch
+
+# Add the src directory to the path
+current_dir = os.path.dirname(os.path.realpath(__file__))
+project_root = os.path.abspath(os.path.join(current_dir, os.pardir, os.pardir))
+src_dir = os.path.join(project_root, "src")
+sys.path.insert(0, src_dir)
+
+from verification.verify_do_calculus import (
+    verify_rule1_insertion_deletion_observation,
+)
+
+from space_of_interest import (
+    SpaceOfInterest,
+    MechanismFamily,
+    NoiseDistribution,
+    VariableDataType,
+    QueryType,
+)
+from causal_profiler import CausalProfiler, ErrorMetric
+
+
+def create_test_scm_and_estimator(expected_edges):
+    """
+    Creates a random SCM, data_dict, and query_estimator using the given SpaceOfInterest config.
+
+    Parameters
+    ----------
+    expected_edges : int
+        Expected number of edges in SCM
+
+    Returns
+    -------
+    data_dict, index_to_var, scm, query_estimator
+    """
+    # Configure SpaceOfInterest
+    space = SpaceOfInterest(
+        number_of_nodes=(4, 4),
+        expected_edges=expected_edges,
+        variable_dimensionality=(1, 1),
+        mechanism_family=MechanismFamily.TABULAR,
+        noise_distribution=NoiseDistribution.UNIFORM,
+        noise_args=[-1, 1],
+        number_of_noise_regions="N",
+        number_of_categories=2,  # Binary variables for simplicity
+        variable_type=VariableDataType.DISCRETE,
+        markovian=True,
+        semi_markovian=False,
+        causal_graph=None,
+        control_positivity=False,
+        number_of_queries=1,
+        query_type=QueryType.CONDITIONAL,
+        number_of_data_points=50,  # Just need a small dataset
+    )
+
+    # Create CausalProfiler and generate samples
+    profiler = CausalProfiler(
+        space_of_interest=space,
+        metric=ErrorMetric.L2,
+        return_adjacency_matrix=False,
+    )
+
+    # Generate samples and queries
+    (data_dict, (_, _), (_, index_to_var)) = profiler.generate_samples_and_queries()
+    scm = profiler.sampler._scm
+    query_estimator = profiler.sampler.query_estimator
+
+    return data_dict, index_to_var, scm, query_estimator
+
+
+def test_rule1_empty_graph():
+    """Test rule 1 with an empty graph (no edges)."""
+    # Set seed for reproducibility
+    random.seed(42)
+    np.random.seed(42)
+    torch.manual_seed(42)
+
+    # Create SCM with no edges
+    data_dict, index_to_var, scm, query_estimator = create_test_scm_and_estimator(
+        expected_edges=0
+    )
+
+    # Choose variables for testing
+    Y = index_to_var[0]  # Target variable
+    Z = [index_to_var[1]]  # Observation to insert/delete
+    X = [index_to_var[2]]  # Intervention
+    W = []  # No extra conditioning
+
+    # Test rule 1
+    result = verify_rule1_insertion_deletion_observation(
+        query_estimator=query_estimator,
+        scm=scm,
+        Y=Y,
+        Z=Z,
+        X=X,
+        W=W,
+        data_dict=data_dict,
+        js_threshold=0.05,
+        aggregation_method="mean",
+        n_samples=5000,
+    )
+
+    # In an empty graph, all nodes should be d-separated
+    assert result[
+        "d_separation_holds"
+    ], "Variables should be d-separated in empty graph"
+
+    # Rule should be verified (if d-separation holds and we have results)
+    if result["rule_verified"] is not None:
+        assert result["rule_verified"], "Rule 1 should be verified in empty graph"

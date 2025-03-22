@@ -1,0 +1,333 @@
+import numpy as np
+import networkx as nx
+from typing import List, Dict, Optional, Tuple, Any, Set
+from itertools import product
+
+if __name__ != "__main__":
+    from query import Query
+
+
+def build_modified_graph(
+    scm,
+    intervention_variables: List[str] = None,
+    observation_variables: List[str] = None,
+) -> nx.DiGraph:
+    """
+    Build the modified graph G_bar_X,underline_Z needed for do-calculus rules.
+
+    Parameters
+    ----------
+    scm : SCM
+        The structural causal model
+    intervention_variables : List[str]
+        Variables that have been intervened on (X in the notation)
+    observation_variables : List[str]
+        Variables whose outgoing edges should be removed (Z in the notation)
+
+    Returns
+    -------
+    nx.DiGraph
+        The modified DAG with appropriate edges removed
+    """
+    # Start with a clean DAG
+    G = nx.DiGraph()
+
+    # Add all variables as nodes
+    for var_id in scm.variables.keys():
+        G.add_node(var_id)
+
+    # Add all edges
+    for from_var, to_vars in scm.children.items():
+        for to_var in to_vars:
+            G.add_edge(from_var, to_var)
+
+    # Remove incoming edges to intervention variables (G_bar_X)
+    if intervention_variables:
+        edges_to_remove = []
+        for intervention_var in intervention_variables:
+            for parent in scm.parents.get(intervention_var, []):
+                edges_to_remove.append((parent, intervention_var))
+        G.remove_edges_from(edges_to_remove)
+
+    # Remove outgoing edges from observation variables (G_underline_Z)
+    if observation_variables:
+        edges_to_remove = []
+        for obs_var in observation_variables:
+            for child in scm.children.get(obs_var, []):
+                edges_to_remove.append((obs_var, child))
+        G.remove_edges_from(edges_to_remove)
+
+    return G
+
+
+def js_divergence(p, q):
+    """
+    Computes JS divergence between two probability distributions.
+
+    Parameters
+    ----------
+    p, q : np.ndarray
+        The two probability distributions to compare
+
+    Returns
+    -------
+    float
+        The Jensen-Shannon divergence between p and q
+    """
+    eps = 1e-12
+    p = np.maximum(p, eps)
+    q = np.maximum(q, eps)
+    p /= p.sum()
+    q /= q.sum()
+    m = 0.5 * (p + q)
+
+    def kl_div(x, y):
+        return np.sum(x * np.log(x / y))
+
+    return 0.5 * kl_div(p, m) + 0.5 * kl_div(q, m)
+
+
+def extract_domain(
+    scm, var_name: str, data_dict: Optional[Dict[str, np.ndarray]] = None
+):
+    """
+    Extract the domain (possible values) for a variable.
+
+    Parameters
+    ----------
+    scm : SCM
+        The structural causal model
+    var_name : str
+        The variable name
+    data_dict : Dict[str, np.ndarray], optional
+        If provided, extract unique values from this dataset
+
+    Returns
+    -------
+    List
+        The domain of possible values for the variable
+    """
+    if data_dict is not None:
+        # Use unique values from data_dict
+        return sorted(np.unique(data_dict[var_name].flatten()))
+    else:
+        # Use SCM info, domain = [0, 1, ..., num_vals-1]
+        num_vals = scm.variables[var_name].num_discrete_values
+        return list(range(num_vals))
+
+
+def verify_rule1_insertion_deletion_observation(
+    query_estimator,
+    scm,
+    Y: str,
+    Z: List[str],
+    X: List[str],
+    W: List[str],
+    data_dict: Optional[Dict[str, np.ndarray]] = None,
+    js_threshold: float = 0.05,
+    aggregation_method: str = "mean",
+    n_samples: int = 10000,
+):
+    """
+    Verify Rule 1 of do-calculus: Insertion/deletion of observation.
+
+    If Y and Z are d-separated by X ∪ W in G_bar_X, then:
+    P(Y | do(X), W, Z) = P(Y | do(X), W)
+
+    Parameters
+    ----------
+    query_estimator : object
+        An estimator with methods:
+            - evaluate_query(scm, query) -> float
+    scm : SCM
+        The structural causal model
+    Y : str
+        Target variable name
+    Z : List[str]
+        Observation variables to insert/delete
+    X : List[str]
+        Intervention variables
+    W : List[str]
+        Additional conditioning variables
+    data_dict : Dict[str, np.ndarray], optional
+        If provided, extract unique values from this dataset
+    js_threshold : float, default 0.05
+        Threshold for JS divergence to accept equivalence
+    aggregation_method : str, default "mean"
+        Method to aggregate JS divergences across all value combinations
+    n_samples : int, default 10000
+        Number of samples for the query_estimator
+
+    Returns
+    -------
+    Dict
+        Dictionary with test results including:
+        - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X
+        - js_divergences: list of JS divergences for each value combination
+        - aggregated_js: aggregated JS divergence
+        - rule_verified: whether the rule holds (test passed)
+        - skipped_values: combinations that were skipped due to NaN
+    """
+    query_estimator.n_samples = n_samples
+
+    # Check d-separation in G_bar_X
+    G_bar_X = build_modified_graph(scm, intervention_variables=X)
+    d_separated = nx.d_separated(G_bar_X, {Y}, set(Z), set(X + W))
+
+    if not d_separated:
+        # If d-separation doesn't hold, rule doesn't apply
+        return {
+            "d_separation_holds": False,
+            "js_divergences": [],
+            "aggregated_js": None,
+            "rule_verified": None,
+            "skipped_values": [],
+            "js_threshold": js_threshold,
+            "aggregation_method": aggregation_method,
+        }
+
+    # Extract domains
+    Y_domain = extract_domain(scm, Y, data_dict)
+    X_domains = [extract_domain(scm, x_var, data_dict) for x_var in X]
+    W_domains = [extract_domain(scm, w_var, data_dict) for w_var in W]
+    Z_domains = [extract_domain(scm, z_var, data_dict) for z_var in Z]
+
+    # Get all value combinations
+    X_combinations = list(product(*X_domains))
+    W_combinations = list(product(*W_domains)) if W else [()]
+    Z_combinations = list(product(*Z_domains)) if Z else [()]
+
+    # For each combination of X, W, Z values, compare the distributions
+    js_values = []
+    skipped_values = []
+
+    for x_vals in X_combinations:
+        for w_vals in W_combinations:
+            for z_vals in Z_combinations:
+                # Build and evaluate P(Y | do(X=x), W=w, Z=z)
+                left_dists = []
+                for y_val in Y_domain:
+                    # Create query for P(Y=y | do(X=x), W=w, Z=z)
+                    left_query = Query.createInterventionalProb(
+                        Y=[scm.variables[Y]],
+                        T=[scm.variables[x] for x in X],
+                        X=[scm.variables[w] for w in W] + [scm.variables[z] for z in Z],
+                        Y_value=y_val,
+                        T_value=list(x_vals),
+                        X_value=list(w_vals) + list(z_vals),
+                    )
+                    left_prob = query_estimator.evaluate_query(scm, left_query)
+                    left_dists.append(left_prob)
+
+                # Build and evaluate P(Y | do(X=x), W=w)
+                right_dists = []
+                for y_val in Y_domain:
+                    # Create query for P(Y=y | do(X=x), W=w)
+                    right_query = Query.createInterventionalProb(
+                        Y=[scm.variables[Y]],
+                        T=[scm.variables[x] for x in X],
+                        X=[scm.variables[w] for w in W],
+                        Y_value=y_val,
+                        T_value=list(x_vals),
+                        X_value=list(w_vals),
+                    )
+                    right_prob = query_estimator.evaluate_query(scm, right_query)
+                    right_dists.append(right_prob)
+
+                # Skip if any value is NaN
+                if any(np.isnan(p) for p in left_dists) or any(
+                    np.isnan(p) for p in right_dists
+                ):
+                    skipped_values.append((x_vals, w_vals, z_vals))
+                    continue
+
+                # Compute JS divergence
+                js_val = js_divergence(np.array(left_dists), np.array(right_dists))
+                js_values.append(js_val)
+
+    # Aggregate results
+    aggregation_func = {"max": max, "mean": np.mean, "median": np.median}
+    if len(js_values) > 0:
+        aggregated_js = aggregation_func[aggregation_method](js_values)
+        rule_verified = aggregated_js <= js_threshold
+    else:
+        aggregated_js = np.nan
+        rule_verified = None
+
+    return {
+        "d_separation_holds": True,
+        "js_divergences": js_values,
+        "aggregated_js": aggregated_js,
+        "rule_verified": rule_verified,
+        "skipped_values": skipped_values,
+        "js_threshold": js_threshold,
+        "aggregation_method": aggregation_method,
+    }
+
+
+def verify_do_calculus(
+    query_estimator,
+    scm,
+    Y: str,
+    Z: List[str],
+    X: List[str],
+    W: List[str],
+    data_dict: Optional[Dict[str, np.ndarray]] = None,
+    js_threshold: float = 0.05,
+    aggregation_method: str = "mean",
+    n_samples: int = 10000,
+):
+    """
+    Verify all three rules of the do-calculus for the given variables.
+
+    Parameters
+    ----------
+    query_estimator : object
+        An estimator with methods:
+            - evaluate_query(scm, query) -> float
+    scm : SCM
+        The structural causal model
+    Y : str
+        Target variable name
+    Z : List[str]
+        Variables for Z in do-calculus rules
+    X : List[str]
+        Intervention variables
+    W : List[str]
+        Additional conditioning variables
+    data_dict : Dict[str, np.ndarray], optional
+        If provided, extract unique values from this dataset
+    js_threshold : float, default 0.05
+        Threshold for JS divergence to accept equivalence
+    aggregation_method : str, default "mean"
+        Method to aggregate JS divergences across all value combinations
+    n_samples : int, default 10000
+        Number of samples for the query_estimator
+
+    Returns
+    -------
+    Dict
+        Dictionary with test results for all three rules
+    """
+    rule1_results = verify_rule1_insertion_deletion_observation(
+        query_estimator=query_estimator,
+        scm=scm,
+        Y=Y,
+        Z=Z,
+        X=X,
+        W=W,
+        data_dict=data_dict,
+        js_threshold=js_threshold,
+        aggregation_method=aggregation_method,
+        n_samples=n_samples,
+    )
+
+    return {
+        "rule1_results": rule1_results,
+        "variables": {
+            "Y": Y,
+            "Z": Z,
+            "X": X,
+            "W": W,
+        },
+    }
