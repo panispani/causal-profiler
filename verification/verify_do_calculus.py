@@ -2,6 +2,8 @@ import numpy as np
 import networkx as nx
 from typing import List, Dict, Optional, Tuple, Any, Set
 from itertools import product
+from scipy.stats import chi2_contingency
+from statsmodels.stats.multitest import multipletests
 
 if __name__ != "__main__":
     from query import Query
@@ -60,33 +62,6 @@ def build_modified_graph(
     return G
 
 
-def js_divergence(p, q):
-    """
-    Computes JS divergence between two probability distributions.
-
-    Parameters
-    ----------
-    p, q : np.ndarray
-        The two probability distributions to compare
-
-    Returns
-    -------
-    float
-        The Jensen-Shannon divergence between p and q
-    """
-    eps = 1e-12
-    p = np.maximum(p, eps)
-    q = np.maximum(q, eps)
-    p /= p.sum()
-    q /= q.sum()
-    m = 0.5 * (p + q)
-
-    def kl_div(x, y):
-        return np.sum(x * np.log(x / y))
-
-    return 0.5 * kl_div(p, m) + 0.5 * kl_div(q, m)
-
-
 def extract_domain(
     scm, var_name: str, data_dict: Optional[Dict[str, np.ndarray]] = None
 ):
@@ -116,6 +91,123 @@ def extract_domain(
         return list(range(num_vals))
 
 
+def construct_contingency_table(distribution_P, distribution_Q, n_samples=10000):
+    """
+    Construct a contingency table by sampling from two distributions.
+
+    Parameters
+    ----------
+    distribution_P : np.ndarray
+        First probability distribution
+    distribution_Q : np.ndarray
+        Second probability distribution
+    n_samples : int, default 10000
+        Number of samples to draw from each distribution
+
+    Returns
+    -------
+    np.ndarray
+        2 x m contingency table where m is the number of categories
+    """
+    # Normalize the distributions
+    p = np.array(distribution_P)
+    q = np.array(distribution_Q)
+    p = p / p.sum() if p.sum() > 0 else p
+    q = q / q.sum() if q.sum() > 0 else q
+
+    # Get the number of categories
+    num_categories = len(p)
+
+    # Generate samples according to the distributions
+    categories = np.arange(num_categories)
+
+    # Sample from P
+    samples_P = np.random.choice(categories, size=n_samples, p=p)
+
+    # Sample from Q
+    samples_Q = np.random.choice(categories, size=n_samples, p=q)
+
+    # Construct contingency table
+    contingency = np.zeros((2, num_categories))
+    for i in range(num_categories):
+        contingency[0, i] = np.sum(samples_P == i)
+        contingency[1, i] = np.sum(samples_Q == i)
+
+    return contingency
+
+
+def check_koehler_criterion(contingency_table):
+    """
+    Check if the Koehler criterion is satisfied for the given contingency table.
+
+    The Koehler criterion states that no more than 20% of expected values
+    should be less than 1.
+
+    Parameters
+    ----------
+    contingency_table : np.ndarray
+        Contingency table of observed counts
+
+    Returns
+    -------
+    bool
+        True if Koehler criterion is satisfied, False otherwise
+    """
+    # Check if any row or column sums are zero
+    if np.any(contingency_table.sum(axis=0) == 0) or np.any(
+        contingency_table.sum(axis=1) == 0
+    ):
+        return False
+
+    try:
+        # Compute the chi-square test to get expected frequencies
+        _, _, _, expected = chi2_contingency(contingency_table)
+
+        # Check Koehler criterion
+        num_low_expected = (expected < 1).sum()
+        total_bins = expected.size
+        koehler_fraction = num_low_expected / total_bins
+
+        # Koehler criterion: no more than 20% of expected values < 1
+        return koehler_fraction <= 0.20
+    except:
+        # If chi2_contingency fails, return False
+        return False
+
+
+def perform_chi2_test(distribution_P, distribution_Q, n_samples=10000):
+    """
+    Perform a chi-square test to compare two distributions.
+
+    Parameters
+    ----------
+    distribution_P : np.ndarray
+        First probability distribution
+    distribution_Q : np.ndarray
+        Second probability distribution
+    n_samples : int, default 10000
+        Number of samples to draw from each distribution
+
+    Returns
+    -------
+    Tuple[float, bool]
+        p-value from the chi-square test and a boolean indicating whether
+        the test is valid according to the Koehler criterion
+    """
+    # Construct contingency table
+    contingency = construct_contingency_table(distribution_P, distribution_Q, n_samples)
+
+    # Check the Koehler criterion
+    koehler_satisfied = check_koehler_criterion(contingency)
+
+    if koehler_satisfied:
+        # Compute chi-square test
+        chi2_stat, p_val, _, _ = chi2_contingency(contingency)
+        return p_val, True
+    else:
+        return None, False
+
+
 def verify_rule1_insertion_deletion_observation(
     query_estimator,
     scm,
@@ -124,9 +216,10 @@ def verify_rule1_insertion_deletion_observation(
     X: List[str],
     W: List[str],
     data_dict: Optional[Dict[str, np.ndarray]] = None,
-    js_threshold: float = 0.05,
-    aggregation_method: str = "mean",
+    alpha: float = 0.05,
+    correction: str = "BH",
     n_samples: int = 10000,
+    chi2_sample_size: int = 10000,
 ):
     """
     Verify Rule 1 of do-calculus: Insertion/deletion of observation.
@@ -151,22 +244,31 @@ def verify_rule1_insertion_deletion_observation(
         Additional conditioning variables
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
-    js_threshold : float, default 0.05
-        Threshold for JS divergence to accept equivalence
-    aggregation_method : str, default "mean"
-        Method to aggregate JS divergences across all value combinations
+    alpha : float, default 0.05
+        Significance level for the chi-square test
+    correction : str, default "BH"
+        Multiple-comparison correction method:
+        - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
+        - 'Bonferroni' : Bonferroni correction (very conservative)
+        - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
+    chi2_sample_size : int, default 10000
+        Number of samples to draw for chi-square test
 
     Returns
     -------
     Dict
         Dictionary with test results including:
         - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X
-        - js_divergences: list of JS divergences for each value combination
-        - aggregated_js: aggregated JS divergence
-        - rule_verified: whether the rule holds (test passed)
-        - skipped_values: combinations that were skipped due to NaN
+        - p_values: list of p-values for each value combination
+        - p_values_corrected: list of corrected p-values
+        - rejected: list of booleans indicating whether each test was rejected
+        - skipped_values: combinations that were skipped due to Koehler criterion
+        - alpha: significance level
+        - correction: correction method
+        - independence_accepted: whether the rule holds (few or no rejections)
+        - rejection_rate: fraction of tests that were rejected
     """
     query_estimator.n_samples = n_samples
 
@@ -178,12 +280,14 @@ def verify_rule1_insertion_deletion_observation(
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
-            "js_divergences": [],
-            "aggregated_js": None,
-            "rule_verified": None,
+            "p_values": [],
+            "p_values_corrected": None,
+            "rejected": [],
             "skipped_values": [],
-            "js_threshold": js_threshold,
-            "aggregation_method": aggregation_method,
+            "alpha": alpha,
+            "correction": correction,
+            "independence_accepted": None,
+            "rejection_rate": None,
         }
 
     # Extract domains
@@ -197,9 +301,10 @@ def verify_rule1_insertion_deletion_observation(
     W_combinations = list(product(*W_domains)) if W else [()]
     Z_combinations = list(product(*Z_domains)) if Z else [()]
 
-    # For each combination of X, W, Z values, compare the distributions
-    js_values = []
+    # For each combination of X, W, Z values, perform chi-square test
+    p_values = []
     skipped_values = []
+    value_combinations = []
 
     for x_vals in X_combinations:
         for w_vals in W_combinations:
@@ -241,27 +346,80 @@ def verify_rule1_insertion_deletion_observation(
                     skipped_values.append((x_vals, w_vals, z_vals))
                     continue
 
-                # Compute JS divergence
-                js_val = js_divergence(np.array(left_dists), np.array(right_dists))
-                js_values.append(js_val)
+                # Perform chi-square test
+                p_val, test_valid = perform_chi2_test(
+                    distribution_P=np.array(left_dists),
+                    distribution_Q=np.array(right_dists),
+                    n_samples=chi2_sample_size,
+                )
 
-    # Aggregate results
-    aggregation_func = {"max": max, "mean": np.mean, "median": np.median}
-    if len(js_values) > 0:
-        aggregated_js = aggregation_func[aggregation_method](js_values)
-        rule_verified = aggregated_js <= js_threshold
+                if test_valid:
+                    p_values.append(p_val)
+                    value_combinations.append((x_vals, w_vals, z_vals))
+                else:
+                    skipped_values.append((x_vals, w_vals, z_vals))
+
+    # Apply Multiple-Comparison Correction
+    if len(p_values) == 0:
+        print(f"Warning: All tests were skipped for Rule 1. No valid tests.")
+        return {
+            "d_separation_holds": True,
+            "p_values": [],
+            "p_values_corrected": None,
+            "rejected": [],
+            "skipped_values": skipped_values,
+            "value_combinations": [],
+            "alpha": alpha,
+            "correction": correction,
+            "independence_accepted": None,
+            "rejection_rate": None,
+        }
+
+    if correction == "BH":
+        rejected, p_values_corrected, _, _ = multipletests(
+            p_values, alpha=alpha, method="fdr_bh"
+        )
+    elif correction == "Bonferroni":
+        rejected, p_values_corrected, _, _ = multipletests(
+            p_values, alpha=alpha, method="bonferroni"
+        )
+    elif correction == "none":
+        p_values_corrected = p_values
+        rejected = np.array(p_values) < alpha
     else:
-        aggregated_js = np.nan
-        rule_verified = None
+        raise ValueError(f"Unknown correction method: {correction}")
+
+    # Calculate rejection rate
+    rejection_rate = np.mean(rejected)
+
+    # Rule holds if rejection rate is low (e.g., < 10%)
+    independence_accepted = rejection_rate < 0.1
+
+    # Warn if many tests were skipped
+    if len(skipped_values) > len(p_values) and len(p_values) > 0:
+        print(
+            f"Warning: {len(skipped_values)} tests were skipped for Rule 1 due to Koehler criterion."
+        )
+
+    # Warn if rejection rate is high
+    if rejection_rate > 0.2:
+        print(f"Warning: Rule 1 has a high rejection rate of {rejection_rate:.2f}.")
 
     return {
         "d_separation_holds": True,
-        "js_divergences": js_values,
-        "aggregated_js": aggregated_js,
-        "rule_verified": rule_verified,
+        "p_values": p_values,
+        "p_values_corrected": (
+            p_values_corrected.tolist()
+            if hasattr(p_values_corrected, "tolist")
+            else p_values_corrected
+        ),
+        "rejected": rejected.tolist() if hasattr(rejected, "tolist") else rejected,
         "skipped_values": skipped_values,
-        "js_threshold": js_threshold,
-        "aggregation_method": aggregation_method,
+        "value_combinations": value_combinations,
+        "alpha": alpha,
+        "correction": correction,
+        "independence_accepted": independence_accepted,
+        "rejection_rate": rejection_rate,
     }
 
 
@@ -273,9 +431,10 @@ def verify_rule2_action_observation_exchange(
     X: List[str],
     W: List[str],
     data_dict: Optional[Dict[str, np.ndarray]] = None,
-    js_threshold: float = 0.05,
-    aggregation_method: str = "mean",
+    alpha: float = 0.05,
+    correction: str = "BH",
     n_samples: int = 10000,
+    chi2_sample_size: int = 10000,
 ):
     """
     Verify Rule 2 of do-calculus: Action/observation exchange.
@@ -300,22 +459,31 @@ def verify_rule2_action_observation_exchange(
         Additional conditioning variables
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
-    js_threshold : float, default 0.05
-        Threshold for JS divergence to accept equivalence
-    aggregation_method : str, default "mean"
-        Method to aggregate JS divergences across all value combinations
+    alpha : float, default 0.05
+        Significance level for the chi-square test
+    correction : str, default "BH"
+        Multiple-comparison correction method:
+        - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
+        - 'Bonferroni' : Bonferroni correction (very conservative)
+        - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
+    chi2_sample_size : int, default 10000
+        Number of samples to draw for chi-square test
 
     Returns
     -------
     Dict
         Dictionary with test results including:
         - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X,underline_Z
-        - js_divergences: list of JS divergences for each value combination
-        - aggregated_js: aggregated JS divergence
-        - rule_verified: whether the rule holds (test passed)
-        - skipped_values: combinations that were skipped due to NaN
+        - p_values: list of p-values for each value combination
+        - p_values_corrected: list of corrected p-values
+        - rejected: list of booleans indicating whether each test was rejected
+        - skipped_values: combinations that were skipped due to Koehler criterion
+        - alpha: significance level
+        - correction: correction method
+        - independence_accepted: whether the rule holds (few or no rejections)
+        - rejection_rate: fraction of tests that were rejected
     """
     query_estimator.n_samples = n_samples
 
@@ -329,12 +497,14 @@ def verify_rule2_action_observation_exchange(
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
-            "js_divergences": [],
-            "aggregated_js": None,
-            "rule_verified": None,
+            "p_values": [],
+            "p_values_corrected": None,
+            "rejected": [],
             "skipped_values": [],
-            "js_threshold": js_threshold,
-            "aggregation_method": aggregation_method,
+            "alpha": alpha,
+            "correction": correction,
+            "independence_accepted": None,
+            "rejection_rate": None,
         }
 
     # Extract domains
@@ -348,9 +518,10 @@ def verify_rule2_action_observation_exchange(
     W_combinations = list(product(*W_domains)) if W else [()]
     Z_combinations = list(product(*Z_domains))
 
-    # For each combination of X, W, Z values, compare the distributions
-    js_values = []
+    # For each combination of X, W, Z values, perform chi-square test
+    p_values = []
     skipped_values = []
+    value_combinations = []
 
     for x_vals in X_combinations:
         for w_vals in W_combinations:
@@ -398,27 +569,80 @@ def verify_rule2_action_observation_exchange(
                     skipped_values.append((x_vals, w_vals, z_vals))
                     continue
 
-                # Compute JS divergence
-                js_val = js_divergence(np.array(left_dists), np.array(right_dists))
-                js_values.append(js_val)
+                # Perform chi-square test
+                p_val, test_valid = perform_chi2_test(
+                    distribution_P=np.array(left_dists),
+                    distribution_Q=np.array(right_dists),
+                    n_samples=chi2_sample_size,
+                )
 
-    # Aggregate results
-    aggregation_func = {"max": max, "mean": np.mean, "median": np.median}
-    if len(js_values) > 0:
-        aggregated_js = aggregation_func[aggregation_method](js_values)
-        rule_verified = aggregated_js <= js_threshold
+                if test_valid:
+                    p_values.append(p_val)
+                    value_combinations.append((x_vals, w_vals, z_vals))
+                else:
+                    skipped_values.append((x_vals, w_vals, z_vals))
+
+    # Apply Multiple-Comparison Correction
+    if len(p_values) == 0:
+        print(f"Warning: All tests were skipped for Rule 2. No valid tests.")
+        return {
+            "d_separation_holds": True,
+            "p_values": [],
+            "p_values_corrected": None,
+            "rejected": [],
+            "skipped_values": skipped_values,
+            "value_combinations": [],
+            "alpha": alpha,
+            "correction": correction,
+            "independence_accepted": None,
+            "rejection_rate": None,
+        }
+
+    if correction == "BH":
+        rejected, p_values_corrected, _, _ = multipletests(
+            p_values, alpha=alpha, method="fdr_bh"
+        )
+    elif correction == "Bonferroni":
+        rejected, p_values_corrected, _, _ = multipletests(
+            p_values, alpha=alpha, method="bonferroni"
+        )
+    elif correction == "none":
+        p_values_corrected = p_values
+        rejected = np.array(p_values) < alpha
     else:
-        aggregated_js = np.nan
-        rule_verified = None
+        raise ValueError(f"Unknown correction method: {correction}")
+
+    # Calculate rejection rate
+    rejection_rate = np.mean(rejected)
+
+    # Rule holds if rejection rate is low (e.g., < 10%)
+    independence_accepted = rejection_rate < 0.1
+
+    # Warn if many tests were skipped
+    if len(skipped_values) > len(p_values) and len(p_values) > 0:
+        print(
+            f"Warning: {len(skipped_values)} tests were skipped for Rule 2 due to Koehler criterion."
+        )
+
+    # Warn if rejection rate is high
+    if rejection_rate > 0.2:
+        print(f"Warning: Rule 2 has a high rejection rate of {rejection_rate:.2f}.")
 
     return {
         "d_separation_holds": True,
-        "js_divergences": js_values,
-        "aggregated_js": aggregated_js,
-        "rule_verified": rule_verified,
+        "p_values": p_values,
+        "p_values_corrected": (
+            p_values_corrected.tolist()
+            if hasattr(p_values_corrected, "tolist")
+            else p_values_corrected
+        ),
+        "rejected": rejected.tolist() if hasattr(rejected, "tolist") else rejected,
         "skipped_values": skipped_values,
-        "js_threshold": js_threshold,
-        "aggregation_method": aggregation_method,
+        "value_combinations": value_combinations,
+        "alpha": alpha,
+        "correction": correction,
+        "independence_accepted": independence_accepted,
+        "rejection_rate": rejection_rate,
     }
 
 
@@ -430,9 +654,10 @@ def verify_rule3_insertion_deletion_action(
     X: List[str],
     W: List[str],
     data_dict: Optional[Dict[str, np.ndarray]] = None,
-    js_threshold: float = 0.05,
-    aggregation_method: str = "mean",
+    alpha: float = 0.05,
+    correction: str = "BH",
     n_samples: int = 10000,
+    chi2_sample_size: int = 10000,
 ):
     """
     Verify Rule 3 of do-calculus: Insertion/deletion of action.
@@ -459,22 +684,31 @@ def verify_rule3_insertion_deletion_action(
         Additional conditioning variables
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
-    js_threshold : float, default 0.05
-        Threshold for JS divergence to accept equivalence
-    aggregation_method : str, default "mean"
-        Method to aggregate JS divergences across all value combinations
+    alpha : float, default 0.05
+        Significance level for the chi-square test
+    correction : str, default "BH"
+        Multiple-comparison correction method:
+        - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
+        - 'Bonferroni' : Bonferroni correction (very conservative)
+        - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
+    chi2_sample_size : int, default 10000
+        Number of samples to draw for chi-square test
 
     Returns
     -------
     Dict
         Dictionary with test results including:
         - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X,bar_Z(W)
-        - js_divergences: list of JS divergences for each value combination
-        - aggregated_js: aggregated JS divergence
-        - rule_verified: whether the rule holds (test passed)
-        - skipped_values: combinations that were skipped due to NaN
+        - p_values: list of p-values for each value combination
+        - p_values_corrected: list of corrected p-values
+        - rejected: list of booleans indicating whether each test was rejected
+        - skipped_values: combinations that were skipped due to Koehler criterion
+        - alpha: significance level
+        - correction: correction method
+        - independence_accepted: whether the rule holds (few or no rejections)
+        - rejection_rate: fraction of tests that were rejected
         - z_w: the subset of Z that are not ancestors of W in G_bar_X
     """
     query_estimator.n_samples = n_samples
@@ -509,12 +743,14 @@ def verify_rule3_insertion_deletion_action(
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
-            "js_divergences": [],
-            "aggregated_js": None,
-            "rule_verified": None,
+            "p_values": [],
+            "p_values_corrected": None,
+            "rejected": [],
             "skipped_values": [],
-            "js_threshold": js_threshold,
-            "aggregation_method": aggregation_method,
+            "alpha": alpha,
+            "correction": correction,
+            "independence_accepted": None,
+            "rejection_rate": None,
             "z_w": Z_W,
         }
 
@@ -529,9 +765,10 @@ def verify_rule3_insertion_deletion_action(
     W_combinations = list(product(*W_domains)) if W else [()]
     Z_combinations = list(product(*Z_domains))
 
-    # For each combination of X, W, Z values, compare the distributions
-    js_values = []
+    # For each combination of X, W, Z values, perform chi-square test
+    p_values = []
     skipped_values = []
+    value_combinations = []
 
     for x_vals in X_combinations:
         for w_vals in W_combinations:
@@ -579,27 +816,81 @@ def verify_rule3_insertion_deletion_action(
                     skipped_values.append((x_vals, w_vals, z_vals))
                     continue
 
-                # Compute JS divergence
-                js_val = js_divergence(np.array(left_dists), np.array(right_dists))
-                js_values.append(js_val)
+                # Perform chi-square test
+                p_val, test_valid = perform_chi2_test(
+                    distribution_P=np.array(left_dists),
+                    distribution_Q=np.array(right_dists),
+                    n_samples=chi2_sample_size,
+                )
 
-    # Aggregate results
-    aggregation_func = {"max": max, "mean": np.mean, "median": np.median}
-    if len(js_values) > 0:
-        aggregated_js = aggregation_func[aggregation_method](js_values)
-        rule_verified = aggregated_js <= js_threshold
+                if test_valid:
+                    p_values.append(p_val)
+                    value_combinations.append((x_vals, w_vals, z_vals))
+                else:
+                    skipped_values.append((x_vals, w_vals, z_vals))
+
+    # Apply Multiple-Comparison Correction
+    if len(p_values) == 0:
+        print(f"Warning: All tests were skipped for Rule 3. No valid tests.")
+        return {
+            "d_separation_holds": True,
+            "p_values": [],
+            "p_values_corrected": None,
+            "rejected": [],
+            "skipped_values": skipped_values,
+            "value_combinations": [],
+            "alpha": alpha,
+            "correction": correction,
+            "independence_accepted": None,
+            "rejection_rate": None,
+            "z_w": Z_W,
+        }
+
+    if correction == "BH":
+        rejected, p_values_corrected, _, _ = multipletests(
+            p_values, alpha=alpha, method="fdr_bh"
+        )
+    elif correction == "Bonferroni":
+        rejected, p_values_corrected, _, _ = multipletests(
+            p_values, alpha=alpha, method="bonferroni"
+        )
+    elif correction == "none":
+        p_values_corrected = p_values
+        rejected = np.array(p_values) < alpha
     else:
-        aggregated_js = np.nan
-        rule_verified = None
+        raise ValueError(f"Unknown correction method: {correction}")
+
+    # Calculate rejection rate
+    rejection_rate = np.mean(rejected)
+
+    # Rule holds if rejection rate is low (e.g., < 10%)
+    independence_accepted = rejection_rate < 0.1
+
+    # Warn if many tests were skipped
+    if len(skipped_values) > len(p_values) and len(p_values) > 0:
+        print(
+            f"Warning: {len(skipped_values)} tests were skipped for Rule 3 due to Koehler criterion."
+        )
+
+    # Warn if rejection rate is high
+    if rejection_rate > 0.2:
+        print(f"Warning: Rule 3 has a high rejection rate of {rejection_rate:.2f}.")
 
     return {
         "d_separation_holds": True,
-        "js_divergences": js_values,
-        "aggregated_js": aggregated_js,
-        "rule_verified": rule_verified,
+        "p_values": p_values,
+        "p_values_corrected": (
+            p_values_corrected.tolist()
+            if hasattr(p_values_corrected, "tolist")
+            else p_values_corrected
+        ),
+        "rejected": rejected.tolist() if hasattr(rejected, "tolist") else rejected,
         "skipped_values": skipped_values,
-        "js_threshold": js_threshold,
-        "aggregation_method": aggregation_method,
+        "value_combinations": value_combinations,
+        "alpha": alpha,
+        "correction": correction,
+        "independence_accepted": independence_accepted,
+        "rejection_rate": rejection_rate,
         "z_w": Z_W,
     }
 
@@ -612,9 +903,10 @@ def verify_do_calculus(
     X: List[str],
     W: List[str],
     data_dict: Optional[Dict[str, np.ndarray]] = None,
-    js_threshold: float = 0.05,
-    aggregation_method: str = "mean",
+    alpha: float = 0.05,
+    correction: str = "BH",
     n_samples: int = 10000,
+    chi2_sample_size: int = 10000,
 ):
     """
     Verify all three rules of the do-calculus for the given variables.
@@ -636,12 +928,17 @@ def verify_do_calculus(
         Additional conditioning variables
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
-    js_threshold : float, default 0.05
-        Threshold for JS divergence to accept equivalence
-    aggregation_method : str, default "mean"
-        Method to aggregate JS divergences across all value combinations
+    alpha : float, default 0.05
+        Significance level for the chi-square test
+    correction : str, default "BH"
+        Multiple-comparison correction method:
+        - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
+        - 'Bonferroni' : Bonferroni correction (very conservative)
+        - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
+    chi2_sample_size : int, default 10000
+        Number of samples to draw for chi-square test
 
     Returns
     -------
@@ -656,9 +953,10 @@ def verify_do_calculus(
         X=X,
         W=W,
         data_dict=data_dict,
-        js_threshold=js_threshold,
-        aggregation_method=aggregation_method,
+        alpha=alpha,
+        correction=correction,
         n_samples=n_samples,
+        chi2_sample_size=chi2_sample_size,
     )
 
     rule2_results = verify_rule2_action_observation_exchange(
@@ -669,9 +967,10 @@ def verify_do_calculus(
         X=X,
         W=W,
         data_dict=data_dict,
-        js_threshold=js_threshold,
-        aggregation_method=aggregation_method,
+        alpha=alpha,
+        correction=correction,
         n_samples=n_samples,
+        chi2_sample_size=chi2_sample_size,
     )
 
     rule3_results = verify_rule3_insertion_deletion_action(
@@ -682,9 +981,10 @@ def verify_do_calculus(
         X=X,
         W=W,
         data_dict=data_dict,
-        js_threshold=js_threshold,
-        aggregation_method=aggregation_method,
+        alpha=alpha,
+        correction=correction,
         n_samples=n_samples,
+        chi2_sample_size=chi2_sample_size,
     )
 
     return {
@@ -785,8 +1085,10 @@ if __name__ == "__main__":
         X=X,
         W=W,
         data_dict=data_dict,
-        js_threshold=0.05,
-        aggregation_method="mean",
+        alpha=0.05,
+        correction="BH",
+        n_samples=10000,
+        chi2_sample_size=10000,
     )
 
     print("DO-CALCULUS VERIFICATION RESULTS:")
@@ -795,18 +1097,39 @@ if __name__ == "__main__":
     print("\nRule 1 (Insertion/deletion of observation):")
     print(f"D-separation holds: {results['rule1_results']['d_separation_holds']}")
     if results["rule1_results"]["d_separation_holds"]:
-        print(f"Rule verified: {results['rule1_results']['rule_verified']}")
-        print(f"Aggregated JS: {results['rule1_results']['aggregated_js']}")
+        print(
+            f"Independence accepted: {results['rule1_results']['independence_accepted']}"
+        )
+        print(f"Rejection rate: {results['rule1_results']['rejection_rate']:.4f}")
+        print(f"Number of tests: {len(results['rule1_results']['p_values'])}")
+        print(f"Number of rejections: {sum(results['rule1_results']['rejected'])}")
+        print(
+            f"Number of skipped tests: {len(results['rule1_results']['skipped_values'])}"
+        )
 
     print("\nRule 2 (Action/observation exchange):")
     print(f"D-separation holds: {results['rule2_results']['d_separation_holds']}")
     if results["rule2_results"]["d_separation_holds"]:
-        print(f"Rule verified: {results['rule2_results']['rule_verified']}")
-        print(f"Aggregated JS: {results['rule2_results']['aggregated_js']}")
+        print(
+            f"Independence accepted: {results['rule2_results']['independence_accepted']}"
+        )
+        print(f"Rejection rate: {results['rule2_results']['rejection_rate']:.4f}")
+        print(f"Number of tests: {len(results['rule2_results']['p_values'])}")
+        print(f"Number of rejections: {sum(results['rule2_results']['rejected'])}")
+        print(
+            f"Number of skipped tests: {len(results['rule2_results']['skipped_values'])}"
+        )
 
     print("\nRule 3 (Insertion/deletion of action):")
     print(f"D-separation holds: {results['rule3_results']['d_separation_holds']}")
     if results["rule3_results"]["d_separation_holds"]:
         print(f"Z(W): {results['rule3_results'].get('z_w', [])}")
-        print(f"Rule verified: {results['rule3_results']['rule_verified']}")
-        print(f"Aggregated JS: {results['rule3_results']['aggregated_js']}")
+        print(
+            f"Independence accepted: {results['rule3_results']['independence_accepted']}"
+        )
+        print(f"Rejection rate: {results['rule3_results']['rejection_rate']:.4f}")
+        print(f"Number of tests: {len(results['rule3_results']['p_values'])}")
+        print(f"Number of rejections: {sum(results['rule3_results']['rejected'])}")
+        print(
+            f"Number of skipped tests: {len(results['rule3_results']['skipped_values'])}"
+        )
