@@ -9,9 +9,8 @@ from space_of_interest import (
     QueryType,
 )
 from causal_profiler import CausalProfiler, ErrorMetric
-from query import Query
 
-from verification.l1.verify_query_estimator_ci import (
+from verification.verify_query_estimator_ci import (
     verify_query_estimator_conditional_independence,
 )
 
