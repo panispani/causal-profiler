@@ -1118,7 +1118,7 @@ if __name__ == "__main__":
         alpha=0.05,
         correction="BH",
         n_samples=10000,
-        chi2_sample_size=10000,
+        chi2_sample_size=100000,
     )
 
     print("DO-CALCULUS VERIFICATION RESULTS:")
