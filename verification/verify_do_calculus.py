@@ -346,10 +346,20 @@ def verify_rule1_insertion_deletion_observation(
                     skipped_values.append((x_vals, w_vals, z_vals))
                     continue
 
+                # Remove indices where both distributions have 0.0
+                non_zero_indices = [
+                    i
+                    for i in range(len(left_dists))
+                    if not (left_dists[i] == 0.0 and right_dists[i] == 0.0)
+                ]
+
+                left_dists_filtered = [left_dists[i] for i in non_zero_indices]
+                right_dists_filtered = [right_dists[i] for i in non_zero_indices]
+
                 # Perform chi-square test
                 p_val, test_valid = perform_chi2_test(
-                    distribution_P=np.array(left_dists),
-                    distribution_Q=np.array(right_dists),
+                    distribution_P=np.array(left_dists_filtered),
+                    distribution_Q=np.array(right_dists_filtered),
                     n_samples=chi2_sample_size,
                 )
 
@@ -569,10 +579,20 @@ def verify_rule2_action_observation_exchange(
                     skipped_values.append((x_vals, w_vals, z_vals))
                     continue
 
+                # Remove indices where both distributions have 0.0
+                non_zero_indices = [
+                    i
+                    for i in range(len(left_dists))
+                    if not (left_dists[i] == 0.0 and right_dists[i] == 0.0)
+                ]
+
+                left_dists_filtered = [left_dists[i] for i in non_zero_indices]
+                right_dists_filtered = [right_dists[i] for i in non_zero_indices]
+
                 # Perform chi-square test
                 p_val, test_valid = perform_chi2_test(
-                    distribution_P=np.array(left_dists),
-                    distribution_Q=np.array(right_dists),
+                    distribution_P=np.array(left_dists_filtered),
+                    distribution_Q=np.array(right_dists_filtered),
                     n_samples=chi2_sample_size,
                 )
 
@@ -816,10 +836,20 @@ def verify_rule3_insertion_deletion_action(
                     skipped_values.append((x_vals, w_vals, z_vals))
                     continue
 
+                # Remove indices where both distributions have 0.0
+                non_zero_indices = [
+                    i
+                    for i in range(len(left_dists))
+                    if not (left_dists[i] == 0.0 and right_dists[i] == 0.0)
+                ]
+
+                left_dists_filtered = [left_dists[i] for i in non_zero_indices]
+                right_dists_filtered = [right_dists[i] for i in non_zero_indices]
+
                 # Perform chi-square test
                 p_val, test_valid = perform_chi2_test(
-                    distribution_P=np.array(left_dists),
-                    distribution_Q=np.array(right_dists),
+                    distribution_P=np.array(left_dists_filtered),
+                    distribution_Q=np.array(right_dists_filtered),
                     n_samples=chi2_sample_size,
                 )
 
@@ -1114,6 +1144,7 @@ if __name__ == "__main__":
             f"Independence accepted: {results['rule2_results']['independence_accepted']}"
         )
         print(f"Rejection rate: {results['rule2_results']['rejection_rate']:.4f}")
+        print(f"Rejected: {results['rule2_results']['rejected']}")
         print(f"Number of tests: {len(results['rule2_results']['p_values'])}")
         print(f"Number of rejections: {sum(results['rule2_results']['rejected'])}")
         print(
