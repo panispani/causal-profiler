@@ -32,6 +32,7 @@ from verify_data_ci import verify_data_conditional_independence
 from verify_structural_counterfactual_axioms import (
     verify_structural_counterfactual_axioms,
 )
+from verify_do_calculus import verify_do_calculus
 
 ######################################################
 # Parameter grids
@@ -157,8 +158,9 @@ def main():
             "l1_data_ci",
             "l1_estimator_ci",
             "l3_structural_counterfactual_axioms",
+            "l2_do_calculus",
         ],
-        help="List of verifications to run, e.g. l1_estimator_conditionals l1_data_ci l1_estimator_ci l3_structural_counterfactual_axioms",
+        help="List of verifications to run, e.g. l1_estimator_conditionals l1_data_ci l1_estimator_ci l2_do_calculus l3_structural_counterfactual_axioms",
     )
     parser.add_argument(
         "--output-dir", default=".", help="Directory where CSV results are saved."
@@ -190,6 +192,8 @@ def main():
     l1_estimator_ci_records = []
     # for verify_structural_counterfactual_axioms(SCM)
     l3_structural_counterfactual_axioms_records = []
+    # for verify_do_calculus
+    l2_do_calculus_records = []
 
     # Timers
     conditional_time_total = 0.0
@@ -200,6 +204,8 @@ def main():
     est_ci_count = 0
     counterfactual_axioms_time_total = 0.0
     counterfactual_axioms_count = 0
+    do_calculus_time_total = 0.0
+    do_calculus_count = 0
 
     # Orchestrate
     for N in num_vars_list:
@@ -519,6 +525,196 @@ def main():
                                         axioms_rec
                                     )
 
+                                ##########################################
+                                # L2 Do-Calculus
+                                ##########################################
+                                if "l2_do_calculus" in args.verifications_to_run:
+                                    # For each set of variables Y, Z, X, W
+                                    # We need at least 4 variables for a reasonable test
+                                    if len(var_names) >= 4:
+                                        # Get unique combinations of 4 variables
+                                        variable_combos = []
+                                        for i in range(len(var_names)):
+                                            for j in range(len(var_names)):
+                                                if j != i:
+                                                    for k in range(len(var_names)):
+                                                        if k != i and k != j:
+                                                            for m in range(
+                                                                len(var_names)
+                                                            ):
+                                                                if (
+                                                                    m != i
+                                                                    and m != j
+                                                                    and m != k
+                                                                ):
+                                                                    variable_combos.append(
+                                                                        (i, j, k, m)
+                                                                    )
+
+                                        # Sample a few combinations to avoid excessive computation
+                                        # max_combos = 10
+                                        # if len(variable_combos) > max_combos:
+                                        #     random.shuffle(variable_combos)
+                                        #     variable_combos = variable_combos[
+                                        #         :max_combos
+                                        #     ]
+
+                                        for i, j, k, m in variable_combos:
+                                            Y = var_names[i]  # Target variable
+                                            Z = [
+                                                var_names[j]
+                                            ]  # Variable to condition/intervene on
+                                            X = [var_names[k]]  # Intervention variable
+                                            W = [
+                                                var_names[m]
+                                            ]  # Additional conditioning variable
+
+                                            start_time = time.time()
+                                            do_calculus_res = verify_do_calculus(
+                                                query_estimator=profiler.sampler.query_estimator,
+                                                scm=profiler.sampler._scm,
+                                                Y=Y,
+                                                Z=Z,
+                                                X=X,
+                                                W=W,
+                                                data_dict=data_dict,
+                                                alpha=0.05,
+                                                correction="BH",
+                                                n_samples=10000,
+                                                chi2_sample_size=100000,
+                                            )
+                                            end_time = time.time()
+                                            do_calculus_time_total += (
+                                                end_time - start_time
+                                            )
+                                            do_calculus_count += 1
+
+                                            # Extract key information for recording
+                                            do_calculus_rec = {
+                                                "variables_Y": Y,
+                                                "variables_Z": str(Z),
+                                                "variables_X": str(X),
+                                                "variables_W": str(W),
+                                                "rule1_d_separation": (
+                                                    do_calculus_res["rule1_results"][
+                                                        "d_separation_holds"
+                                                    ]
+                                                    if do_calculus_res["rule1_results"][
+                                                        "d_separation_holds"
+                                                    ]
+                                                    is not None
+                                                    else False
+                                                ),
+                                                "rule2_d_separation": (
+                                                    do_calculus_res["rule2_results"][
+                                                        "d_separation_holds"
+                                                    ]
+                                                    if do_calculus_res["rule2_results"][
+                                                        "d_separation_holds"
+                                                    ]
+                                                    is not None
+                                                    else False
+                                                ),
+                                                "rule3_d_separation": (
+                                                    do_calculus_res["rule3_results"][
+                                                        "d_separation_holds"
+                                                    ]
+                                                    if do_calculus_res["rule3_results"][
+                                                        "d_separation_holds"
+                                                    ]
+                                                    is not None
+                                                    else False
+                                                ),
+                                            }
+
+                                            # Only include statistical test results if d-separation holds
+                                            if do_calculus_res["rule1_results"][
+                                                "d_separation_holds"
+                                            ]:
+                                                indep = do_calculus_res[
+                                                    "rule1_results"
+                                                ].get("independence_accepted")
+                                                rej_rate = do_calculus_res[
+                                                    "rule1_results"
+                                                ].get("rejection_rate")
+                                                do_calculus_rec.update(
+                                                    {
+                                                        "rule1_independence": (
+                                                            indep
+                                                            if indep is not None
+                                                            else False
+                                                        ),
+                                                        "rule1_rejection_rate": (
+                                                            rej_rate
+                                                            if rej_rate is not None
+                                                            else 1.0
+                                                        ),
+                                                    }
+                                                )
+
+                                            if do_calculus_res["rule2_results"][
+                                                "d_separation_holds"
+                                            ]:
+                                                indep = do_calculus_res[
+                                                    "rule2_results"
+                                                ].get("independence_accepted")
+                                                rej_rate = do_calculus_res[
+                                                    "rule2_results"
+                                                ].get("rejection_rate")
+                                                do_calculus_rec.update(
+                                                    {
+                                                        "rule2_independence": (
+                                                            indep
+                                                            if indep is not None
+                                                            else False
+                                                        ),
+                                                        "rule2_rejection_rate": (
+                                                            rej_rate
+                                                            if rej_rate is not None
+                                                            else 1.0
+                                                        ),
+                                                    }
+                                                )
+
+                                            if do_calculus_res["rule3_results"][
+                                                "d_separation_holds"
+                                            ]:
+                                                indep = do_calculus_res[
+                                                    "rule3_results"
+                                                ].get("independence_accepted")
+                                                rej_rate = do_calculus_res[
+                                                    "rule3_results"
+                                                ].get("rejection_rate")
+                                                do_calculus_rec.update(
+                                                    {
+                                                        "rule3_independence": (
+                                                            indep
+                                                            if indep is not None
+                                                            else False
+                                                        ),
+                                                        "rule3_rejection_rate": (
+                                                            rej_rate
+                                                            if rej_rate is not None
+                                                            else 1.0
+                                                        ),
+                                                    }
+                                                )
+
+                                            # Only append if at least one d-separation holds
+                                            if (
+                                                do_calculus_rec["rule1_d_separation"]
+                                                or do_calculus_rec["rule2_d_separation"]
+                                                or do_calculus_rec["rule3_d_separation"]
+                                            ):
+                                                save_dataframe(
+                                                    pd.DataFrame([do_calculus_rec]),
+                                                    args.output_dir,
+                                                    "l2_do_calculus_results.csv",
+                                                )
+                                                l2_do_calculus_records.append(
+                                                    do_calculus_rec
+                                                )
+
     ##########################################
     # Print timing info
     ##########################################
@@ -542,6 +738,11 @@ def main():
             f"verify_structural_counterfactual_axioms: total={counterfactual_axioms_time_total:.2f}s, "
             f"avg={counterfactual_axioms_time_total/counterfactual_axioms_count:.4f}s"
         )
+    if do_calculus_count > 0:
+        print(
+            f"verify_do_calculus: total={do_calculus_time_total:.2f}s, "
+            f"avg={do_calculus_time_total/do_calculus_count:.4f}s"
+        )
 
     ##########################################
     # High-level summarization (for debug)
@@ -561,6 +762,7 @@ def main():
     l1_data_ci_df = pd.DataFrame(l1_data_ci_records)
     l1_estimator_ci_df = pd.DataFrame(l1_estimator_ci_records)
     l3_axioms_df = pd.DataFrame(l3_structural_counterfactual_axioms_records)
+    l2_do_calculus_df = pd.DataFrame(l2_do_calculus_records)
 
     print_positive_percentage(
         l1_single_cond_df, "agreement_accepted", "Agreement Accepted (A|C)"
@@ -571,6 +773,59 @@ def main():
     print_positive_percentage(
         l1_estimator_ci_df, "independence_accepted", "Independence Accepted (Estimator)"
     )
+
+    # Calculate overall do-calculus success rates
+    if not l2_do_calculus_df.empty:
+        rule1_tests = l2_do_calculus_df["rule1_d_separation"].sum()
+        rule2_tests = l2_do_calculus_df["rule2_d_separation"].sum()
+        rule3_tests = l2_do_calculus_df["rule3_d_separation"].sum()
+
+        rule1_successes = 0
+        rule2_successes = 0
+        rule3_successes = 0
+
+        if rule1_tests > 0 and "rule1_independence" in l2_do_calculus_df.columns:
+            # Handle both boolean and numeric types
+            if l2_do_calculus_df["rule1_independence"].dtype == bool:
+                rule1_successes = l2_do_calculus_df["rule1_independence"].sum()
+            else:
+                rule1_successes = (
+                    l2_do_calculus_df["rule1_independence"] == True
+                ).sum()
+
+            if rule1_tests > 0:
+                print(
+                    f"Do-Calculus Rule 1: {rule1_successes}/{rule1_tests} tests passed ({100*rule1_successes/rule1_tests:.2f}%)"
+                )
+
+        if rule2_tests > 0 and "rule2_independence" in l2_do_calculus_df.columns:
+            # Handle both boolean and numeric types
+            if l2_do_calculus_df["rule2_independence"].dtype == bool:
+                rule2_successes = l2_do_calculus_df["rule2_independence"].sum()
+            else:
+                rule2_successes = (
+                    l2_do_calculus_df["rule2_independence"] == True
+                ).sum()
+
+            if rule2_tests > 0:
+                print(
+                    f"Do-Calculus Rule 2: {rule2_successes}/{rule2_tests} tests passed ({100*rule2_successes/rule2_tests:.2f}%)"
+                )
+
+        if rule3_tests > 0 and "rule3_independence" in l2_do_calculus_df.columns:
+            # Handle both boolean and numeric types
+            if l2_do_calculus_df["rule3_independence"].dtype == bool:
+                rule3_successes = l2_do_calculus_df["rule3_independence"].sum()
+            else:
+                rule3_successes = (
+                    l2_do_calculus_df["rule3_independence"] == True
+                ).sum()
+
+            if rule3_tests > 0:
+                print(
+                    f"Do-Calculus Rule 3: {rule3_successes}/{rule3_tests} tests passed ({100*rule3_successes/rule3_tests:.2f}%)"
+                )
+
     print_positive_percentage(
         l3_axioms_df, "composition_success_rate", "Composition Success Rate"
     )
