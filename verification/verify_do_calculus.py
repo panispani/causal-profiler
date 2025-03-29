@@ -198,13 +198,19 @@ def perform_chi2_test(left_data, right_data, Y, Y_domain):
     # Construct contingency table using original data
     contingency = construct_contingency_table(left_data, right_data, Y, Y_domain)
 
+    # Remove columns where both distributions have 0 counts
+    nonzero_cols = ~(np.all(contingency == 0, axis=0))
+    filtered_contingency = contingency[:, nonzero_cols]
+
     # Check the Koehler criterion
     koehler_satisfied = check_koehler_criterion(contingency)
 
     if koehler_satisfied:
-        # Compute chi-square test
-        chi2_stat, p_val, _, _ = chi2_contingency(contingency)
-        return p_val, True
+        try:
+            chi2_stat, p_val, _, _ = chi2_contingency(filtered_contingency)
+            return p_val, True
+        except ValueError:
+            return None, False
     else:
         return None, False
 
