@@ -91,47 +91,42 @@ def extract_domain(
         return list(range(num_vals))
 
 
-def construct_contingency_table(distribution_P, distribution_Q, n_samples=10000):
+def construct_contingency_table(left_data, right_data, Y, Y_domain):
     """
-    Construct a contingency table by sampling from two distributions.
+    Construct a contingency table using the original data points from the query estimator.
 
     Parameters
     ----------
-    distribution_P : np.ndarray
-        First probability distribution
-    distribution_Q : np.ndarray
-        Second probability distribution
-    n_samples : int, default 10000
-        Number of samples to draw from each distribution
+    left_data : dict
+        Data of first distribution (P)
+    right_data : dict
+        Data of second distribution (Q)
+    Y: str
+        Target variable
+    Y_domain : List
+        Domain of the target variable Y
 
     Returns
     -------
     np.ndarray
         2 x m contingency table where m is the number of categories
     """
-    # Normalize the distributions
-    p = np.array(distribution_P)
-    q = np.array(distribution_Q)
-    p = p / p.sum() if p.sum() > 0 else p
-    q = q / q.sum() if q.sum() > 0 else q
-
-    # Get the number of categories
-    num_categories = len(p)
-
-    # Generate samples according to the distributions
-    categories = np.arange(num_categories)
-
-    # Sample from P
-    samples_P = np.random.choice(categories, size=n_samples, p=p)
-
-    # Sample from Q
-    samples_Q = np.random.choice(categories, size=n_samples, p=q)
-
-    # Construct contingency table
+    # Initialize contingency table
+    num_categories = len(Y_domain)
     contingency = np.zeros((2, num_categories))
-    for i in range(num_categories):
-        contingency[0, i] = np.sum(samples_P == i)
-        contingency[1, i] = np.sum(samples_Q == i)
+
+    # Process each Y value to build the contingency table
+    for i, y_val in enumerate(Y_domain):
+        # Get the raw data for both queries for this Y value
+        Y_value_key = f"{Y}_{y_val}"
+        left_Y_value_data = left_data.get(Y_value_key, {}).get("Y_values")
+        right_Y_value_data = right_data.get(Y_value_key, {}).get("Y_values")
+
+        # If data exists in at least one, count occurrences, skip 0 occurences for chi2
+        if left_Y_value_data is not None or right_Y_value_data is not None:
+            # Count occurrences of this Y value in both datasets
+            contingency[0, i] = np.sum(left_Y_value_data == y_val)
+            contingency[1, i] = np.sum(right_Y_value_data == y_val)
 
     return contingency
 
@@ -175,18 +170,20 @@ def check_koehler_criterion(contingency_table):
         return False
 
 
-def perform_chi2_test(distribution_P, distribution_Q, n_samples=10000):
+def perform_chi2_test(left_data, right_data, Y, Y_domain):
     """
-    Perform a chi-square test to compare two distributions.
+    Perform a chi-square test to compare two distributions using original data points.
 
     Parameters
     ----------
-    distribution_P : np.ndarray
-        First probability distribution
-    distribution_Q : np.ndarray
-        Second probability distribution
-    n_samples : int, default 10000
-        Number of samples to draw from each distribution
+    left_data : dict
+        Data of first distribution (P)
+    right_data : dict
+        Data of second distribution (Q)
+    Y: str
+        Target variable
+    Y_domain : List
+        Domain of the target variable Y
 
     Returns
     -------
@@ -194,8 +191,8 @@ def perform_chi2_test(distribution_P, distribution_Q, n_samples=10000):
         p-value from the chi-square test and a boolean indicating whether
         the test is valid according to the Koehler criterion
     """
-    # Construct contingency table
-    contingency = construct_contingency_table(distribution_P, distribution_Q, n_samples)
+    # Construct contingency table using original data
+    contingency = construct_contingency_table(left_data, right_data, Y, Y_domain)
 
     # Check the Koehler criterion
     koehler_satisfied = check_koehler_criterion(contingency)
@@ -219,7 +216,6 @@ def verify_rule1_insertion_deletion_observation(
     alpha: float = 0.05,
     correction: str = "BH",
     n_samples: int = 10000,
-    chi2_sample_size: int = 10000,
 ):
     """
     Verify Rule 1 of do-calculus: Insertion/deletion of observation.
@@ -253,8 +249,6 @@ def verify_rule1_insertion_deletion_observation(
         - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
-    chi2_sample_size : int, default 10000
-        Number of samples to draw for chi-square test
 
     Returns
     -------
@@ -272,11 +266,18 @@ def verify_rule1_insertion_deletion_observation(
     """
     query_estimator.n_samples = n_samples
 
+    # Enable storing raw data for this verification
+    original_store_raw_data = query_estimator.store_raw_data
+    query_estimator.store_raw_data = True
+
     # Check d-separation in G_bar_X
     G_bar_X = build_modified_graph(scm, intervention_variables=X)
     d_separated = nx.d_separated(G_bar_X, {Y}, set(Z), set(X + W))
 
     if not d_separated:
+        # Restore original setting
+        query_estimator.store_raw_data = original_store_raw_data
+
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
@@ -310,7 +311,6 @@ def verify_rule1_insertion_deletion_observation(
         for w_vals in W_combinations:
             for z_vals in Z_combinations:
                 # Build and evaluate P(Y | do(X=x), W=w, Z=z)
-                left_dists = []
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), W=w, Z=z)
                     left_query = Query.createInterventionalProb(
@@ -321,11 +321,11 @@ def verify_rule1_insertion_deletion_observation(
                         T_value=list(x_vals),
                         X_value=list(w_vals) + list(z_vals),
                     )
-                    left_prob = query_estimator.evaluate_query(scm, left_query)
-                    left_dists.append(left_prob)
+                    query_estimator.evaluate_query(scm, left_query)
+                left_data = query_estimator.raw_data
+                query_estimator.clear_raw_data()
 
                 # Build and evaluate P(Y | do(X=x), W=w)
-                right_dists = []
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), W=w)
                     right_query = Query.createInterventionalProb(
@@ -336,31 +336,16 @@ def verify_rule1_insertion_deletion_observation(
                         T_value=list(x_vals),
                         X_value=list(w_vals),
                     )
-                    right_prob = query_estimator.evaluate_query(scm, right_query)
-                    right_dists.append(right_prob)
-
-                # Skip if any value is NaN
-                if any(np.isnan(p) for p in left_dists) or any(
-                    np.isnan(p) for p in right_dists
-                ):
-                    skipped_values.append((x_vals, w_vals, z_vals))
-                    continue
-
-                # Remove indices where both distributions have 0.0
-                non_zero_indices = [
-                    i
-                    for i in range(len(left_dists))
-                    if not (left_dists[i] == 0.0 and right_dists[i] == 0.0)
-                ]
-
-                left_dists_filtered = [left_dists[i] for i in non_zero_indices]
-                right_dists_filtered = [right_dists[i] for i in non_zero_indices]
+                    query_estimator.evaluate_query(scm, right_query)
+                right_data = query_estimator.raw_data
+                query_estimator.clear_raw_data()
 
                 # Perform chi-square test
                 p_val, test_valid = perform_chi2_test(
-                    distribution_P=np.array(left_dists_filtered),
-                    distribution_Q=np.array(right_dists_filtered),
-                    n_samples=chi2_sample_size,
+                    left_data=left_data,
+                    right_data=right_data,
+                    Y=Y,
+                    Y_domain=Y_domain,
                 )
 
                 if test_valid:
@@ -368,6 +353,9 @@ def verify_rule1_insertion_deletion_observation(
                     value_combinations.append((x_vals, w_vals, z_vals))
                 else:
                     skipped_values.append((x_vals, w_vals, z_vals))
+
+    # Restore original setting
+    query_estimator.store_raw_data = original_store_raw_data
 
     # Apply Multiple-Comparison Correction
     if len(p_values) == 0:
@@ -444,7 +432,6 @@ def verify_rule2_action_observation_exchange(
     alpha: float = 0.05,
     correction: str = "BH",
     n_samples: int = 10000,
-    chi2_sample_size: int = 10000,
 ):
     """
     Verify Rule 2 of do-calculus: Action/observation exchange.
@@ -478,8 +465,6 @@ def verify_rule2_action_observation_exchange(
         - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
-    chi2_sample_size : int, default 10000
-        Number of samples to draw for chi-square test
 
     Returns
     -------
@@ -497,6 +482,10 @@ def verify_rule2_action_observation_exchange(
     """
     query_estimator.n_samples = n_samples
 
+    # Enable storing raw data for this verification
+    original_store_raw_data = query_estimator.store_raw_data
+    query_estimator.store_raw_data = True
+
     # Check d-separation in G_bar_X,underline_Z
     G_bar_X_underline_Z = build_modified_graph(
         scm, intervention_variables=X, observation_variables=Z
@@ -504,6 +493,9 @@ def verify_rule2_action_observation_exchange(
     d_separated = nx.d_separated(G_bar_X_underline_Z, {Y}, set(Z), set(X + W))
 
     if not d_separated:
+        # Restore original setting
+        query_estimator.store_raw_data = original_store_raw_data
+
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
@@ -537,7 +529,6 @@ def verify_rule2_action_observation_exchange(
         for w_vals in W_combinations:
             for z_vals in Z_combinations:
                 # Build and evaluate P(Y | do(X=x), do(Z=z), W=w)
-                left_dists = []
                 for y_val in Y_domain:
                     # Combine X and Z into a single intervention set
                     combined_intervention_vars = [scm.variables[x] for x in X] + [
@@ -554,11 +545,11 @@ def verify_rule2_action_observation_exchange(
                         T_value=combined_intervention_vals,
                         X_value=list(w_vals),
                     )
-                    left_prob = query_estimator.evaluate_query(scm, left_query)
-                    left_dists.append(left_prob)
+                    query_estimator.evaluate_query(scm, left_query)
+                left_data = query_estimator.raw_data
+                query_estimator.clear_raw_data()
 
                 # Build and evaluate P(Y | do(X=x), Z=z, W=w)
-                right_dists = []
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), Z=z, W=w)
                     right_query = Query.createInterventionalProb(
@@ -569,31 +560,16 @@ def verify_rule2_action_observation_exchange(
                         T_value=list(x_vals),
                         X_value=list(z_vals) + list(w_vals),
                     )
-                    right_prob = query_estimator.evaluate_query(scm, right_query)
-                    right_dists.append(right_prob)
-
-                # Skip if any value is NaN
-                if any(np.isnan(p) for p in left_dists) or any(
-                    np.isnan(p) for p in right_dists
-                ):
-                    skipped_values.append((x_vals, w_vals, z_vals))
-                    continue
-
-                # Remove indices where both distributions have 0.0
-                non_zero_indices = [
-                    i
-                    for i in range(len(left_dists))
-                    if not (left_dists[i] == 0.0 and right_dists[i] == 0.0)
-                ]
-
-                left_dists_filtered = [left_dists[i] for i in non_zero_indices]
-                right_dists_filtered = [right_dists[i] for i in non_zero_indices]
+                    query_estimator.evaluate_query(scm, right_query)
+                right_data = query_estimator.raw_data
+                query_estimator.clear_raw_data()
 
                 # Perform chi-square test
                 p_val, test_valid = perform_chi2_test(
-                    distribution_P=np.array(left_dists_filtered),
-                    distribution_Q=np.array(right_dists_filtered),
-                    n_samples=chi2_sample_size,
+                    left_data=left_data,
+                    right_data=right_data,
+                    Y=Y,
+                    Y_domain=Y_domain,
                 )
 
                 if test_valid:
@@ -601,6 +577,9 @@ def verify_rule2_action_observation_exchange(
                     value_combinations.append((x_vals, w_vals, z_vals))
                 else:
                     skipped_values.append((x_vals, w_vals, z_vals))
+
+    # Restore original setting
+    query_estimator.store_raw_data = original_store_raw_data
 
     # Apply Multiple-Comparison Correction
     if len(p_values) == 0:
@@ -677,7 +656,6 @@ def verify_rule3_insertion_deletion_action(
     alpha: float = 0.05,
     correction: str = "BH",
     n_samples: int = 10000,
-    chi2_sample_size: int = 10000,
 ):
     """
     Verify Rule 3 of do-calculus: Insertion/deletion of action.
@@ -713,8 +691,6 @@ def verify_rule3_insertion_deletion_action(
         - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
-    chi2_sample_size : int, default 10000
-        Number of samples to draw for chi-square test
 
     Returns
     -------
@@ -732,6 +708,10 @@ def verify_rule3_insertion_deletion_action(
         - z_w: the subset of Z that are not ancestors of W in G_bar_X
     """
     query_estimator.n_samples = n_samples
+
+    # Enable storing raw data for this verification
+    original_store_raw_data = query_estimator.store_raw_data
+    query_estimator.store_raw_data = True
 
     # First, build G_bar_X
     G_bar_X = build_modified_graph(scm, intervention_variables=X)
@@ -760,6 +740,9 @@ def verify_rule3_insertion_deletion_action(
     d_separated = nx.d_separated(G_bar_X_bar_Z_W, {Y}, set(Z), set(X + W))
 
     if not d_separated:
+        # Restore original setting
+        query_estimator.store_raw_data = original_store_raw_data
+
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
@@ -794,7 +777,6 @@ def verify_rule3_insertion_deletion_action(
         for w_vals in W_combinations:
             for z_vals in Z_combinations:
                 # Build and evaluate P(Y | do(X=x), do(Z=z), W=w)
-                left_dists = []
                 for y_val in Y_domain:
                     # Combine X and Z into a single intervention set
                     combined_intervention_vars = [scm.variables[x] for x in X] + [
@@ -811,11 +793,11 @@ def verify_rule3_insertion_deletion_action(
                         T_value=combined_intervention_vals,
                         X_value=list(w_vals),
                     )
-                    left_prob = query_estimator.evaluate_query(scm, left_query)
-                    left_dists.append(left_prob)
+                    query_estimator.evaluate_query(scm, left_query)
+                left_data = query_estimator.raw_data
+                query_estimator.clear_raw_data()
 
                 # Build and evaluate P(Y | do(X=x), W=w)
-                right_dists = []
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), W=w)
                     right_query = Query.createInterventionalProb(
@@ -826,31 +808,16 @@ def verify_rule3_insertion_deletion_action(
                         T_value=list(x_vals),
                         X_value=list(w_vals),
                     )
-                    right_prob = query_estimator.evaluate_query(scm, right_query)
-                    right_dists.append(right_prob)
-
-                # Skip if any value is NaN
-                if any(np.isnan(p) for p in left_dists) or any(
-                    np.isnan(p) for p in right_dists
-                ):
-                    skipped_values.append((x_vals, w_vals, z_vals))
-                    continue
-
-                # Remove indices where both distributions have 0.0
-                non_zero_indices = [
-                    i
-                    for i in range(len(left_dists))
-                    if not (left_dists[i] == 0.0 and right_dists[i] == 0.0)
-                ]
-
-                left_dists_filtered = [left_dists[i] for i in non_zero_indices]
-                right_dists_filtered = [right_dists[i] for i in non_zero_indices]
+                    query_estimator.evaluate_query(scm, right_query)
+                right_data = query_estimator.raw_data
+                query_estimator.clear_raw_data()
 
                 # Perform chi-square test
                 p_val, test_valid = perform_chi2_test(
-                    distribution_P=np.array(left_dists_filtered),
-                    distribution_Q=np.array(right_dists_filtered),
-                    n_samples=chi2_sample_size,
+                    left_data=left_data,
+                    right_data=right_data,
+                    Y=Y,
+                    Y_domain=Y_domain,
                 )
 
                 if test_valid:
@@ -858,6 +825,9 @@ def verify_rule3_insertion_deletion_action(
                     value_combinations.append((x_vals, w_vals, z_vals))
                 else:
                     skipped_values.append((x_vals, w_vals, z_vals))
+
+    # Restore original setting
+    query_estimator.store_raw_data = original_store_raw_data
 
     # Apply Multiple-Comparison Correction
     if len(p_values) == 0:
@@ -936,7 +906,6 @@ def verify_do_calculus(
     alpha: float = 0.05,
     correction: str = "BH",
     n_samples: int = 10000,
-    chi2_sample_size: int = 10000,
 ):
     """
     Verify all three rules of the do-calculus for the given variables.
@@ -967,8 +936,6 @@ def verify_do_calculus(
         - 'none'       : No correction is applied.
     n_samples : int, default 10000
         Number of samples for the query_estimator
-    chi2_sample_size : int, default 10000
-        Number of samples to draw for chi-square test
 
     Returns
     -------
@@ -986,7 +953,6 @@ def verify_do_calculus(
         alpha=alpha,
         correction=correction,
         n_samples=n_samples,
-        chi2_sample_size=chi2_sample_size,
     )
 
     rule2_results = verify_rule2_action_observation_exchange(
@@ -1000,7 +966,6 @@ def verify_do_calculus(
         alpha=alpha,
         correction=correction,
         n_samples=n_samples,
-        chi2_sample_size=chi2_sample_size,
     )
 
     rule3_results = verify_rule3_insertion_deletion_action(
@@ -1014,7 +979,6 @@ def verify_do_calculus(
         alpha=alpha,
         correction=correction,
         n_samples=n_samples,
-        chi2_sample_size=chi2_sample_size,
     )
 
     return {
@@ -1118,7 +1082,6 @@ if __name__ == "__main__":
         alpha=0.05,
         correction="BH",
         n_samples=10000,
-        chi2_sample_size=100000,
     )
 
     print("DO-CALCULUS VERIFICATION RESULTS:")
