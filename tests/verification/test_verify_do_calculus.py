@@ -106,7 +106,6 @@ def test_rule1_empty_graph():
         alpha=0.05,
         correction="BH",
         n_samples=50000,
-        chi2_sample_size=50000,
     )
 
     # In an empty graph, all nodes should be d-separated
@@ -165,7 +164,6 @@ def test_rule2_chain_graph():
             alpha=0.05,
             correction="BH",
             n_samples=5000,
-            chi2_sample_size=5000,
         )
 
         # Output the result for debugging
@@ -220,7 +218,6 @@ def test_rule3_fork_graph():
             alpha=0.05,
             correction="BH",
             n_samples=5000,
-            chi2_sample_size=5000,
         )
 
         # Output the result for debugging
@@ -274,7 +271,6 @@ def test_full_do_calculus_verification():
         alpha=0.05,
         correction="BH",
         n_samples=5000,
-        chi2_sample_size=5000,
     )
 
     # Verify that we get results for each rule
