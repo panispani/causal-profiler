@@ -7,10 +7,18 @@ from query import Query
 
 
 class QueryEstimator:
-    # TODO: this class could be static
-
-    def __init__(self, n_samples):
+    def __init__(self, n_samples, store_raw_data=False):
+        """
+        n_samples: int
+            How many samples to use to estimate a query
+        store_raw_data: bool
+            Whether to store in the class the data used to compute a query:
+            ONLY supported for interventional probabilities (used in verification)
+            TODO: this is easy to extend to all queries
+        """
         self.n_samples = n_samples
+        self.store_raw_data = store_raw_data
+        self.raw_data = {}  # Dictionary to store raw data for each query
 
     def reset_and_sample(self, scm: SCM, reset_noise: bool = True):
         """
@@ -43,6 +51,20 @@ class QueryEstimator:
             variable_id = variable.name
             mask &= np.all(data[variable_id] == target_value, axis=1)
         return mask
+
+    def clear_raw_data(self):
+        """
+        Clears all stored raw data.
+        """
+        self.raw_data = {}
+
+    def set_store_raw_data(self, value: bool):
+        """
+        Sets the store_raw_data flag and clears raw data if setting to False.
+        """
+        if not value and self.store_raw_data:
+            self.clear_raw_data()
+        self.store_raw_data = value
 
     def evaluate_ATE(self, scm: SCM, query: Query):
         """
@@ -215,6 +237,16 @@ class QueryEstimator:
         Y_variable_id = query.vars["Y"][0].name
         Y_value = query.vars_values["Y"][0]
         Y_values = data[Y_variable_id][mask]
+
+        # Store raw data if requested
+        if self.store_raw_data:
+            # Store only the latest data with a simple key
+            query_key = f"{Y_variable_id}_{Y_value}"
+            self.raw_data[query_key] = {
+                "Y_values": Y_values,
+                "Y_variable_id": Y_variable_id,
+                "Y_value": Y_value,
+            }
 
         # Remove the intervention otherwise the variable will never be able to be reset
         scm.remove_interventions(query.vars["T"])
