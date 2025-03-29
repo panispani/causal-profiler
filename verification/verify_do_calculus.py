@@ -124,6 +124,10 @@ def construct_contingency_table(left_data, right_data, Y, Y_domain):
 
         # If data exists in at least one, count occurrences, skip 0 occurences for chi2
         if left_Y_value_data is not None or right_Y_value_data is not None:
+            if left_Y_value_data is None:
+                left_Y_value_data = np.array([])
+            if right_Y_value_data is None:
+                right_Y_value_data = np.array([])
             # Count occurrences of this Y value in both datasets
             contingency[0, i] = np.sum(left_Y_value_data == y_val)
             contingency[1, i] = np.sum(right_Y_value_data == y_val)
