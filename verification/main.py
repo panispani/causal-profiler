@@ -103,6 +103,14 @@ PARAMETER_GRIDS = {
         "DATASET_SIZES": [50000],
         "SAMPLES_PER_COMBO": 5,
     },
+    "test7": {
+        "NUM_VARIABLES_LIST": [4, 5, 6],
+        "EDGES_RATIOS": [0.1, 0.4],
+        "NUM_CATEGORIES_LIST": [2, 5],
+        "NUM_NOISE_REGIONS_LIST": [5, 100],
+        "DATASET_SIZES": [50000],
+        "SAMPLES_PER_COMBO": 2,
+    },
 }
 
 # Default configuration
@@ -550,14 +558,6 @@ def main():
                                                                     variable_combos.append(
                                                                         (i, j, k, m)
                                                                     )
-
-                                        # Sample a few combinations to avoid excessive computation
-                                        # max_combos = 10
-                                        # if len(variable_combos) > max_combos:
-                                        #     random.shuffle(variable_combos)
-                                        #     variable_combos = variable_combos[
-                                        #         :max_combos
-                                        #     ]
 
                                         for i, j, k, m in variable_combos:
                                             Y = var_names[i]  # Target variable
