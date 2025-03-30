@@ -581,7 +581,6 @@ def main():
                                                 alpha=0.05,
                                                 correction="BH",
                                                 n_samples=10000,
-                                                chi2_sample_size=100000,
                                             )
                                             end_time = time.time()
                                             do_calculus_time_total += (
