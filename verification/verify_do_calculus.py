@@ -233,6 +233,11 @@ def verify_rule1_insertion_deletion_observation(
     If Y and Z are d-separated by X ∪ W in G_bar_X, then:
     P(Y | do(X), W, Z) = P(Y | do(X), W)
 
+    For each combination of X, W, Z values, a chi-square test is performed to compare
+    the distributions P(Y | do(X=x), W=w, Z=z) and P(Y | do(X=x), W=w).
+    Multiple testing correction is applied across all combinations to control the error rate.
+    The rule holds if fewer than 10% of the valid distributions show a significant difference.
+
     Parameters
     ----------
     query_estimator : object
@@ -251,7 +256,7 @@ def verify_rule1_insertion_deletion_observation(
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
     alpha : float, default 0.05
-        Significance level for the chi-square test
+        Significance level for the chi-square tests
     correction : str, default "BH"
         Multiple-comparison correction method:
         - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
@@ -265,14 +270,12 @@ def verify_rule1_insertion_deletion_observation(
     Dict
         Dictionary with test results including:
         - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X
-        - p_values: list of p-values for each value combination
-        - p_values_corrected: list of corrected p-values
-        - rejected: list of booleans indicating whether each test was rejected
-        - skipped_values: combinations that were skipped due to Koehler criterion
+        - distribution_results: list of results for each distribution (X,W,Z combination)
         - alpha: significance level
         - correction: correction method
-        - independence_accepted: whether the rule holds (few or no rejections)
-        - rejection_rate: fraction of tests that were rejected
+        - rule_holds: whether the rule holds (fewer than 10% of distributions rejected)
+        - rejection_rate: fraction of distributions that were rejected
+        - skipped_distributions: list of distributions that were skipped due to Koehler criterion
     """
     query_estimator.n_samples = n_samples
 
@@ -291,14 +294,12 @@ def verify_rule1_insertion_deletion_observation(
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
-            "p_values": [],
-            "p_values_corrected": None,
-            "rejected": [],
-            "skipped_values": [],
+            "distribution_results": [],
             "alpha": alpha,
             "correction": correction,
-            "independence_accepted": None,
+            "rule_holds": None,
             "rejection_rate": None,
+            "skipped_distributions": [],
         }
 
     # Extract domains
@@ -310,12 +311,11 @@ def verify_rule1_insertion_deletion_observation(
     # Get all value combinations
     X_combinations = list(product(*X_domains))
     W_combinations = list(product(*W_domains)) if W else [()]
-    Z_combinations = list(product(*Z_domains)) if Z else [()]
+    Z_combinations = list(product(*Z_domains))
 
     # For each combination of X, W, Z values, perform chi-square test
-    p_values = []
-    skipped_values = []
-    value_combinations = []
+    distribution_results = []
+    skipped_distributions = []
 
     for x_vals in X_combinations:
         for w_vals in W_combinations:
@@ -359,29 +359,36 @@ def verify_rule1_insertion_deletion_observation(
                 )
 
                 if test_valid:
-                    p_values.append(p_val)
-                    value_combinations.append((x_vals, w_vals, z_vals))
+                    distribution_results.append(
+                        {
+                            "x_vals": x_vals,
+                            "w_vals": w_vals,
+                            "z_vals": z_vals,
+                            "p_value": p_val,
+                        }
+                    )
                 else:
-                    skipped_values.append((x_vals, w_vals, z_vals))
+                    skipped_distributions.append((x_vals, w_vals, z_vals))
 
     # Restore original setting
     query_estimator.store_raw_data = original_store_raw_data
 
-    # Apply Multiple-Comparison Correction
-    if len(p_values) == 0:
+    # If no valid distributions, return early
+    if len(distribution_results) == 0:
         print(f"Warning: All tests were skipped for Rule 1. No valid tests.")
         return {
             "d_separation_holds": True,
-            "p_values": [],
-            "p_values_corrected": None,
-            "rejected": [],
-            "skipped_values": skipped_values,
-            "value_combinations": [],
+            "distribution_results": [],
+            "skipped_distributions": skipped_distributions,
             "alpha": alpha,
             "correction": correction,
-            "independence_accepted": None,
+            "rule_holds": None,
             "rejection_rate": None,
         }
+
+    # Apply Multiple-Comparison Correction across all distributions
+    # Extract p-values for correction
+    p_values = [result["p_value"] for result in distribution_results]
 
     if correction == "BH":
         rejected, p_values_corrected, _, _ = multipletests(
@@ -397,16 +404,24 @@ def verify_rule1_insertion_deletion_observation(
     else:
         raise ValueError(f"Unknown correction method: {correction}")
 
-    # Calculate rejection rate
+    # Update distribution results with corrected p-values and rejection status
+    for i, result in enumerate(distribution_results):
+        result["p_value_corrected"] = p_values_corrected[i]
+        result["rejected"] = rejected[i]
+
+    # Calculate rejection rate (fraction of distributions that were rejected)
     rejection_rate = np.mean(rejected)
 
     # Rule holds if rejection rate is low (e.g., < 10%)
-    independence_accepted = rejection_rate < 0.1
+    rule_holds = rejection_rate < 0.1
 
     # Warn if many tests were skipped
-    if len(skipped_values) > len(p_values) and len(p_values) > 0:
+    if (
+        len(skipped_distributions) > len(distribution_results)
+        and len(distribution_results) > 0
+    ):
         print(
-            f"Warning: {len(skipped_values)} tests were skipped for Rule 1 due to Koehler criterion."
+            f"Warning: {len(skipped_distributions)} tests were skipped for Rule 1 due to Koehler criterion."
         )
 
     # Warn if rejection rate is high
@@ -415,18 +430,11 @@ def verify_rule1_insertion_deletion_observation(
 
     return {
         "d_separation_holds": True,
-        "p_values": p_values,
-        "p_values_corrected": (
-            p_values_corrected.tolist()
-            if hasattr(p_values_corrected, "tolist")
-            else p_values_corrected
-        ),
-        "rejected": rejected.tolist() if hasattr(rejected, "tolist") else rejected,
-        "skipped_values": skipped_values,
-        "value_combinations": value_combinations,
+        "distribution_results": distribution_results,
+        "skipped_distributions": skipped_distributions,
         "alpha": alpha,
         "correction": correction,
-        "independence_accepted": independence_accepted,
+        "rule_holds": rule_holds,
         "rejection_rate": rejection_rate,
     }
 
@@ -449,6 +457,11 @@ def verify_rule2_action_observation_exchange(
     If Y and Z are d-separated by X ∪ W in G_bar_X,underline_Z, then:
     P(Y | do(X), do(Z), W) = P(Y | do(X), Z, W)
 
+    For each combination of X, W, Z values, a chi-square test is performed to compare
+    the distributions P(Y | do(X=x), do(Z=z), W=w) and P(Y | do(X=x), Z=z, W=w).
+    Multiple testing correction is applied across all combinations to control the error rate.
+    The rule holds if fewer than 10% of the valid distributions show a significant difference.
+
     Parameters
     ----------
     query_estimator : object
@@ -467,7 +480,7 @@ def verify_rule2_action_observation_exchange(
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
     alpha : float, default 0.05
-        Significance level for the chi-square test
+        Significance level for the chi-square tests
     correction : str, default "BH"
         Multiple-comparison correction method:
         - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
@@ -481,14 +494,12 @@ def verify_rule2_action_observation_exchange(
     Dict
         Dictionary with test results including:
         - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X,underline_Z
-        - p_values: list of p-values for each value combination
-        - p_values_corrected: list of corrected p-values
-        - rejected: list of booleans indicating whether each test was rejected
-        - skipped_values: combinations that were skipped due to Koehler criterion
+        - distribution_results: list of results for each distribution (X,W,Z combination)
         - alpha: significance level
         - correction: correction method
-        - independence_accepted: whether the rule holds (few or no rejections)
-        - rejection_rate: fraction of tests that were rejected
+        - rule_holds: whether the rule holds (fewer than 10% of distributions rejected)
+        - rejection_rate: fraction of distributions that were rejected
+        - skipped_distributions: list of distributions that were skipped due to Koehler criterion
     """
     query_estimator.n_samples = n_samples
 
@@ -509,14 +520,12 @@ def verify_rule2_action_observation_exchange(
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
-            "p_values": [],
-            "p_values_corrected": None,
-            "rejected": [],
-            "skipped_values": [],
+            "distribution_results": [],
             "alpha": alpha,
             "correction": correction,
-            "independence_accepted": None,
+            "rule_holds": None,
             "rejection_rate": None,
+            "skipped_distributions": [],
         }
 
     # Extract domains
@@ -531,9 +540,8 @@ def verify_rule2_action_observation_exchange(
     Z_combinations = list(product(*Z_domains))
 
     # For each combination of X, W, Z values, perform chi-square test
-    p_values = []
-    skipped_values = []
-    value_combinations = []
+    distribution_results = []
+    skipped_distributions = []
 
     for x_vals in X_combinations:
         for w_vals in W_combinations:
@@ -583,29 +591,36 @@ def verify_rule2_action_observation_exchange(
                 )
 
                 if test_valid:
-                    p_values.append(p_val)
-                    value_combinations.append((x_vals, w_vals, z_vals))
+                    distribution_results.append(
+                        {
+                            "x_vals": x_vals,
+                            "w_vals": w_vals,
+                            "z_vals": z_vals,
+                            "p_value": p_val,
+                        }
+                    )
                 else:
-                    skipped_values.append((x_vals, w_vals, z_vals))
+                    skipped_distributions.append((x_vals, w_vals, z_vals))
 
     # Restore original setting
     query_estimator.store_raw_data = original_store_raw_data
 
-    # Apply Multiple-Comparison Correction
-    if len(p_values) == 0:
+    # If no valid distributions, return early
+    if len(distribution_results) == 0:
         print(f"Warning: All tests were skipped for Rule 2. No valid tests.")
         return {
             "d_separation_holds": True,
-            "p_values": [],
-            "p_values_corrected": None,
-            "rejected": [],
-            "skipped_values": skipped_values,
-            "value_combinations": [],
+            "distribution_results": [],
+            "skipped_distributions": skipped_distributions,
             "alpha": alpha,
             "correction": correction,
-            "independence_accepted": None,
+            "rule_holds": None,
             "rejection_rate": None,
         }
+
+    # Apply Multiple-Comparison Correction across all distributions
+    # Extract p-values for correction
+    p_values = [result["p_value"] for result in distribution_results]
 
     if correction == "BH":
         rejected, p_values_corrected, _, _ = multipletests(
@@ -621,16 +636,24 @@ def verify_rule2_action_observation_exchange(
     else:
         raise ValueError(f"Unknown correction method: {correction}")
 
-    # Calculate rejection rate
+    # Update distribution results with corrected p-values and rejection status
+    for i, result in enumerate(distribution_results):
+        result["p_value_corrected"] = p_values_corrected[i]
+        result["rejected"] = rejected[i]
+
+    # Calculate rejection rate (fraction of distributions that were rejected)
     rejection_rate = np.mean(rejected)
 
     # Rule holds if rejection rate is low (e.g., < 10%)
-    independence_accepted = rejection_rate < 0.1
+    rule_holds = rejection_rate < 0.1
 
     # Warn if many tests were skipped
-    if len(skipped_values) > len(p_values) and len(p_values) > 0:
+    if (
+        len(skipped_distributions) > len(distribution_results)
+        and len(distribution_results) > 0
+    ):
         print(
-            f"Warning: {len(skipped_values)} tests were skipped for Rule 2 due to Koehler criterion."
+            f"Warning: {len(skipped_distributions)} tests were skipped for Rule 2 due to Koehler criterion."
         )
 
     # Warn if rejection rate is high
@@ -639,18 +662,11 @@ def verify_rule2_action_observation_exchange(
 
     return {
         "d_separation_holds": True,
-        "p_values": p_values,
-        "p_values_corrected": (
-            p_values_corrected.tolist()
-            if hasattr(p_values_corrected, "tolist")
-            else p_values_corrected
-        ),
-        "rejected": rejected.tolist() if hasattr(rejected, "tolist") else rejected,
-        "skipped_values": skipped_values,
-        "value_combinations": value_combinations,
+        "distribution_results": distribution_results,
+        "skipped_distributions": skipped_distributions,
         "alpha": alpha,
         "correction": correction,
-        "independence_accepted": independence_accepted,
+        "rule_holds": rule_holds,
         "rejection_rate": rejection_rate,
     }
 
@@ -675,6 +691,11 @@ def verify_rule3_insertion_deletion_action(
 
     where Z(W) is the set of Z variables that are not ancestors of any W in G_bar_X.
 
+    For each combination of X, W, Z values, a chi-square test is performed to compare
+    the distributions P(Y | do(X=x), do(Z=z), W=w) and P(Y | do(X=x), W=w).
+    Multiple testing correction is applied across all combinations to control the error rate.
+    The rule holds if fewer than 10% of the valid distributions show a significant difference.
+
     Parameters
     ----------
     query_estimator : object
@@ -693,7 +714,7 @@ def verify_rule3_insertion_deletion_action(
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
     alpha : float, default 0.05
-        Significance level for the chi-square test
+        Significance level for the chi-square tests
     correction : str, default "BH"
         Multiple-comparison correction method:
         - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
@@ -707,14 +728,12 @@ def verify_rule3_insertion_deletion_action(
     Dict
         Dictionary with test results including:
         - d_separation_holds: whether Y and Z are d-separated by X ∪ W in G_bar_X,bar_Z(W)
-        - p_values: list of p-values for each value combination
-        - p_values_corrected: list of corrected p-values
-        - rejected: list of booleans indicating whether each test was rejected
-        - skipped_values: combinations that were skipped due to Koehler criterion
+        - distribution_results: list of results for each distribution (X,W,Z combination)
         - alpha: significance level
         - correction: correction method
-        - independence_accepted: whether the rule holds (few or no rejections)
-        - rejection_rate: fraction of tests that were rejected
+        - rule_holds: whether the rule holds (fewer than 10% of distributions rejected)
+        - rejection_rate: fraction of distributions that were rejected
+        - skipped_distributions: list of distributions that were skipped due to Koehler criterion
         - z_w: the subset of Z that are not ancestors of W in G_bar_X
     """
     query_estimator.n_samples = n_samples
@@ -756,14 +775,12 @@ def verify_rule3_insertion_deletion_action(
         # If d-separation doesn't hold, rule doesn't apply
         return {
             "d_separation_holds": False,
-            "p_values": [],
-            "p_values_corrected": None,
-            "rejected": [],
-            "skipped_values": [],
+            "distribution_results": [],
             "alpha": alpha,
             "correction": correction,
-            "independence_accepted": None,
+            "rule_holds": None,
             "rejection_rate": None,
+            "skipped_distributions": [],
             "z_w": Z_W,
         }
 
@@ -779,9 +796,8 @@ def verify_rule3_insertion_deletion_action(
     Z_combinations = list(product(*Z_domains))
 
     # For each combination of X, W, Z values, perform chi-square test
-    p_values = []
-    skipped_values = []
-    value_combinations = []
+    distribution_results = []
+    skipped_distributions = []
 
     for x_vals in X_combinations:
         for w_vals in W_combinations:
@@ -831,30 +847,37 @@ def verify_rule3_insertion_deletion_action(
                 )
 
                 if test_valid:
-                    p_values.append(p_val)
-                    value_combinations.append((x_vals, w_vals, z_vals))
+                    distribution_results.append(
+                        {
+                            "x_vals": x_vals,
+                            "w_vals": w_vals,
+                            "z_vals": z_vals,
+                            "p_value": p_val,
+                        }
+                    )
                 else:
-                    skipped_values.append((x_vals, w_vals, z_vals))
+                    skipped_distributions.append((x_vals, w_vals, z_vals))
 
     # Restore original setting
     query_estimator.store_raw_data = original_store_raw_data
 
-    # Apply Multiple-Comparison Correction
-    if len(p_values) == 0:
+    # If no valid distributions, return early
+    if len(distribution_results) == 0:
         print(f"Warning: All tests were skipped for Rule 3. No valid tests.")
         return {
             "d_separation_holds": True,
-            "p_values": [],
-            "p_values_corrected": None,
-            "rejected": [],
-            "skipped_values": skipped_values,
-            "value_combinations": [],
+            "distribution_results": [],
+            "skipped_distributions": skipped_distributions,
             "alpha": alpha,
             "correction": correction,
-            "independence_accepted": None,
+            "rule_holds": None,
             "rejection_rate": None,
             "z_w": Z_W,
         }
+
+    # Apply Multiple-Comparison Correction across all distributions
+    # Extract p-values for correction
+    p_values = [result["p_value"] for result in distribution_results]
 
     if correction == "BH":
         rejected, p_values_corrected, _, _ = multipletests(
@@ -870,16 +893,24 @@ def verify_rule3_insertion_deletion_action(
     else:
         raise ValueError(f"Unknown correction method: {correction}")
 
-    # Calculate rejection rate
+    # Update distribution results with corrected p-values and rejection status
+    for i, result in enumerate(distribution_results):
+        result["p_value_corrected"] = p_values_corrected[i]
+        result["rejected"] = rejected[i]
+
+    # Calculate rejection rate (fraction of distributions that were rejected)
     rejection_rate = np.mean(rejected)
 
     # Rule holds if rejection rate is low (e.g., < 10%)
-    independence_accepted = rejection_rate < 0.1
+    rule_holds = rejection_rate < 0.1
 
     # Warn if many tests were skipped
-    if len(skipped_values) > len(p_values) and len(p_values) > 0:
+    if (
+        len(skipped_distributions) > len(distribution_results)
+        and len(distribution_results) > 0
+    ):
         print(
-            f"Warning: {len(skipped_values)} tests were skipped for Rule 3 due to Koehler criterion."
+            f"Warning: {len(skipped_distributions)} tests were skipped for Rule 3 due to Koehler criterion."
         )
 
     # Warn if rejection rate is high
@@ -888,18 +919,11 @@ def verify_rule3_insertion_deletion_action(
 
     return {
         "d_separation_holds": True,
-        "p_values": p_values,
-        "p_values_corrected": (
-            p_values_corrected.tolist()
-            if hasattr(p_values_corrected, "tolist")
-            else p_values_corrected
-        ),
-        "rejected": rejected.tolist() if hasattr(rejected, "tolist") else rejected,
-        "skipped_values": skipped_values,
-        "value_combinations": value_combinations,
+        "distribution_results": distribution_results,
+        "skipped_distributions": skipped_distributions,
         "alpha": alpha,
         "correction": correction,
-        "independence_accepted": independence_accepted,
+        "rule_holds": rule_holds,
         "rejection_rate": rejection_rate,
         "z_w": Z_W,
     }
@@ -920,6 +944,11 @@ def verify_do_calculus(
     """
     Verify all three rules of the do-calculus for the given variables.
 
+    For each rule and each combination of X, W, Z values, a chi-square test is performed
+    to compare the relevant distributions. Multiple testing correction is applied across
+    all combinations to control the error rate. A rule holds if fewer than 10% of valid
+    distributions show a significant difference.
+
     Parameters
     ----------
     query_estimator : object
@@ -938,7 +967,7 @@ def verify_do_calculus(
     data_dict : Dict[str, np.ndarray], optional
         If provided, extract unique values from this dataset
     alpha : float, default 0.05
-        Significance level for the chi-square test
+        Significance level for the chi-square tests
     correction : str, default "BH"
         Multiple-comparison correction method:
         - 'BH'         : Benjamini-Hochberg (controls false discovery rate)
@@ -950,7 +979,11 @@ def verify_do_calculus(
     Returns
     -------
     Dict
-        Dictionary with test results for all three rules
+        Dictionary with test results for all three rules:
+        - rule1_results: results for Rule 1 (insertion/deletion of observation)
+        - rule2_results: results for Rule 2 (action/observation exchange)
+        - rule3_results: results for Rule 3 (insertion/deletion of action)
+        - variables: dictionary containing the variable names used
     """
     rule1_results = verify_rule1_insertion_deletion_observation(
         query_estimator=query_estimator,
@@ -1100,9 +1133,7 @@ if __name__ == "__main__":
     print("\nRule 1 (Insertion/deletion of observation):")
     print(f"D-separation holds: {results['rule1_results']['d_separation_holds']}")
     if results["rule1_results"]["d_separation_holds"]:
-        print(
-            f"Independence accepted: {results['rule1_results']['independence_accepted']}"
-        )
+        print(f"Rule holds: {results['rule1_results']['rule_holds']}")
         print(f"Rejection rate: {results['rule1_results']['rejection_rate']:.4f}")
         print(f"Number of tests: {len(results['rule1_results']['p_values'])}")
         print(f"Number of rejections: {sum(results['rule1_results']['rejected'])}")
@@ -1113,9 +1144,7 @@ if __name__ == "__main__":
     print("\nRule 2 (Action/observation exchange):")
     print(f"D-separation holds: {results['rule2_results']['d_separation_holds']}")
     if results["rule2_results"]["d_separation_holds"]:
-        print(
-            f"Independence accepted: {results['rule2_results']['independence_accepted']}"
-        )
+        print(f"Rule holds: {results['rule2_results']['rule_holds']}")
         print(f"Rejection rate: {results['rule2_results']['rejection_rate']:.4f}")
         print(f"Rejected: {results['rule2_results']['rejected']}")
         print(f"Number of tests: {len(results['rule2_results']['p_values'])}")
@@ -1128,9 +1157,7 @@ if __name__ == "__main__":
     print(f"D-separation holds: {results['rule3_results']['d_separation_holds']}")
     if results["rule3_results"]["d_separation_holds"]:
         print(f"Z(W): {results['rule3_results'].get('z_w', [])}")
-        print(
-            f"Independence accepted: {results['rule3_results']['independence_accepted']}"
-        )
+        print(f"Rule holds: {results['rule3_results']['rule_holds']}")
         print(f"Rejection rate: {results['rule3_results']['rejection_rate']:.4f}")
         print(f"Number of tests: {len(results['rule3_results']['p_values'])}")
         print(f"Number of rejections: {sum(results['rule3_results']['rejected'])}")

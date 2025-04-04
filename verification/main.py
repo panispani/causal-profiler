@@ -630,17 +630,17 @@ def main():
                                             if do_calculus_res["rule1_results"][
                                                 "d_separation_holds"
                                             ]:
-                                                indep = do_calculus_res[
+                                                rule_holds = do_calculus_res[
                                                     "rule1_results"
-                                                ].get("independence_accepted")
+                                                ].get("rule_holds")
                                                 rej_rate = do_calculus_res[
                                                     "rule1_results"
                                                 ].get("rejection_rate")
                                                 do_calculus_rec.update(
                                                     {
-                                                        "rule1_independence": (
-                                                            indep
-                                                            if indep is not None
+                                                        "rule1_rule_holds": (
+                                                            rule_holds
+                                                            if rule_holds is not None
                                                             else False
                                                         ),
                                                         "rule1_rejection_rate": (
@@ -654,17 +654,17 @@ def main():
                                             if do_calculus_res["rule2_results"][
                                                 "d_separation_holds"
                                             ]:
-                                                indep = do_calculus_res[
+                                                rule_holds = do_calculus_res[
                                                     "rule2_results"
-                                                ].get("independence_accepted")
+                                                ].get("rule_holds")
                                                 rej_rate = do_calculus_res[
                                                     "rule2_results"
                                                 ].get("rejection_rate")
                                                 do_calculus_rec.update(
                                                     {
-                                                        "rule2_independence": (
-                                                            indep
-                                                            if indep is not None
+                                                        "rule2_rule_holds": (
+                                                            rule_holds
+                                                            if rule_holds is not None
                                                             else False
                                                         ),
                                                         "rule2_rejection_rate": (
@@ -678,17 +678,17 @@ def main():
                                             if do_calculus_res["rule3_results"][
                                                 "d_separation_holds"
                                             ]:
-                                                indep = do_calculus_res[
+                                                rule_holds = do_calculus_res[
                                                     "rule3_results"
-                                                ].get("independence_accepted")
+                                                ].get("rule_holds")
                                                 rej_rate = do_calculus_res[
                                                     "rule3_results"
                                                 ].get("rejection_rate")
                                                 do_calculus_rec.update(
                                                     {
-                                                        "rule3_independence": (
-                                                            indep
-                                                            if indep is not None
+                                                        "rule3_rule_holds": (
+                                                            rule_holds
+                                                            if rule_holds is not None
                                                             else False
                                                         ),
                                                         "rule3_rejection_rate": (
@@ -783,42 +783,36 @@ def main():
         rule2_successes = 0
         rule3_successes = 0
 
-        if rule1_tests > 0 and "rule1_independence" in l2_do_calculus_df.columns:
+        if rule1_tests > 0 and "rule1_rule_holds" in l2_do_calculus_df.columns:
             # Handle both boolean and numeric types
-            if l2_do_calculus_df["rule1_independence"].dtype == bool:
-                rule1_successes = l2_do_calculus_df["rule1_independence"].sum()
+            if l2_do_calculus_df["rule1_rule_holds"].dtype == bool:
+                rule1_successes = l2_do_calculus_df["rule1_rule_holds"].sum()
             else:
-                rule1_successes = (
-                    l2_do_calculus_df["rule1_independence"] == True
-                ).sum()
+                rule1_successes = (l2_do_calculus_df["rule1_rule_holds"] == True).sum()
 
             if rule1_tests > 0:
                 print(
                     f"Do-Calculus Rule 1: {rule1_successes}/{rule1_tests} tests passed ({100*rule1_successes/rule1_tests:.2f}%)"
                 )
 
-        if rule2_tests > 0 and "rule2_independence" in l2_do_calculus_df.columns:
+        if rule2_tests > 0 and "rule2_rule_holds" in l2_do_calculus_df.columns:
             # Handle both boolean and numeric types
-            if l2_do_calculus_df["rule2_independence"].dtype == bool:
-                rule2_successes = l2_do_calculus_df["rule2_independence"].sum()
+            if l2_do_calculus_df["rule2_rule_holds"].dtype == bool:
+                rule2_successes = l2_do_calculus_df["rule2_rule_holds"].sum()
             else:
-                rule2_successes = (
-                    l2_do_calculus_df["rule2_independence"] == True
-                ).sum()
+                rule2_successes = (l2_do_calculus_df["rule2_rule_holds"] == True).sum()
 
             if rule2_tests > 0:
                 print(
                     f"Do-Calculus Rule 2: {rule2_successes}/{rule2_tests} tests passed ({100*rule2_successes/rule2_tests:.2f}%)"
                 )
 
-        if rule3_tests > 0 and "rule3_independence" in l2_do_calculus_df.columns:
+        if rule3_tests > 0 and "rule3_rule_holds" in l2_do_calculus_df.columns:
             # Handle both boolean and numeric types
-            if l2_do_calculus_df["rule3_independence"].dtype == bool:
-                rule3_successes = l2_do_calculus_df["rule3_independence"].sum()
+            if l2_do_calculus_df["rule3_rule_holds"].dtype == bool:
+                rule3_successes = l2_do_calculus_df["rule3_rule_holds"].sum()
             else:
-                rule3_successes = (
-                    l2_do_calculus_df["rule3_independence"] == True
-                ).sum()
+                rule3_successes = (l2_do_calculus_df["rule3_rule_holds"] == True).sum()
 
             if rule3_tests > 0:
                 print(
