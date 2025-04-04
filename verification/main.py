@@ -962,60 +962,158 @@ def main():
         # For Data CI tests
         total_tests = len(l1_data_ci_df)
         if total_tests > 0:
-            # Count passed tests (independence accepted)
-            passed = (
-                l1_data_ci_df["independence_accepted"].sum()
-                if l1_data_ci_df["independence_accepted"].dtype == bool
-                else l1_data_ci_df[
-                    l1_data_ci_df["independence_accepted"] == True
-                ].shape[0]
+            # Initialize dictionaries to track metrics by C_set size
+            c_set_sizes = {}
+
+            # Initialize a record for the overall results
+            overall_metrics = {
+                "total": 0,
+                "passed": 0,
+                "failed": 0,
+                "skipped": 0,
+                "total_distributions": 0,
+                "total_skipped_distributions": 0,
+                "total_passed_distributions": 0,
+                "total_failed_distributions": 0,
+            }
+
+            # Process each test record to calculate metrics by C_set size
+            for i, rec in enumerate(l1_data_ci_records):
+                # Determine the size of C_set for this test
+                c_set_size = None
+                try:
+                    # Try to extract C_set from filename if it exists
+                    if "C" in rec and isinstance(rec["C"], list):
+                        c_set_size = len(rec["C"])
+                    # If not found, we'll calculate it based on the actual distributions
+                    elif "distribution_results" in rec and rec["distribution_results"]:
+                        # Get first key which is a tuple of C values
+                        first_key = next(iter(rec["distribution_results"]))
+                        c_set_size = (
+                            len(first_key) if isinstance(first_key, tuple) else 1
+                        )
+                    elif (
+                        "skipped_distributions" in rec and rec["skipped_distributions"]
+                    ):
+                        first_key = next(iter(rec["skipped_distributions"]))
+                        c_set_size = (
+                            len(first_key) if isinstance(first_key, tuple) else 1
+                        )
+                    else:
+                        # If C_set size cannot be determined, use "Unknown"
+                        c_set_size = "Unknown"
+                except (KeyError, StopIteration):
+                    c_set_size = "Unknown"
+
+                # Initialize metrics for this C_set size if it doesn't exist
+                if c_set_size not in c_set_sizes:
+                    c_set_sizes[c_set_size] = {
+                        "total": 0,
+                        "passed": 0,
+                        "failed": 0,
+                        "skipped": 0,
+                        "total_distributions": 0,
+                        "total_skipped_distributions": 0,
+                        "total_passed_distributions": 0,
+                        "total_failed_distributions": 0,
+                    }
+
+                # Increment total for this C_set size
+                c_set_sizes[c_set_size]["total"] += 1
+                overall_metrics["total"] += 1
+
+                # Check test result (independence accepted/rejected/skipped)
+                if "independence_accepted" in rec:
+                    if rec["independence_accepted"] is None:
+                        c_set_sizes[c_set_size]["skipped"] += 1
+                        overall_metrics["skipped"] += 1
+                    elif rec["independence_accepted"] is True:
+                        c_set_sizes[c_set_size]["passed"] += 1
+                        overall_metrics["passed"] += 1
+                    else:
+                        c_set_sizes[c_set_size]["failed"] += 1
+                        overall_metrics["failed"] += 1
+
+                # Count distributions
+                if "distribution_results" in rec:
+                    dist_results = rec["distribution_results"]
+                    n_distributions = len(dist_results)
+                    c_set_sizes[c_set_size]["total_distributions"] += n_distributions
+                    overall_metrics["total_distributions"] += n_distributions
+
+                    # Count passed and failed at the distribution level
+                    for result in dist_results.values():
+                        if not result["rejected"]:
+                            c_set_sizes[c_set_size]["total_passed_distributions"] += 1
+                            overall_metrics["total_passed_distributions"] += 1
+                        else:
+                            c_set_sizes[c_set_size]["total_failed_distributions"] += 1
+                            overall_metrics["total_failed_distributions"] += 1
+
+                # Count skipped distributions
+                if "skipped_distributions" in rec:
+                    n_skipped = len(rec["skipped_distributions"])
+                    c_set_sizes[c_set_size]["total_skipped_distributions"] += n_skipped
+                    overall_metrics["total_skipped_distributions"] += n_skipped
+                    c_set_sizes[c_set_size][
+                        "total_distributions"
+                    ] += n_skipped  # Count skipped as part of total
+                    overall_metrics["total_distributions"] += n_skipped
+
+            # Print rows for each C_set size
+            for c_size, metrics in sorted(c_set_sizes.items()):
+                # Calculate rejection rate
+                valid_tests = metrics["total"] - metrics["skipped"]
+                rejection_rate = (
+                    (metrics["failed"] / valid_tests) * 100 if valid_tests > 0 else 0.0
+                )
+
+                # Construct label based on C_set size
+                if c_size == "Unknown":
+                    label = "Data CI (Unknown C size)"
+                else:
+                    label = f"Data CI (|C| = {c_size})"
+
+                # Print row
+                print(
+                    row_format.format(
+                        label,
+                        str(metrics["total"]),
+                        str(metrics["passed"]),
+                        str(metrics["failed"]),
+                        str(metrics["skipped"]),
+                        str(metrics["total_distributions"]),
+                        str(metrics["total_skipped_distributions"]),
+                        str(metrics["total_passed_distributions"]),
+                        str(metrics["total_failed_distributions"]),
+                        f"{rejection_rate:.2f}%",
+                    )
+                )
+
+            # Print overall row
+            valid_tests = overall_metrics["total"] - overall_metrics["skipped"]
+            rejection_rate = (
+                (overall_metrics["failed"] / valid_tests) * 100
+                if valid_tests > 0
+                else 0.0
             )
 
-            # Count skipped tests (where independence_accepted is None)
-            skipped = l1_data_ci_df["independence_accepted"].isna().sum()
+            # Print a separator line
+            print("-" * 80)
 
-            # Count failed tests
-            failed = total_tests - passed - skipped
-
-            # Sum the total number of distributions and skipped distributions across all tests
-            total_distributions = 0
-            total_skipped_distributions = 0
-            total_passed_distributions = 0
-            total_failed_distributions = 0
-
-            for rec in l1_data_ci_records:
-                if "distribution_results" in rec:
-                    total_distributions += len(rec["distribution_results"])
-                    # Count passed and failed at the distribution level
-                    for result in rec["distribution_results"].values():
-                        if not result["rejected"]:
-                            total_passed_distributions += 1
-                        else:
-                            total_failed_distributions += 1
-
-                if "skipped_distributions" in rec:
-                    total_skipped_distributions += len(rec["skipped_distributions"])
-                    total_distributions += len(
-                        rec["skipped_distributions"]
-                    )  # Count skipped as part of total
-
-            # Calculate rejection rate
-            valid_tests = total_tests - skipped
-            rejection_rate = (failed / valid_tests) * 100 if valid_tests > 0 else 0.0
-
-            # Print row
+            # Print overall row
             print(
                 row_format.format(
-                    "Data Conditional Independence",
-                    str(total_tests),
-                    str(passed),
-                    str(failed),
-                    str(skipped),
-                    str(total_distributions),
-                    str(total_skipped_distributions),
-                    str(total_passed_distributions),
-                    str(total_failed_distributions),
-                    f"{rejection_rate:.2f}%",  # Format as percentage with 2 decimal places
+                    "Data CI (All C sizes)",
+                    str(overall_metrics["total"]),
+                    str(overall_metrics["passed"]),
+                    str(overall_metrics["failed"]),
+                    str(overall_metrics["skipped"]),
+                    str(overall_metrics["total_distributions"]),
+                    str(overall_metrics["total_skipped_distributions"]),
+                    str(overall_metrics["total_passed_distributions"]),
+                    str(overall_metrics["total_failed_distributions"]),
+                    f"{rejection_rate:.2f}%",
                 )
             )
 
@@ -1023,67 +1121,174 @@ def main():
         if not l1_estimator_ci_df.empty:
             total_tests = len(l1_estimator_ci_df)
             if total_tests > 0:
-                # Count passed tests (independence accepted)
-                passed = (
-                    l1_estimator_ci_df["independence_accepted"].sum()
-                    if l1_estimator_ci_df["independence_accepted"].dtype == bool
-                    else l1_estimator_ci_df[
-                        l1_estimator_ci_df["independence_accepted"] == True
-                    ].shape[0]
-                )
+                # Initialize dictionaries to track metrics by C_set size
+                est_c_set_sizes = {}
 
-                # Count skipped tests (where independence_accepted is None)
-                skipped = l1_estimator_ci_df["independence_accepted"].isna().sum()
+                # Initialize a record for the overall results
+                est_overall_metrics = {
+                    "total": 0,
+                    "passed": 0,
+                    "failed": 0,
+                    "skipped": 0,
+                    "total_distributions": 0,
+                    "total_skipped_distributions": 0,
+                    "total_passed_distributions": 0,
+                    "total_failed_distributions": 0,
+                }
 
-                # Count failed tests
-                failed = total_tests - passed - skipped
+                # Process each test record to calculate metrics by C_set size
+                for i, rec in enumerate(l1_estimator_ci_records):
+                    # Determine the size of C_set for this test
+                    c_set_size = None
+                    try:
+                        # Try to extract C_set from C_values if it exists
+                        if "C_values" in rec and rec["C_values"]:
+                            first_value = (
+                                rec["C_values"][0] if rec["C_values"] else None
+                            )
+                            c_set_size = (
+                                len(first_value)
+                                if isinstance(first_value, tuple)
+                                else 1
+                            )
+                        elif "skipped_c_values" in rec and rec["skipped_c_values"]:
+                            first_value = (
+                                rec["skipped_c_values"][0]
+                                if rec["skipped_c_values"]
+                                else None
+                            )
+                            c_set_size = (
+                                len(first_value)
+                                if isinstance(first_value, tuple)
+                                else 1
+                            )
+                        else:
+                            # If C_set size cannot be determined, use "Unknown"
+                            c_set_size = "Unknown"
+                    except (KeyError, IndexError, TypeError):
+                        c_set_size = "Unknown"
 
-                # Sum the total number of distributions and skipped distributions across all tests
-                total_distributions = 0
-                total_skipped_distributions = 0
-                total_passed_distributions = 0
-                total_failed_distributions = 0
+                    # Initialize metrics for this C_set size if it doesn't exist
+                    if c_set_size not in est_c_set_sizes:
+                        est_c_set_sizes[c_set_size] = {
+                            "total": 0,
+                            "passed": 0,
+                            "failed": 0,
+                            "skipped": 0,
+                            "total_distributions": 0,
+                            "total_skipped_distributions": 0,
+                            "total_passed_distributions": 0,
+                            "total_failed_distributions": 0,
+                        }
 
-                for rec in l1_estimator_ci_records:
+                    # Increment total for this C_set size
+                    est_c_set_sizes[c_set_size]["total"] += 1
+                    est_overall_metrics["total"] += 1
+
+                    # Check test result (independence accepted/rejected/skipped)
+                    if "independence_accepted" in rec:
+                        if rec["independence_accepted"] is None:
+                            est_c_set_sizes[c_set_size]["skipped"] += 1
+                            est_overall_metrics["skipped"] += 1
+                        elif rec["independence_accepted"] is True:
+                            est_c_set_sizes[c_set_size]["passed"] += 1
+                            est_overall_metrics["passed"] += 1
+                        else:
+                            est_c_set_sizes[c_set_size]["failed"] += 1
+                            est_overall_metrics["failed"] += 1
+
+                    # Process C values and their JS divergences
                     if "C_values" in rec and "js_divergences" in rec:
-                        # For each C value, check if its JS divergence is below the threshold
                         threshold = rec.get("threshold", 0.05)
                         c_values = rec.get("C_values", [])
                         js_values = rec.get("js_divergences", [])
 
                         for i, js_val in enumerate(js_values):
                             if i < len(c_values):  # Make sure we're within bounds
-                                total_distributions += 1
+                                est_c_set_sizes[c_set_size]["total_distributions"] += 1
+                                est_overall_metrics["total_distributions"] += 1
                                 if js_val <= threshold:
-                                    total_passed_distributions += 1
+                                    est_c_set_sizes[c_set_size][
+                                        "total_passed_distributions"
+                                    ] += 1
+                                    est_overall_metrics[
+                                        "total_passed_distributions"
+                                    ] += 1
                                 else:
-                                    total_failed_distributions += 1
+                                    est_c_set_sizes[c_set_size][
+                                        "total_failed_distributions"
+                                    ] += 1
+                                    est_overall_metrics[
+                                        "total_failed_distributions"
+                                    ] += 1
 
+                    # Count skipped distributions
                     if "skipped_c_values" in rec:
-                        total_skipped_distributions += len(rec["skipped_c_values"])
-                        total_distributions += len(
-                            rec["skipped_c_values"]
-                        )  # Count skipped as part of total
+                        n_skipped = len(rec["skipped_c_values"])
+                        est_c_set_sizes[c_set_size][
+                            "total_skipped_distributions"
+                        ] += n_skipped
+                        est_overall_metrics["total_skipped_distributions"] += n_skipped
+                        est_c_set_sizes[c_set_size]["total_distributions"] += n_skipped
+                        est_overall_metrics["total_distributions"] += n_skipped
 
-                # Calculate rejection rate
-                valid_tests = total_tests - skipped
+                # Print rows for each C_set size
+                for c_size, metrics in sorted(est_c_set_sizes.items()):
+                    # Calculate rejection rate
+                    valid_tests = metrics["total"] - metrics["skipped"]
+                    rejection_rate = (
+                        (metrics["failed"] / valid_tests) * 100
+                        if valid_tests > 0
+                        else 0.0
+                    )
+
+                    # Construct label based on C_set size
+                    if c_size == "Unknown":
+                        label = "Estimator CI (Unknown C size)"
+                    else:
+                        label = f"Estimator CI (|C| = {c_size})"
+
+                    # Print row
+                    print(
+                        row_format.format(
+                            label,
+                            str(metrics["total"]),
+                            str(metrics["passed"]),
+                            str(metrics["failed"]),
+                            str(metrics["skipped"]),
+                            str(metrics["total_distributions"]),
+                            str(metrics["total_skipped_distributions"]),
+                            str(metrics["total_passed_distributions"]),
+                            str(metrics["total_failed_distributions"]),
+                            f"{rejection_rate:.2f}%",
+                        )
+                    )
+
+                # Print a separator line
+                print("-" * 80)
+
+                # Print overall row for Estimator CI
+                valid_tests = (
+                    est_overall_metrics["total"] - est_overall_metrics["skipped"]
+                )
                 rejection_rate = (
-                    (failed / valid_tests) * 100 if valid_tests > 0 else 0.0
+                    (est_overall_metrics["failed"] / valid_tests) * 100
+                    if valid_tests > 0
+                    else 0.0
                 )
 
-                # Print row
                 print(
                     row_format.format(
-                        "Estimator Conditional Independence",
-                        str(total_tests),
-                        str(passed),
-                        str(failed),
-                        str(skipped),
-                        str(total_distributions),
-                        str(total_skipped_distributions),
-                        str(total_passed_distributions),
-                        str(total_failed_distributions),
-                        f"{rejection_rate:.2f}%",  # Format as percentage with 2 decimal places
+                        "Estimator CI (All C sizes)",
+                        str(est_overall_metrics["total"]),
+                        str(est_overall_metrics["passed"]),
+                        str(est_overall_metrics["failed"]),
+                        str(est_overall_metrics["skipped"]),
+                        str(est_overall_metrics["total_distributions"]),
+                        str(est_overall_metrics["total_skipped_distributions"]),
+                        str(est_overall_metrics["total_passed_distributions"]),
+                        str(est_overall_metrics["total_failed_distributions"]),
+                        f"{rejection_rate:.2f}%",
                     )
                 )
 
