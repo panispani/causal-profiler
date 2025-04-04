@@ -188,9 +188,11 @@ def verify_data_conditional_independence(
         rejection_rate = (
             rejections / len(distribution_results) if distribution_results else 0
         )
-        independence_accepted = (
-            rejection_rate == 0
-        )  # Consider rule holds only if no rejection
+
+        # Random noise in finite samples may still cause a small number of false rejections
+        # Use higher number of categories to defend against this artifact, for example
+        # If |C| = 1 and the variable is binary, a single test will cause this to fail.
+        independence_accepted = rejection_rate < 0.05
 
     # Construct results dictionary
     result_dict = {
