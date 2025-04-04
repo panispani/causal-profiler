@@ -415,6 +415,9 @@ def main():
                                                             "alpha",
                                                             "correction",
                                                             "independence_accepted",
+                                                            "distribution_results",
+                                                            "skipped_distributions",
+                                                            "rejection_rate",
                                                         ]
                                                         # "test_type": "data_cond_indep",
                                                         # "A": A_name,
@@ -472,6 +475,9 @@ def main():
                                                             "threshold",
                                                             "aggregation_method",
                                                             "num_queries",
+                                                            "C_values",
+                                                            "skipped_c_values",
+                                                            "js_divergences",
                                                         ]
                                                         # "test_type": "est_cond_indep",
                                                         # "A": A_name,
@@ -921,6 +927,165 @@ def main():
                     f"{rejection_rate:.2f}%",  # Format as percentage with 2 decimal places
                 )
             )
+
+        print("=" * 80)
+
+    # Print summary table for data conditional independence tests
+    if not l1_data_ci_df.empty:
+        print("\n" + "=" * 80)
+        print("CONDITIONAL INDEPENDENCE TESTS SUMMARY TABLE")
+        print("=" * 80)
+
+        # Print header
+        header = [
+            "Test Type",
+            "Total Tests",
+            "Passed",
+            "Failed",
+            "Skipped",
+            "Total Distributions",
+            "Total Skipped",
+            "Total Passed",
+            "Total Failed",
+            "Rejection Rate",
+        ]
+        header_format = (
+            "{:<30} {:<12} {:<12} {:<12} {:<12} {:<18} {:<15} {:<15} {:<15} {:<12}"
+        )
+        row_format = (
+            "{:<30} {:<12} {:<12} {:<12} {:<12} {:<18} {:<15} {:<15} {:<15} {:<12}"
+        )
+
+        print(header_format.format(*header))
+        print("-" * 80)
+
+        # For Data CI tests
+        total_tests = len(l1_data_ci_df)
+        if total_tests > 0:
+            # Count passed tests (independence accepted)
+            passed = (
+                l1_data_ci_df["independence_accepted"].sum()
+                if l1_data_ci_df["independence_accepted"].dtype == bool
+                else l1_data_ci_df[
+                    l1_data_ci_df["independence_accepted"] == True
+                ].shape[0]
+            )
+
+            # Count skipped tests (where independence_accepted is None)
+            skipped = l1_data_ci_df["independence_accepted"].isna().sum()
+
+            # Count failed tests
+            failed = total_tests - passed - skipped
+
+            # Sum the total number of distributions and skipped distributions across all tests
+            total_distributions = 0
+            total_skipped_distributions = 0
+            total_passed_distributions = 0
+            total_failed_distributions = 0
+
+            for rec in l1_data_ci_records:
+                if "distribution_results" in rec:
+                    total_distributions += len(rec["distribution_results"])
+                    # Count passed and failed at the distribution level
+                    for result in rec["distribution_results"].values():
+                        if not result["rejected"]:
+                            total_passed_distributions += 1
+                        else:
+                            total_failed_distributions += 1
+
+                if "skipped_distributions" in rec:
+                    total_skipped_distributions += len(rec["skipped_distributions"])
+                    total_distributions += len(
+                        rec["skipped_distributions"]
+                    )  # Count skipped as part of total
+
+            # Calculate rejection rate
+            valid_tests = total_tests - skipped
+            rejection_rate = (failed / valid_tests) * 100 if valid_tests > 0 else 0.0
+
+            # Print row
+            print(
+                row_format.format(
+                    "Data Conditional Independence",
+                    str(total_tests),
+                    str(passed),
+                    str(failed),
+                    str(skipped),
+                    str(total_distributions),
+                    str(total_skipped_distributions),
+                    str(total_passed_distributions),
+                    str(total_failed_distributions),
+                    f"{rejection_rate:.2f}%",  # Format as percentage with 2 decimal places
+                )
+            )
+
+        # For Estimator CI tests
+        if not l1_estimator_ci_df.empty:
+            total_tests = len(l1_estimator_ci_df)
+            if total_tests > 0:
+                # Count passed tests (independence accepted)
+                passed = (
+                    l1_estimator_ci_df["independence_accepted"].sum()
+                    if l1_estimator_ci_df["independence_accepted"].dtype == bool
+                    else l1_estimator_ci_df[
+                        l1_estimator_ci_df["independence_accepted"] == True
+                    ].shape[0]
+                )
+
+                # Count skipped tests (where independence_accepted is None)
+                skipped = l1_estimator_ci_df["independence_accepted"].isna().sum()
+
+                # Count failed tests
+                failed = total_tests - passed - skipped
+
+                # Sum the total number of distributions and skipped distributions across all tests
+                total_distributions = 0
+                total_skipped_distributions = 0
+                total_passed_distributions = 0
+                total_failed_distributions = 0
+
+                for rec in l1_estimator_ci_records:
+                    if "C_values" in rec and "js_divergences" in rec:
+                        # For each C value, check if its JS divergence is below the threshold
+                        threshold = rec.get("threshold", 0.05)
+                        c_values = rec.get("C_values", [])
+                        js_values = rec.get("js_divergences", [])
+
+                        for i, js_val in enumerate(js_values):
+                            if i < len(c_values):  # Make sure we're within bounds
+                                total_distributions += 1
+                                if js_val <= threshold:
+                                    total_passed_distributions += 1
+                                else:
+                                    total_failed_distributions += 1
+
+                    if "skipped_c_values" in rec:
+                        total_skipped_distributions += len(rec["skipped_c_values"])
+                        total_distributions += len(
+                            rec["skipped_c_values"]
+                        )  # Count skipped as part of total
+
+                # Calculate rejection rate
+                valid_tests = total_tests - skipped
+                rejection_rate = (
+                    (failed / valid_tests) * 100 if valid_tests > 0 else 0.0
+                )
+
+                # Print row
+                print(
+                    row_format.format(
+                        "Estimator Conditional Independence",
+                        str(total_tests),
+                        str(passed),
+                        str(failed),
+                        str(skipped),
+                        str(total_distributions),
+                        str(total_skipped_distributions),
+                        str(total_passed_distributions),
+                        str(total_failed_distributions),
+                        f"{rejection_rate:.2f}%",  # Format as percentage with 2 decimal places
+                    )
+                )
 
         print("=" * 80)
 
