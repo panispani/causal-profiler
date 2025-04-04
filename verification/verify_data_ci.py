@@ -38,14 +38,12 @@ def verify_data_conditional_independence(
     -------
     result_dict : dict
         Dictionary with test results:
-        - 'unique_c_values': list of unique C value combinations tested
-        - 'pvals_raw': raw p-values (before correction)
-        - 'pvals_corrected': p-values after multiple testing correction (or None if no correction)
-        - 'reject_mask': boolean list (True if test is rejected at level alpha, False otherwise)
-        - 'skipped_c_values': list of C values where the Koehler criterion failed
-        - 'alpha': significance level
-        - 'correction': correction method used
-        - 'independence_accepted': Boolean (True if conditional independence is accepted)
+        - 'distribution_results': Dict mapping each C combination to test results (p_value, rejected, etc.)
+        - 'skipped_distributions': List of C values where the test was skipped (e.g., Koehler criterion failed)
+        - 'alpha': Significance level used
+        - 'correction': Correction method used
+        - 'independence_accepted': Boolean indicating if conditional independence holds (True if independence is accepted)
+        - 'rejection_rate': Fraction of distributions for which independence was rejected
     """
 
     # Convert input to numpy arrays
@@ -67,12 +65,17 @@ def verify_data_conditional_independence(
         df[C_set].drop_duplicates().itertuples(index=False, name=None)
     )
 
-    pvals = []
-    skipped_c_values = []  # Stores C values where the Koehler criterion fails
+    # Initialize results structure
+    distribution_results = {}
+    skipped_distributions = []
     failed_koehler_tests = 0
     total_tests = len(unique_c_values)
 
-    for c_tuple in unique_c_values:
+    # Store raw p-values for multiple testing correction
+    raw_pvals = []
+    c_value_to_index = {}  # Map C value to index in raw_pvals list
+
+    for i, c_tuple in enumerate(unique_c_values):
         # Subset data where C variables match this specific tuple
         c_filter = (df[C_set] == pd.Series(c_tuple, index=C_set)).all(axis=1)
         sub_df = df[c_filter]
@@ -83,7 +86,7 @@ def verify_data_conditional_independence(
         # If there is not enough data to construct a valid table, skip
         # We need at least 2 categories per variable to do chi2
         if contingency_table.shape[0] < 2 or contingency_table.shape[1] < 2:
-            skipped_c_values.append(c_tuple)
+            skipped_distributions.append(c_tuple)
             continue
 
         # Compute chi-square test and expected counts
@@ -96,13 +99,23 @@ def verify_data_conditional_independence(
 
         if koehler_fraction > 0.20:
             failed_koehler_tests += 1
-            skipped_c_values.append(c_tuple)
+            skipped_distributions.append(c_tuple)
             continue  # Skip this chi-square test
 
-        pvals.append(p_val)
+        # Store the p-value and its index for later correction
+        raw_pvals.append(p_val)
+        c_value_to_index[c_tuple] = len(raw_pvals) - 1
 
-    # If too many tests fail the Koehler criterion, just printing a warning for now
-    # Fisher's Exact Test only handles 2x2 tables so it's not a viable option (i.e., A and B only having 2 categories)
+        # Initialize distribution result with raw p-value
+        distribution_results[c_tuple] = {
+            "p_value": p_val,
+            "p_value_corrected": None,  # Will be updated after correction
+            "rejected": None,  # Will be updated after correction
+            "chi2_statistic": chi2_stat,
+            "degrees_of_freedom": dof,
+        }
+
+    # If too many tests fail the Koehler criterion, print a warning
     koehler_failure_rate = failed_koehler_tests / total_tests if total_tests > 0 else 0
     if koehler_failure_rate > 0.20 and total_tests >= 5:
         print(
@@ -110,58 +123,83 @@ def verify_data_conditional_independence(
         )
 
     # Handle the case where all tests were skipped
-    if len(pvals) == 0:
+    if len(raw_pvals) == 0:
         print(f"Warning: All tests were skipped. ")
         return {
-            "unique_c_values": unique_c_values,
-            "pvals_raw": [],
-            "pvals_corrected": None,
-            "reject_mask": [],
-            "skipped_c_values": skipped_c_values,
+            "distribution_results": {},
+            "skipped_distributions": skipped_distributions,
             "alpha": alpha,
             "correction": correction,
             "independence_accepted": None,  # Can't determine if no tests were performed
+            "rejection_rate": None,
         }
 
     # Apply Multiple-Comparison Correction
     if correction == "BH":
         reject_mask, pvals_corrected, _, _ = multipletests(
-            pvals, alpha=alpha, method="fdr_bh"
+            raw_pvals, alpha=alpha, method="fdr_bh"
         )
     elif correction == "Bonferroni":
         reject_mask, pvals_corrected, _, _ = multipletests(
-            pvals, alpha=alpha, method="bonferroni"
+            raw_pvals, alpha=alpha, method="bonferroni"
         )
     elif correction == "fractional":
-        pvals_corrected = None
         # at least 5%, at least equal to alpha, if alpha is very small
         # e.g., 0.001 you don't want a tiny fraction to decide independence
+        pvals_corrected = None
+        reject_raw = np.array(raw_pvals) < alpha
+        fraction_rejected = reject_raw.mean()  # Compute fraction of rejected tests
         rejection_threshold = max(alpha, 0.05)
-        reject_mask = np.array(pvals) < alpha
-        fraction_rejected = reject_mask.mean()  # Compute fraction of rejected tests
-        reject_mask = np.array(
-            [fraction_rejected > rejection_threshold]
-        )  # Single decision
+
+        # Update distribution results with rejection status based on fractional threshold
+        for c_tuple, idx in c_value_to_index.items():
+            distribution_results[c_tuple]["rejected"] = raw_pvals[idx] < alpha
+
+        # One global decision based on fraction of rejected tests
+        independence_accepted = fraction_rejected <= rejection_threshold
+        rejection_rate = fraction_rejected
     elif correction == "none":
         pvals_corrected = None
-        reject_mask = np.array(pvals) < alpha
+        # Update distribution results with rejection status
+        for c_tuple, idx in c_value_to_index.items():
+            distribution_results[c_tuple]["rejected"] = raw_pvals[idx] < alpha
+
+        # Count rejections
+        rejections = sum(
+            1 for result in distribution_results.values() if result["rejected"]
+        )
+        rejection_rate = (
+            rejections / len(distribution_results) if distribution_results else 0
+        )
+        independence_accepted = rejection_rate <= alpha
     else:
         raise ValueError(f"Unknown correction method: {correction}")
 
-    independence_accepted = not reject_mask.any()
+    # Update distribution results with corrected p-values and rejection status for BH and Bonferroni
+    if correction in ["BH", "Bonferroni"]:
+        for c_tuple, idx in c_value_to_index.items():
+            distribution_results[c_tuple]["p_value_corrected"] = pvals_corrected[idx]
+            distribution_results[c_tuple]["rejected"] = reject_mask[idx]
+
+        # Count rejections
+        rejections = sum(
+            1 for result in distribution_results.values() if result["rejected"]
+        )
+        rejection_rate = (
+            rejections / len(distribution_results) if distribution_results else 0
+        )
+        independence_accepted = (
+            rejection_rate == 0
+        )  # Consider rule holds only if no rejection
 
     # Construct results dictionary
     result_dict = {
-        "unique_c_values": list(unique_c_values),
-        "pvals_raw": pvals,
-        "pvals_corrected": (
-            pvals_corrected.tolist() if pvals_corrected is not None else None
-        ),
-        "reject_mask": reject_mask.tolist(),
-        "skipped_c_values": skipped_c_values,
+        "distribution_results": distribution_results,
+        "skipped_distributions": skipped_distributions,
         "alpha": alpha,
         "correction": correction,
         "independence_accepted": independence_accepted,
+        "rejection_rate": rejection_rate,
     }
 
     return result_dict
@@ -184,7 +222,8 @@ if __name__ == "__main__":
     )
 
     print(
-        "Skipped C values due to Koehler Criterion:", len(results["skipped_c_values"])
+        "Skipped C values due to Koehler Criterion:",
+        len(results["skipped_distributions"]),
     )
     print(
         "Final Decision: Conditional independence is",
