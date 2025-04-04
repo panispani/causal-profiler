@@ -779,45 +779,150 @@ def main():
         rule2_tests = l2_do_calculus_df["rule2_d_separation"].sum()
         rule3_tests = l2_do_calculus_df["rule3_d_separation"].sum()
 
-        rule1_successes = 0
-        rule2_successes = 0
-        rule3_successes = 0
+        # Initialize counters for the summary table
+        rule_data = {
+            "Rule 1 (Insertion/deletion of observation)": {
+                "tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "skipped": 0,
+            },
+            "Rule 2 (Action/observation exchange)": {
+                "tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "skipped": 0,
+            },
+            "Rule 3 (Insertion/deletion of action)": {
+                "tests": 0,
+                "passed": 0,
+                "failed": 0,
+                "skipped": 0,
+            },
+        }
 
+        # Process rule 1 results
         if rule1_tests > 0 and "rule1_rule_holds" in l2_do_calculus_df.columns:
-            # Handle both boolean and numeric types
+            # Count tests where d-separation holds
+            valid_tests = l2_do_calculus_df[
+                l2_do_calculus_df["rule1_d_separation"] == True
+            ]
+
+            # Count successes (rule holds) and failures
             if l2_do_calculus_df["rule1_rule_holds"].dtype == bool:
-                rule1_successes = l2_do_calculus_df["rule1_rule_holds"].sum()
+                rule1_successes = valid_tests["rule1_rule_holds"].sum()
             else:
-                rule1_successes = (l2_do_calculus_df["rule1_rule_holds"] == True).sum()
+                rule1_successes = valid_tests[
+                    valid_tests["rule1_rule_holds"] == True
+                ].shape[0]
 
-            if rule1_tests > 0:
-                print(
-                    f"Do-Calculus Rule 1: {rule1_successes}/{rule1_tests} tests passed ({100*rule1_successes/rule1_tests:.2f}%)"
-                )
+            rule1_failures = rule1_tests - rule1_successes
 
+            # Update rule data for table
+            rule_data["Rule 1 (Insertion/deletion of observation)"][
+                "tests"
+            ] = rule1_tests
+            rule_data["Rule 1 (Insertion/deletion of observation)"][
+                "passed"
+            ] = rule1_successes
+            rule_data["Rule 1 (Insertion/deletion of observation)"][
+                "failed"
+            ] = rule1_failures
+
+        # Process rule 2 results
         if rule2_tests > 0 and "rule2_rule_holds" in l2_do_calculus_df.columns:
-            # Handle both boolean and numeric types
+            # Count tests where d-separation holds
+            valid_tests = l2_do_calculus_df[
+                l2_do_calculus_df["rule2_d_separation"] == True
+            ]
+
+            # Count successes (rule holds) and failures
             if l2_do_calculus_df["rule2_rule_holds"].dtype == bool:
-                rule2_successes = l2_do_calculus_df["rule2_rule_holds"].sum()
+                rule2_successes = valid_tests["rule2_rule_holds"].sum()
             else:
-                rule2_successes = (l2_do_calculus_df["rule2_rule_holds"] == True).sum()
+                rule2_successes = valid_tests[
+                    valid_tests["rule2_rule_holds"] == True
+                ].shape[0]
 
-            if rule2_tests > 0:
-                print(
-                    f"Do-Calculus Rule 2: {rule2_successes}/{rule2_tests} tests passed ({100*rule2_successes/rule2_tests:.2f}%)"
-                )
+            rule2_failures = rule2_tests - rule2_successes
 
+            # Update rule data for table
+            rule_data["Rule 2 (Action/observation exchange)"]["tests"] = rule2_tests
+            rule_data["Rule 2 (Action/observation exchange)"][
+                "passed"
+            ] = rule2_successes
+            rule_data["Rule 2 (Action/observation exchange)"]["failed"] = rule2_failures
+
+        # Process rule 3 results
         if rule3_tests > 0 and "rule3_rule_holds" in l2_do_calculus_df.columns:
-            # Handle both boolean and numeric types
-            if l2_do_calculus_df["rule3_rule_holds"].dtype == bool:
-                rule3_successes = l2_do_calculus_df["rule3_rule_holds"].sum()
-            else:
-                rule3_successes = (l2_do_calculus_df["rule3_rule_holds"] == True).sum()
+            # Count tests where d-separation holds
+            valid_tests = l2_do_calculus_df[
+                l2_do_calculus_df["rule3_d_separation"] == True
+            ]
 
-            if rule3_tests > 0:
-                print(
-                    f"Do-Calculus Rule 3: {rule3_successes}/{rule3_tests} tests passed ({100*rule3_successes/rule3_tests:.2f}%)"
+            # Count successes (rule holds) and failures
+            if l2_do_calculus_df["rule3_rule_holds"].dtype == bool:
+                rule3_successes = valid_tests["rule3_rule_holds"].sum()
+            else:
+                rule3_successes = valid_tests[
+                    valid_tests["rule3_rule_holds"] == True
+                ].shape[0]
+
+            rule3_failures = rule3_tests - rule3_successes
+
+            # Update rule data for table
+            rule_data["Rule 3 (Insertion/deletion of action)"]["tests"] = rule3_tests
+            rule_data["Rule 3 (Insertion/deletion of action)"][
+                "passed"
+            ] = rule3_successes
+            rule_data["Rule 3 (Insertion/deletion of action)"][
+                "failed"
+            ] = rule3_failures
+
+        # Print the summary table for all rules
+        print("\n" + "=" * 80)
+        print("DO-CALCULUS OVERALL SUMMARY TABLE")
+        print("=" * 80)
+
+        # Print header
+        header = [
+            "Rule",
+            "Total Tests",
+            "Passed",
+            "Failed",
+            "Skipped",
+            "Rejection Rate",
+        ]
+        header_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<12}"
+        row_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<12}"
+
+        print(header_format.format(*header))
+        print("-" * 80)
+
+        # Print rows
+        for rule_name, data in rule_data.items():
+            total = data["tests"]
+            passed = data["passed"]
+            failed = data["failed"]
+            skipped = data.get("skipped", 0)
+
+            # Calculate rejection rate and format as percentage
+            valid_tests = total - skipped
+            rejection_rate = (failed / valid_tests) * 100 if valid_tests > 0 else 0.0
+
+            # Print row
+            print(
+                row_format.format(
+                    rule_name,
+                    str(total),
+                    str(passed),
+                    str(failed),
+                    str(skipped),
+                    f"{rejection_rate:.2f}%",  # Format as percentage with 2 decimal places
                 )
+            )
+
+        print("=" * 80)
 
     print_positive_percentage(
         l3_axioms_df, "composition_success_rate", "Composition Success Rate"

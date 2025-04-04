@@ -1130,37 +1130,87 @@ if __name__ == "__main__":
     print("DO-CALCULUS VERIFICATION RESULTS:")
     print(f"Variables: Y={Y}, Z={Z}, X={X}, W={W}")
 
-    print("\nRule 1 (Insertion/deletion of observation):")
-    print(f"D-separation holds: {results['rule1_results']['d_separation_holds']}")
-    if results["rule1_results"]["d_separation_holds"]:
-        print(f"Rule holds: {results['rule1_results']['rule_holds']}")
-        print(f"Rejection rate: {results['rule1_results']['rejection_rate']:.4f}")
-        print(f"Number of tests: {len(results['rule1_results']['p_values'])}")
-        print(f"Number of rejections: {sum(results['rule1_results']['rejected'])}")
-        print(
-            f"Number of skipped tests: {len(results['rule1_results']['skipped_values'])}"
-        )
+    # Prepare summary table data
+    table_data = []
+    rule_names = [
+        "Rule 1 (Insertion/deletion of observation)",
+        "Rule 2 (Action/observation exchange)",
+        "Rule 3 (Insertion/deletion of action)",
+    ]
 
-    print("\nRule 2 (Action/observation exchange):")
-    print(f"D-separation holds: {results['rule2_results']['d_separation_holds']}")
-    if results["rule2_results"]["d_separation_holds"]:
-        print(f"Rule holds: {results['rule2_results']['rule_holds']}")
-        print(f"Rejection rate: {results['rule2_results']['rejection_rate']:.4f}")
-        print(f"Rejected: {results['rule2_results']['rejected']}")
-        print(f"Number of tests: {len(results['rule2_results']['p_values'])}")
-        print(f"Number of rejections: {sum(results['rule2_results']['rejected'])}")
-        print(
-            f"Number of skipped tests: {len(results['rule2_results']['skipped_values'])}"
-        )
+    rule_results = [
+        results["rule1_results"],
+        results["rule2_results"],
+        results["rule3_results"],
+    ]
 
-    print("\nRule 3 (Insertion/deletion of action):")
-    print(f"D-separation holds: {results['rule3_results']['d_separation_holds']}")
-    if results["rule3_results"]["d_separation_holds"]:
-        print(f"Z(W): {results['rule3_results'].get('z_w', [])}")
-        print(f"Rule holds: {results['rule3_results']['rule_holds']}")
-        print(f"Rejection rate: {results['rule3_results']['rejection_rate']:.4f}")
-        print(f"Number of tests: {len(results['rule3_results']['p_values'])}")
-        print(f"Number of rejections: {sum(results['rule3_results']['rejected'])}")
-        print(
-            f"Number of skipped tests: {len(results['rule3_results']['skipped_values'])}"
-        )
+    # Print detailed results for each rule
+    for i, (rule_name, rule_result) in enumerate(zip(rule_names, rule_results)):
+        print(f"\n{rule_name}:")
+        print(f"D-separation holds: {rule_result['d_separation_holds']}")
+
+        if rule_result["d_separation_holds"]:
+            # Only include statistical test results if d-separation holds
+            total_tests = len(rule_result.get("distribution_results", [])) + len(
+                rule_result.get("skipped_distributions", [])
+            )
+            skipped = len(rule_result.get("skipped_distributions", []))
+            valid_tests = total_tests - skipped
+
+            # Get rejected count
+            rejected = 0
+            if (
+                "distribution_results" in rule_result
+                and rule_result["distribution_results"]
+            ):
+                rejected = sum(
+                    1
+                    for dist in rule_result["distribution_results"]
+                    if dist.get("rejected", False)
+                )
+
+            passed = valid_tests - rejected
+
+            # Calculate rejection rate
+            rejection_rate = rejected / valid_tests if valid_tests > 0 else 0.0
+
+            # Add row to table data
+            table_data.append(
+                [
+                    rule_name,
+                    total_tests,
+                    passed,
+                    rejected,
+                    skipped,
+                    f"{rejection_rate:.4f}",
+                ]
+            )
+
+            # Print detailed info
+            print(f"Rule holds: {rule_result.get('rule_holds')}")
+            print(f"Rejection rate: {rule_result.get('rejection_rate', 0.0):.4f}")
+            print(f"Number of skipped tests: {skipped}")
+            if i == 2 and "z_w" in rule_result:  # For Rule 3
+                print(f"Z(W): {rule_result.get('z_w', [])}")
+        else:
+            # If d-separation doesn't hold, add a row with NA values
+            table_data.append([rule_name, "NA", "NA", "NA", "NA", "NA"])
+
+    # Print summary table
+    print("\n" + "=" * 70)
+    print("DO-CALCULUS SUMMARY TABLE")
+    print("=" * 70)
+
+    # Print header
+    header = ["Rule", "Total Tests", "Passed", "Failed", "Skipped", "Rejection Rate"]
+    header_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<12}"
+    row_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<12}"
+
+    print(header_format.format(*header))
+    print("-" * 70)
+
+    # Print rows
+    for row in table_data:
+        print(row_format.format(*[str(cell) for cell in row]))
+
+    print("=" * 70)
