@@ -111,6 +111,14 @@ PARAMETER_GRIDS = {
         "DATASET_SIZES": [50000],
         "SAMPLES_PER_COMBO": 2,
     },
+    "test8": {
+        "NUM_VARIABLES_LIST": [4, 5, 6],
+        "EDGES_RATIOS": [0.1, 0.4],
+        "NUM_CATEGORIES_LIST": [2, 3, 10],
+        "NUM_NOISE_REGIONS_LIST": [5, 10],
+        "DATASET_SIZES": [50000],
+        "SAMPLES_PER_COMBO": 5,
+    },
 }
 
 # Default configuration
