@@ -519,6 +519,7 @@ def main():
                                     axioms_res = (
                                         verify_structural_counterfactual_axioms(
                                             scm=profiler.sampler._scm,
+                                            n_tests=10,
                                         )
                                     )
                                     end_time = time.time()
