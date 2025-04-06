@@ -901,8 +901,8 @@ def verify_rule3_insertion_deletion_action(
     # Calculate rejection rate (fraction of distributions that were rejected)
     rejection_rate = np.mean(rejected)
 
-    # Rule holds if rejection rate is low (e.g., < 10%)
-    rule_holds = rejection_rate < 0.1
+    # Rule holds if rejection rate is zero.
+    rule_holds = rejection_rate == 0
 
     # Warn if many tests were skipped
     if (
