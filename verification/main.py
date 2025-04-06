@@ -651,6 +651,16 @@ def main():
                                                 rej_rate = do_calculus_res[
                                                     "rule1_results"
                                                 ].get("rejection_rate")
+
+                                                # Add distribution results
+                                                dist_results = do_calculus_res[
+                                                    "rule1_results"
+                                                ].get("distribution_results", [])
+                                                skipped_dist = do_calculus_res[
+                                                    "rule1_results"
+                                                ].get("skipped_distributions", [])
+
+                                                # Add metrics to record
                                                 do_calculus_rec.update(
                                                     {
                                                         "rule1_rule_holds": (
@@ -663,8 +673,29 @@ def main():
                                                             if rej_rate is not None
                                                             else 1.0
                                                         ),
+                                                        "rule1_total_distributions": len(
+                                                            dist_results
+                                                        )
+                                                        + len(skipped_dist),
+                                                        "rule1_total_skipped": len(
+                                                            skipped_dist
+                                                        ),
                                                     }
                                                 )
+
+                                                # Add individual distribution results
+                                                for i, dist in enumerate(dist_results):
+                                                    do_calculus_rec[
+                                                        f"rule1_distribution_{i}_result"
+                                                    ] = dist
+
+                                                # Add skipped distributions
+                                                for i, skipped in enumerate(
+                                                    skipped_dist
+                                                ):
+                                                    do_calculus_rec[
+                                                        f"rule1_skipped_{i}"
+                                                    ] = skipped
 
                                             if do_calculus_res["rule2_results"][
                                                 "d_separation_holds"
@@ -675,6 +706,16 @@ def main():
                                                 rej_rate = do_calculus_res[
                                                     "rule2_results"
                                                 ].get("rejection_rate")
+
+                                                # Add distribution results
+                                                dist_results = do_calculus_res[
+                                                    "rule2_results"
+                                                ].get("distribution_results", [])
+                                                skipped_dist = do_calculus_res[
+                                                    "rule2_results"
+                                                ].get("skipped_distributions", [])
+
+                                                # Add metrics to record
                                                 do_calculus_rec.update(
                                                     {
                                                         "rule2_rule_holds": (
@@ -687,8 +728,29 @@ def main():
                                                             if rej_rate is not None
                                                             else 1.0
                                                         ),
+                                                        "rule2_total_distributions": len(
+                                                            dist_results
+                                                        )
+                                                        + len(skipped_dist),
+                                                        "rule2_total_skipped": len(
+                                                            skipped_dist
+                                                        ),
                                                     }
                                                 )
+
+                                                # Add individual distribution results
+                                                for i, dist in enumerate(dist_results):
+                                                    do_calculus_rec[
+                                                        f"rule2_distribution_{i}_result"
+                                                    ] = dist
+
+                                                # Add skipped distributions
+                                                for i, skipped in enumerate(
+                                                    skipped_dist
+                                                ):
+                                                    do_calculus_rec[
+                                                        f"rule2_skipped_{i}"
+                                                    ] = skipped
 
                                             if do_calculus_res["rule3_results"][
                                                 "d_separation_holds"
@@ -699,6 +761,16 @@ def main():
                                                 rej_rate = do_calculus_res[
                                                     "rule3_results"
                                                 ].get("rejection_rate")
+
+                                                # Add distribution results
+                                                dist_results = do_calculus_res[
+                                                    "rule3_results"
+                                                ].get("distribution_results", [])
+                                                skipped_dist = do_calculus_res[
+                                                    "rule3_results"
+                                                ].get("skipped_distributions", [])
+
+                                                # Add metrics to record
                                                 do_calculus_rec.update(
                                                     {
                                                         "rule3_rule_holds": (
@@ -711,8 +783,29 @@ def main():
                                                             if rej_rate is not None
                                                             else 1.0
                                                         ),
+                                                        "rule3_total_distributions": len(
+                                                            dist_results
+                                                        )
+                                                        + len(skipped_dist),
+                                                        "rule3_total_skipped": len(
+                                                            skipped_dist
+                                                        ),
                                                     }
                                                 )
+
+                                                # Add individual distribution results
+                                                for i, dist in enumerate(dist_results):
+                                                    do_calculus_rec[
+                                                        f"rule3_distribution_{i}_result"
+                                                    ] = dist
+
+                                                # Add skipped distributions
+                                                for i, skipped in enumerate(
+                                                    skipped_dist
+                                                ):
+                                                    do_calculus_rec[
+                                                        f"rule3_skipped_{i}"
+                                                    ] = skipped
 
                                             # Only append if at least one d-separation holds
                                             if (
@@ -801,18 +894,27 @@ def main():
                 "passed": 0,
                 "failed": 0,
                 "skipped": 0,
+                "total_distributions": 0,
+                "total_skipped_distributions": 0,
+                "total_failed_distributions": 0,
             },
             "Rule 2 (Action/observation exchange)": {
                 "tests": 0,
                 "passed": 0,
                 "failed": 0,
                 "skipped": 0,
+                "total_distributions": 0,
+                "total_skipped_distributions": 0,
+                "total_failed_distributions": 0,
             },
             "Rule 3 (Insertion/deletion of action)": {
                 "tests": 0,
                 "passed": 0,
                 "failed": 0,
                 "skipped": 0,
+                "total_distributions": 0,
+                "total_skipped_distributions": 0,
+                "total_failed_distributions": 0,
             },
         }
 
@@ -906,13 +1008,108 @@ def main():
             "Passed",
             "Failed",
             "Skipped",
+            "Total Distributions",
+            "Total Skipped",
+            "Total Failed",
             "Rejection Rate",
         ]
-        header_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<12}"
-        row_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<12}"
+        header_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<15} {:<15} {:<15} {:<12}"
+        row_format = "{:<40} {:<12} {:<12} {:<12} {:<12} {:<15} {:<15} {:<15} {:<12}"
 
         print(header_format.format(*header))
         print("-" * 80)
+
+        # Initialize distribution counters in rule_data if they don't exist
+        for rule_name in rule_data:
+            if "total_distributions" not in rule_data[rule_name]:
+                rule_data[rule_name].update(
+                    {
+                        "total_distributions": 0,
+                        "total_skipped": 0,
+                        "total_failed": 0,
+                    }
+                )
+
+        # Calculate distribution metrics from the records
+        rule1_dist_total = 0
+        rule1_skipped_total = 0
+        rule1_failed_total = 0
+
+        rule2_dist_total = 0
+        rule2_skipped_total = 0
+        rule2_failed_total = 0
+
+        rule3_dist_total = 0
+        rule3_skipped_total = 0
+        rule3_failed_total = 0
+
+        for rec in l2_do_calculus_records:
+            # Rule 1 distribution metrics
+            if "rule1_total_distributions" in rec:
+                rule1_dist_total += rec["rule1_total_distributions"]
+            if "rule1_total_skipped" in rec:
+                rule1_skipped_total += rec["rule1_total_skipped"]
+
+            # Count failed distributions by checking for rejected=True
+            for key, val in rec.items():
+                if key.startswith("rule1_distribution_") and key.endswith("_result"):
+                    if val.get("rejected", False):
+                        rule1_failed_total += 1
+
+            # Rule 2 distribution metrics
+            if "rule2_total_distributions" in rec:
+                rule2_dist_total += rec["rule2_total_distributions"]
+            if "rule2_total_skipped" in rec:
+                rule2_skipped_total += rec["rule2_total_skipped"]
+
+            # Count failed distributions by checking for rejected=True
+            for key, val in rec.items():
+                if key.startswith("rule2_distribution_") and key.endswith("_result"):
+                    if val.get("rejected", False):
+                        rule2_failed_total += 1
+
+            # Rule 3 distribution metrics
+            if "rule3_total_distributions" in rec:
+                rule3_dist_total += rec["rule3_total_distributions"]
+            if "rule3_total_skipped" in rec:
+                rule3_skipped_total += rec["rule3_total_skipped"]
+
+            # Count failed distributions by checking for rejected=True
+            for key, val in rec.items():
+                if key.startswith("rule3_distribution_") and key.endswith("_result"):
+                    if val.get("rejected", False):
+                        rule3_failed_total += 1
+
+        # Update rule_data with distribution totals
+        rule_data["Rule 1 (Insertion/deletion of observation)"][
+            "total_distributions"
+        ] = rule1_dist_total
+        rule_data["Rule 1 (Insertion/deletion of observation)"][
+            "total_skipped"
+        ] = rule1_skipped_total
+        rule_data["Rule 1 (Insertion/deletion of observation)"][
+            "total_failed"
+        ] = rule1_failed_total
+
+        rule_data["Rule 2 (Action/observation exchange)"][
+            "total_distributions"
+        ] = rule2_dist_total
+        rule_data["Rule 2 (Action/observation exchange)"][
+            "total_skipped"
+        ] = rule2_skipped_total
+        rule_data["Rule 2 (Action/observation exchange)"][
+            "total_failed"
+        ] = rule2_failed_total
+
+        rule_data["Rule 3 (Insertion/deletion of action)"][
+            "total_distributions"
+        ] = rule3_dist_total
+        rule_data["Rule 3 (Insertion/deletion of action)"][
+            "total_skipped"
+        ] = rule3_skipped_total
+        rule_data["Rule 3 (Insertion/deletion of action)"][
+            "total_failed"
+        ] = rule3_failed_total
 
         # Print rows
         for rule_name, data in rule_data.items():
@@ -920,6 +1117,11 @@ def main():
             passed = data["passed"]
             failed = data["failed"]
             skipped = data.get("skipped", 0)
+
+            # Get distribution counts
+            total_distributions = data.get("total_distributions", 0)
+            total_skipped = data.get("total_skipped", 0)
+            total_failed = data.get("total_failed", 0)
 
             # Calculate rejection rate and format as percentage
             valid_tests = total - skipped
@@ -933,6 +1135,9 @@ def main():
                     str(passed),
                     str(failed),
                     str(skipped),
+                    str(total_distributions),
+                    str(total_skipped),
+                    str(total_failed),
                     f"{rejection_rate:.2f}%",  # Format as percentage with 2 decimal places
                 )
             )
