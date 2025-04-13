@@ -15,7 +15,7 @@ torch.backends.cudnn.benchmark = False
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 # Get the root directory of the project
-project_root = os.path.abspath(os.path.join(current_dir, os.pardir, "src"))
+project_root = os.path.abspath(os.path.join(current_dir, os.pardir, os.pardir, "src"))
 # Add the project root directory to the Python path
 sys.path.insert(0, project_root)
 
@@ -28,7 +28,7 @@ from constants import (
     ErrorMetric,
 )
 from space_of_interest import SpaceOfInterest
-from sampler import Sampler
+from causal_profiler import CausalProfiler
 
 
 def continuous_scm():
@@ -37,7 +37,7 @@ def continuous_scm():
         number_of_nodes=(5, 10),  # SCM will have between 5 to 10 variables
         variable_dimensionality=(1, 5),  # Variables have dimensionality between 1 and 5
         mechanism_family=MechanismFamily.LINEAR,  # Linear mechanisms for relationships
-        expected_edges="2 * N",  # Expected number of edges per node
+        expected_edges="2 * N",  # Total expected number of edges
         noise_mode=NoiseMode.ADDITIVE,  # Additive noise
         noise_distribution=NoiseDistribution.GAUSSIAN,  # Gaussian noise
         noise_args=[0, 1],  # Mean 0, Std 1
@@ -46,15 +46,17 @@ def continuous_scm():
         semi_markovian=False,  # Not semi-Markovian
         number_of_queries=3,  # Sample 3 queries
         query_type=QueryType.ATE,  # Queries are Average Treatment Effects
-        number_of_data_points=100,  # 100,  # Sample 100 data points from the SCM <>
+        number_of_data_points=100,  # Sample 100 data points from the SCM
     )
 
-    # Step 2: Initialize the sampler with the space of interest
-    sampler = Sampler(space1, return_adjacency_matrix=False)
+    # Step 2: Initialize the causal profiler with the space of interest
+    profiler = CausalProfiler(
+        space_of_interest=space1, metric=ErrorMetric.L2, return_adjacency_matrix=False
+    )
 
     # Step 3: Sample an SCM and get the results
     data, (queries, estimates), (graph, index_to_variable) = (
-        sampler.generate_samples_and_queries()
+        profiler.generate_samples_and_queries()
     )
 
     # Step 4: Print the results
@@ -73,6 +75,16 @@ def continuous_scm():
             f"{index_to_variable[parent]} -> {[index_to_variable[child] for child in children]}"
         )
 
+    # Step 5: Assume user provides their own estimates and evaluate error
+    user_estimates = [
+        estimate + 0.1 * (i % 2 - 0.5) for i, estimate in enumerate(estimates)
+    ]  # Dummy user estimates
+    error_l2, num_failed = profiler.evaluate_error(
+        estimated=user_estimates, target=estimates
+    )
+    print(f"\nL2 Error between sampled and user-provided estimates: {error_l2}")
+    print(f"Number of failed to estimate queries: {num_failed}")
+
 
 def discrete_scm():
     space2 = SpaceOfInterest(
@@ -90,24 +102,32 @@ def discrete_scm():
         number_of_queries=2,  # Two queries
         query_type=QueryType.CONDITIONAL,  # Conditional queries
         number_of_data_points=50,  # 50 data points
-        number_of_noise_regions="V",
     )
 
-    sampler2 = Sampler(space2, return_adjacency_matrix=True)
+    profiler2 = CausalProfiler(
+        space2, metric=ErrorMetric.MAPE, return_adjacency_matrix=True
+    )
     data2, (queries2, estimates2), (graph2, index_to_variable2) = (
-        sampler2.generate_samples_and_queries()
+        profiler2.generate_samples_and_queries()
     )
 
     print("\nSampled Data from Space 2 (first 5 rows):")
     for var_id, values in data2.items():
         print(f"{var_id}: {values[:5]}")
 
-    print("\nSampled Queries and Their Estimates:")
-    for query, estimate in zip(queries2, estimates2):
-        print(f"Query: {query}, Estimate: {estimate}")
-
     print("\nGraph (Adjacency Matrix):")
     print(graph2, index_to_variable2)
+
+    # Compute another metric
+    error_mape, num_failed = profiler2.evaluate_error(
+        # estimated=[e + 0.05 for e in estimates2[:-1]] + [float("NaN")],
+        estimated=[e + 0.05 for e in estimates2],
+        target=estimates2,
+    )
+    print(
+        f"\nMAPE Error between sampled and user-provided estimates (Space 2): {error_mape}"
+    )
+    print(f"Number of failed to estimate queries: {num_failed}")
 
 
 if __name__ == "__main__":
