@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from pprint import pprint
 
-from verification.l1.verify_data_ci import (
+from verification.verify_data_ci import (
     verify_data_conditional_independence,
 )
 

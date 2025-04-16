@@ -13,7 +13,7 @@ from space_of_interest import (
 from causal_profiler import CausalProfiler, ErrorMetric
 from query import Query
 from pprint import pprint
-from verification.l1.verify_query_estimator_conditionals import (
+from verification.verify_query_estimator_conditionals import (
     verify_query_estimator_conditionals,
 )
 

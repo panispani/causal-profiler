@@ -122,9 +122,10 @@ def test_rule1_empty_graph():
         ), f"Rule 1 rejection rate {result['rejection_rate']} should be lower in empty graph"
 
     # Check that p-values were computed (if we have valid tests)
-    if len(result["p_values"]) > 0:
+    if len(result["distribution_results"]) > 0:
         assert all(
-            p >= 0.0 and p <= 1.0 for p in result["p_values"]
+            d["p_value"] >= 0.0 and d["p_value"] <= 1.0
+            for d in result["distribution_results"]
         ), "P-values should be in [0,1]"
 
         # Check that rejection rate is available
@@ -168,21 +169,22 @@ def test_rule2_chain_graph():
 
         # Output the result for debugging
         print(
-            f"Rule 2 test {i}: d-separation: {result['d_separation_holds']}, independence: {result['independence_accepted']}"
+            f"Rule 2 test {i}: d-separation: {result['d_separation_holds']}, rule holds: {result['rule_holds']}"
         )
 
         # Some combinations should lead to d-separation in reasonable graphs
         if result["d_separation_holds"]:
             # If d-separation holds, check statistical results
-            if result["independence_accepted"] is not None:
+            if result["rule_holds"] is not None:
                 assert result[
-                    "independence_accepted"
-                ], "Rule 2 should show independence when d-separation holds"
+                    "rule_holds"
+                ], "Rule 2 should hold when d-separation holds"
 
             # Check that we have valid p-values
-            if len(result["p_values"]) > 0:
+            if len(result["distribution_results"]) > 0:
                 assert all(
-                    p >= 0.0 and p <= 1.0 for p in result["p_values"]
+                    d["p_value"] >= 0.0 and d["p_value"] <= 1.0
+                    for d in result["distribution_results"]
                 ), "P-values should be in [0,1]"
                 break
 
@@ -222,21 +224,22 @@ def test_rule3_fork_graph():
 
         # Output the result for debugging
         print(
-            f"Rule 3 test {i}: d-separation: {result['d_separation_holds']}, independence: {result['independence_accepted']}"
+            f"Rule 3 test {i}: d-separation: {result['d_separation_holds']}, rule holds: {result['rule_holds']}"
         )
         print(f"Z(W): {result.get('z_w', [])}")
 
         if result["d_separation_holds"]:
             # If d-separation holds, check statistical results
-            if result["independence_accepted"] is not None:
+            if result["rule_holds"] is not None:
                 assert result[
-                    "independence_accepted"
-                ], "Rule 3 should show independence when d-separation holds"
+                    "rule_holds"
+                ], "Rule 3 should hold when d-separation holds"
 
             # Check that we have valid p-values
-            if len(result["p_values"]) > 0:
+            if len(result["distribution_results"]) > 0:
                 assert all(
-                    p >= 0.0 and p <= 1.0 for p in result["p_values"]
+                    d["p_value"] >= 0.0 and d["p_value"] <= 1.0
+                    for d in result["distribution_results"]
                 ), "P-values should be in [0,1]"
                 break
 

@@ -4,7 +4,7 @@ import torch
 import pytest
 
 
-from verification.l1.verify_structural_counterfactual_axioms import (
+from verification.verify_structural_counterfactual_axioms import (
     verify_structural_counterfactual_axioms,
 )
 
