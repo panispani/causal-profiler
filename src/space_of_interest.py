@@ -14,12 +14,12 @@ class SpaceOfInterest:
         self,
         # SCM space
         number_of_nodes=(5, 15),
-        variable_dimensionality=(1, 10),
-        mechanism_family=MechanismFamily.LINEAR,
+        variable_dimensionality=(1, 1),
+        mechanism_family=MechanismFamily.TABULAR,
         mechanism_args=None,
         expected_edges="",
         number_of_categories=2,
-        noise_mode=NoiseMode.ADDITIVE,
+        noise_mode=NoiseMode.ADDITIVE,  # has no effect in TABULAR mechanisms
         noise_distribution=NoiseDistribution.UNIFORM,
         number_of_noise_regions="V",
         noise_args=[-1, 1],
@@ -31,10 +31,10 @@ class SpaceOfInterest:
         control_positivity=False,
         # Query Space
         number_of_queries=1,
-        query_type=QueryType.CONDITIONAL,
+        query_type=QueryType.CTF_TE,
         specific_query=None,
         # Data space
-        number_of_data_points=100,
+        number_of_data_points=1000,
     ):
         """
         Create a space of interest.

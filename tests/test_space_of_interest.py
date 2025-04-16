@@ -17,8 +17,8 @@ class TestSpaceOfInterest(unittest.TestCase):
     def test_default_initialization(self):
         space = SpaceOfInterest()
         self.assertEqual(space.number_of_nodes, (5, 15))
-        self.assertEqual(space.variable_dimensionality, (1, 10))
-        self.assertEqual(space.mechanism_family, MechanismFamily.LINEAR)
+        self.assertEqual(space.variable_dimensionality, (1, 1))
+        self.assertEqual(space.mechanism_family, MechanismFamily.TABULAR)
         self.assertEqual(space.mechanism_args, None)
         self.assertEqual(space.expected_edges, "")
         self.assertEqual(space.number_of_noise_regions, None)
@@ -33,9 +33,9 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertIsNone(space.causal_graph)
         self.assertFalse(space.control_positivity)
         self.assertEqual(space.number_of_queries, 1)
-        self.assertEqual(space.query_type, QueryType.CONDITIONAL)
+        self.assertEqual(space.query_type, QueryType.CTF_TE)
         self.assertIsNone(space.specific_query)
-        self.assertEqual(space.number_of_data_points, 100)
+        self.assertEqual(space.number_of_data_points, 1000)
 
     def test_number_of_nodes_range(self):
         space = SpaceOfInterest(number_of_nodes=(10, 20))
