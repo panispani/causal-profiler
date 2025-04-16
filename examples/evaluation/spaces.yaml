@@ -1,0 +1,27 @@
+spaces:
+  - name: linear_low_noise
+    seed_list: [42, 43, 44]
+    number_of_nodes: [5, 8]
+    variable_dimensionality: [1, 1]
+    mechanism_family: LINEAR
+    expected_edges: "2 * N"
+    noise_mode: ADDITIVE
+    noise_distribution: GAUSSIAN
+    noise_args: [0, 0.5]
+    variable_type: CONTINUOUS
+    markovian: true
+    semi_markovian: false
+    number_of_queries: 5
+    query_type: ATE
+    number_of_data_points: 1000
+
+  - name: tabular_hidden_vars
+    seed_list: [42, 43]
+    number_of_nodes: [6, 10]
+    mechanism_family: TABULAR
+    variable_type: DISCRETE
+    expected_edges: "N"
+    proportion_of_hidden_variables: 0.4
+    number_of_queries: 3
+    query_type: CTF_TE
+    number_of_data_points: 500
