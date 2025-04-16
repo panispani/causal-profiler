@@ -7,13 +7,18 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
-from tabulate import tabulate
 
 
 def print_summary_table(summary_df):
     """Print the summary table to the terminal in a readable format."""
     print("\n📋 Summary Table:")
-    print(tabulate(summary_df, headers="keys", tablefmt="grid", floatfmt=".4f"))
+    # from tabulate import tabulate
+    # print(tabulate(summary_df, headers="keys", tablefmt="grid", floatfmt=".4f"))
+    # Format the DataFrame as a string with custom formatting for floats
+    pd.set_option("display.precision", 4)
+    pd.set_option("display.width", 120)
+    pd.set_option("display.max_columns", None)
+    print(summary_df.to_string(float_format=lambda x: f"{x:.4f}"))
 
 
 def save_summary_csv(summary_df, run_summary_df, tries_df, output_dir):
@@ -218,9 +223,6 @@ def summarize_to_table(results):
             "run_runtime_mean": ["mean", "std"],
         }
     ).reset_index()
-
-    print(summary)
-    print(summary.columns)
 
     # Rename columns for clarity
     summary.columns = [
