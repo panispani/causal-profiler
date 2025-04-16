@@ -1,9 +1,11 @@
-from typing import List, Any, Dict
+from typing import Any, Dict, List
+
 import numpy as np
-from variable import Variable
+
 from constants import QueryType
-from scm import SCM
 from query import Query
+from scm import SCM
+from variable import Variable
 
 
 class QueryEstimator:

@@ -1,7 +1,8 @@
-from typing import List, Dict, Any, Tuple
-from variable import Variable
+from typing import Any, Dict, List, Tuple
+
 from constants import QueryType
 from utils import ensure_list
+from variable import Variable
 
 
 class Query:

@@ -1,6 +1,8 @@
-from typing import List, Dict, Optional, Any
-from constants import VariableDataType, VariableRole
+from typing import Any, Optional
+
 import numpy as np
+
+from constants import VariableDataType, VariableRole
 
 
 class Variable:

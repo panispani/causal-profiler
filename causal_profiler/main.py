@@ -1,19 +1,21 @@
-import tyro
 import json
-from space_of_interest import SpaceOfInterest
-from dataclasses import dataclass
-from typing import Tuple, Optional, Union
-import numpy as np
 import random
+from dataclasses import dataclass
+from typing import Optional, Tuple
+
+import numpy as np
 import torch
+import tyro
+
 from constants import (
-    VariableDataType,
-    MechanismFamily,
-    NoiseMode,
-    NoiseDistribution,
-    QueryType,
     EnumEncoder,
+    MechanismFamily,
+    NoiseDistribution,
+    NoiseMode,
+    QueryType,
+    VariableDataType,
 )
+from space_of_interest import SpaceOfInterest
 
 
 @dataclass

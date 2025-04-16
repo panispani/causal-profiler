@@ -1,11 +1,12 @@
 import json
+
 from constants import (
+    EnumEncoder,
     MechanismFamily,
     NoiseDistribution,
-    VariableDataType,
-    QueryType,
     NoiseMode,
-    EnumEncoder,
+    QueryType,
+    VariableDataType,
 )
 
 

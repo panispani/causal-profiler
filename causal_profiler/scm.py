@@ -1,20 +1,18 @@
-from typing import List, Tuple, Any, Optional, Dict, Set, Callable
+from collections import deque
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
 import numpy as np
-from functools import wraps, reduce
-import torch
-import torch.nn as nn
-from variable import Variable
-from mechanism import create_mechanism
-import operator
+
 from constants import (
+    MechanismFamily,
     NoiseDistribution,
     NoiseMode,
     VariableDataType,
-    MechanismFamily,
     VariableRole,
 )
-from collections import deque
+from mechanism import create_mechanism
 from utils import broadcast_value_to_batch
+from variable import Variable
 
 
 class SCM:
