@@ -102,3 +102,9 @@ logs/
 .idea/
 .vscode/
 *.swp
+
+# Ignore everything in the draft directory
+draft/
+
+# Ignore macOS .DS_Store files
+.DS_Store
