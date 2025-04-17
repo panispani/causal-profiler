@@ -13,7 +13,7 @@ from constants import (
 
 
 class TestMain(unittest.TestCase):
-    SCRIPT_PATH = "src/main.py"  # Hack: path to the script
+    SCRIPT_PATH = "causal_profiler/main.py"  # Hack: path to the script
 
     def run_script(self, args):
         """Helper function to run the script with arguments and return parsed JSON output."""
@@ -29,8 +29,8 @@ class TestMain(unittest.TestCase):
         """Test running the script with no arguments (all defaults)."""
         result = self.run_script([])
         self.assertEqual(result["number_of_nodes"], [5, 15])
-        self.assertEqual(result["variable_dimensionality"], [1, 10])
-        self.assertEqual(result["mechanism_family"], MechanismFamily.LINEAR.value)
+        self.assertEqual(result["variable_dimensionality"], [1, 1])
+        self.assertEqual(result["mechanism_family"], MechanismFamily.TABULAR.value)
         self.assertEqual(
             result["mechanism_args"], [NeuralNetworkType.FEEDFORWARD.value, 4]
         )
@@ -49,9 +49,9 @@ class TestMain(unittest.TestCase):
         self.assertIsNone(result["causal_graph"])
         self.assertFalse(result["control_positivity"])
         self.assertEqual(result["number_of_queries"], 1)
-        self.assertEqual(result["query_type"], QueryType.CONDITIONAL.value)
+        self.assertEqual(result["query_type"], QueryType.CTF_TE.value)
         self.assertIsNone(result["specific_query"])
-        self.assertEqual(result["number_of_data_points"], 100)
+        self.assertEqual(result["number_of_data_points"], 1000)
 
     def test_valid_custom_arguments(self):
         """Test running the script with valid custom arguments."""

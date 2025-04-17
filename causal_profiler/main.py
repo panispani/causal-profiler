@@ -23,9 +23,9 @@ class Config:
     # SCM space
     number_of_nodes: Tuple[int, int] = (5, 15)
     """Range of the number of nodes allowed, both numbers should be >= 1"""
-    variable_dimensionality: Tuple[int, int] = (1, 10)
+    variable_dimensionality: Tuple[int, int] = (1, 1)
     """Range of possible variable dimensionality, should be >= 1"""
-    mechanism_family: MechanismFamily = MechanismFamily.LINEAR
+    mechanism_family: MechanismFamily = MechanismFamily.TABULAR
     """'nn' or 'linear' or 'tabular'"""
     mechanism_args: str = "FF,4"
     """Comma-separated values (e.g., 'FF,4') to be converted to a list"""
@@ -83,12 +83,12 @@ class Config:
     # Query Space
     number_of_queries: int = 1
     """Number of queries to be returned per sample, should be > 0"""
-    query_type: QueryType = QueryType.CONDITIONAL
+    query_type: QueryType = QueryType.CTF_TE
     """Type of query to be returned"""
     specific_query: Optional[str] = None
     """Specific query string or None"""
     # Data space
-    number_of_data_points: int = 100
+    number_of_data_points: int = 1000
     """
     Number of data points to return.
     These data points are used to answer causal queries.

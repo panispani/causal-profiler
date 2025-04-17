@@ -8,7 +8,7 @@ import torch
 # Add the src directory to the path
 current_dir = os.path.dirname(os.path.realpath(__file__))
 project_root = os.path.abspath(os.path.join(current_dir, os.pardir, os.pardir))
-src_dir = os.path.join(project_root, "src")
+src_dir = os.path.join(project_root, "causal_profiler")
 sys.path.insert(0, src_dir)
 
 from verification.verify_do_calculus import (

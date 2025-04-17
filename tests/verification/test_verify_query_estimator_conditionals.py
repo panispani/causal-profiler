@@ -10,6 +10,7 @@ from space_of_interest import (
     VariableDataType,
     QueryType,
 )
+from constants import FunctionSampling
 from causal_profiler import CausalProfiler, ErrorMetric
 from query import Query
 from pprint import pprint
@@ -67,6 +68,7 @@ def create_test_scm_and_estimator(
         metric=ErrorMetric.L2,
         return_adjacency_matrix=False,
     )
+    profiler.sampler.function_sampling = FunctionSampling.RANDOM
 
     (data_dict, (_, _), (_, index_to_var)) = profiler.generate_samples_and_queries()
     scm = profiler.sampler._scm
