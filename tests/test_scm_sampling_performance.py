@@ -1,13 +1,15 @@
-import unittest
-import time
 import multiprocessing as mp
-import numpy as np
 import random
+import time
+import unittest
 from collections import defaultdict, deque
-from constants import NoiseDistribution, NoiseMode, VariableDataType, MechanismFamily
+from functools import partial
+
+import numpy as np
+
+from constants import MechanismFamily, NoiseDistribution, NoiseMode, VariableDataType
 from scm import SCM
 from variable import Variable
-from functools import partial
 
 VAR_DIMENSIONALITY = 10
 NUM_VARIABLES_PER_SCM = 20

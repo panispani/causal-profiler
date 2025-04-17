@@ -1,7 +1,8 @@
+from itertools import product
+from typing import Dict, List, Union
+
 import numpy as np
 import pandas as pd
-from itertools import product
-from typing import Dict, List, Optional, Union
 
 if __name__ != "__main__":
     from query import Query
@@ -261,10 +262,11 @@ def verify_query_estimator_conditionals(
 
 if __name__ == "__main__":
     import os
-    import sys
     import random
-    import torch
+    import sys
+
     import numpy as np
+    import torch
 
     current_dir = os.path.dirname(os.path.realpath(__file__))
     # Get the root directory of the project
@@ -274,16 +276,16 @@ if __name__ == "__main__":
     # Add the project root directory to the Python path
     sys.path.insert(0, project_root)
 
-    from space_of_interest import (
-        SpaceOfInterest,
-        MechanismFamily,
-        NoiseMode,
-        NoiseDistribution,
-        VariableDataType,
-        QueryType,
-    )
-    from causal_profiler import CausalProfiler, ErrorMetric
     from query import Query
+    from space_of_interest import (
+        MechanismFamily,
+        NoiseDistribution,
+        QueryType,
+        SpaceOfInterest,
+        VariableDataType,
+    )
+
+    from causal_profiler import CausalProfiler, ErrorMetric
 
     # Set seed for reproducibility
     SEED = 43

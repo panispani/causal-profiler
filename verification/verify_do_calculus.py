@@ -1,7 +1,8 @@
-import numpy as np
-import networkx as nx
-from typing import List, Dict, Optional, Tuple, Any, Set
 from itertools import product
+from typing import Dict, List, Optional
+
+import networkx as nx
+import numpy as np
 from scipy.stats import chi2_contingency
 from statsmodels.stats.multitest import multipletests
 
@@ -1039,8 +1040,9 @@ def verify_do_calculus(
 
 if __name__ == "__main__":
     import os
-    import sys
     import random
+    import sys
+
     import torch
 
     current_dir = os.path.dirname(os.path.realpath(__file__))
@@ -1051,16 +1053,16 @@ if __name__ == "__main__":
     # Add the project root directory to the Python path
     sys.path.insert(0, project_root)
 
-    from space_of_interest import (
-        SpaceOfInterest,
-        MechanismFamily,
-        NoiseMode,
-        NoiseDistribution,
-        VariableDataType,
-        QueryType,
-    )
-    from causal_profiler import CausalProfiler, ErrorMetric
     from query import Query
+    from space_of_interest import (
+        MechanismFamily,
+        NoiseDistribution,
+        QueryType,
+        SpaceOfInterest,
+        VariableDataType,
+    )
+
+    from causal_profiler import CausalProfiler, ErrorMetric
 
     # Set seed for reproducibility
     SEED = 42

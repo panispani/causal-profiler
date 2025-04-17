@@ -1,21 +1,21 @@
-import unittest
 import random
+import unittest
+from itertools import chain
+
 import numpy as np
+
 from constants import (
-    QueryType,
-    NoiseDistribution,
-    NoiseMode,
-    MechanismFamily,
-    VariableDataType,
     FunctionSampling,
+    MechanismFamily,
+    NoiseDistribution,
+    QueryType,
+    VariableDataType,
     VariableRole,
 )
-from space_of_interest import SpaceOfInterest
-from sampler import Sampler
 from query import Query
+from sampler import Sampler
+from space_of_interest import SpaceOfInterest
 from variable import Variable
-from scipy.stats import chisquare
-from itertools import chain
 
 
 class TestSampler(unittest.TestCase):

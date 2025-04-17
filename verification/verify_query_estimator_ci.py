@@ -1,6 +1,7 @@
-import numpy as np
-from typing import List, Dict, Optional
 from itertools import product
+from typing import Dict, List, Optional
+
+import numpy as np
 
 if __name__ != "__main__":
     from query import Query
@@ -261,8 +262,9 @@ def verify_query_estimator_conditional_independence(
 
 if __name__ == "__main__":
     import os
-    import sys
     import random
+    import sys
+
     import torch
 
     current_dir = os.path.dirname(os.path.realpath(__file__))
@@ -273,16 +275,16 @@ if __name__ == "__main__":
     # Add the project root directory to the Python path
     sys.path.insert(0, project_root)
 
-    from space_of_interest import (
-        SpaceOfInterest,
-        MechanismFamily,
-        NoiseMode,
-        NoiseDistribution,
-        VariableDataType,
-        QueryType,
-    )
-    from causal_profiler import CausalProfiler, ErrorMetric
     from query import Query
+    from space_of_interest import (
+        MechanismFamily,
+        NoiseDistribution,
+        QueryType,
+        SpaceOfInterest,
+        VariableDataType,
+    )
+
+    from causal_profiler import CausalProfiler, ErrorMetric
 
     # Set seed for reproducility
     SEED = 43  # TODO: big variance, seed = 42 rejects it

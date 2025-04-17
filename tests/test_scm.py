@@ -1,16 +1,17 @@
 import unittest
+
 import numpy as np
-from scm import SCM
-from variable import Variable
+
 from constants import (
     MechanismFamily,
+    NeuralNetworkType,
     NoiseDistribution,
     NoiseMode,
-    NeuralNetworkType,
     VariableDataType,
     VariableRole,
 )
-from typing import List
+from scm import SCM
+from variable import Variable
 
 
 class TestSCM(unittest.TestCase):

@@ -1,9 +1,11 @@
 import random
-import torch
 import unittest
+
 import numpy as np
+import torch
+
+from constants import MechanismFamily, NeuralNetworkType, NoiseDistribution, NoiseMode
 from scm import SCM, Variable
-from constants import NoiseMode, NoiseDistribution, MechanismFamily, NeuralNetworkType
 
 
 def create_multidimensional_scm():

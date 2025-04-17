@@ -1,21 +1,15 @@
-import unittest
-from scm import SCM
-from variable import Variable
-from query import Query
-from query_estimator import QueryEstimator
-from sampler import Sampler
-from space_of_interest import SpaceOfInterest
-from constants import (
-    MechanismFamily,
-    NoiseDistribution,
-    NoiseMode,
-    NeuralNetworkType,
-    VariableDataType,
-)
 import random
+import unittest
+from typing import List
+
 import numpy as np
 import torch
-from typing import List, Any, Dict, Callable
+
+from constants import MechanismFamily, NoiseDistribution, NoiseMode, VariableDataType
+from query import Query
+from query_estimator import QueryEstimator
+from scm import SCM
+from variable import Variable
 
 
 class TestQueryEstimator(unittest.TestCase):

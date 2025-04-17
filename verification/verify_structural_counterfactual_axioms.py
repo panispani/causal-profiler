@@ -1,5 +1,6 @@
-import numpy as np
 import random
+
+import numpy as np
 
 
 def verify_structural_counterfactual_axioms(
@@ -351,6 +352,7 @@ if __name__ == "__main__":
     """
     import os
     import sys
+
     import torch
 
     current_dir = os.path.dirname(os.path.realpath(__file__))
@@ -362,12 +364,13 @@ if __name__ == "__main__":
     sys.path.insert(0, project_root)
 
     from space_of_interest import (
-        SpaceOfInterest,
         MechanismFamily,
         NoiseDistribution,
-        VariableDataType,
         QueryType,
+        SpaceOfInterest,
+        VariableDataType,
     )
+
     from causal_profiler import CausalProfiler, ErrorMetric
 
     # Fix a seed for reproducibility

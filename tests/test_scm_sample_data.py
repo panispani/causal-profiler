@@ -1,15 +1,11 @@
 import unittest
 from unittest.mock import MagicMock
+
 import numpy as np
+
+from constants import MechanismFamily, NoiseDistribution, NoiseMode, VariableDataType
 from scm import SCM
 from variable import Variable
-from constants import (
-    MechanismFamily,
-    NoiseDistribution,
-    NoiseMode,
-    NeuralNetworkType,
-    VariableDataType,
-)
 
 
 class TestSCMSampleData(unittest.TestCase):

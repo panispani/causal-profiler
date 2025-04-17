@@ -1,8 +1,8 @@
 import unittest
+
+from constants import QueryType, VariableDataType
 from query import Query
 from variable import Variable
-from constants import QueryType
-from constants import VariableDataType
 
 
 class TestQuery(unittest.TestCase):

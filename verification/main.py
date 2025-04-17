@@ -1,13 +1,14 @@
 import argparse
 import os
-import sys
 import random
+import sys
 import time
-import pandas as pd
-import numpy as np
-import torch
-import networkx as nx
 from itertools import combinations
+
+import networkx as nx
+import numpy as np
+import pandas as pd
+import torch
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 # Get the root directory of the project
@@ -16,23 +17,23 @@ project_root = os.path.abspath(os.path.join(current_dir, os.pardir, "causal_prof
 sys.path.insert(0, project_root)
 
 from space_of_interest import (
-    SpaceOfInterest,
     MechanismFamily,
-    NoiseMode,
     NoiseDistribution,
-    VariableDataType,
     QueryType,
+    SpaceOfInterest,
+    VariableDataType,
 )
-from causal_profiler import CausalProfiler, ErrorMetric
+from verify_data_ci import verify_data_conditional_independence
+from verify_do_calculus import verify_do_calculus
+from verify_query_estimator_ci import verify_query_estimator_conditional_independence
 
 # Verification functions
 from verify_query_estimator_conditionals import verify_query_estimator_conditionals
-from verify_query_estimator_ci import verify_query_estimator_conditional_independence
-from verify_data_ci import verify_data_conditional_independence
 from verify_structural_counterfactual_axioms import (
     verify_structural_counterfactual_axioms,
 )
-from verify_do_calculus import verify_do_calculus
+
+from causal_profiler import CausalProfiler, ErrorMetric
 
 ######################################################
 # Parameter grids

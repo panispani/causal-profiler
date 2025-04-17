@@ -1,22 +1,20 @@
-import unittest
 import random
+import unittest
+from itertools import chain
+
 import numpy as np
+
 from constants import (
-    QueryType,
-    NoiseDistribution,
-    NoiseMode,
-    MechanismFamily,
-    VariableDataType,
     ErrorMetric,
     FunctionSampling,
+    MechanismFamily,
+    NoiseDistribution,
+    QueryType,
+    VariableDataType,
 )
-from space_of_interest import SpaceOfInterest
-from sampler import Sampler
 from query import Query
-from variable import Variable
+from space_of_interest import SpaceOfInterest
 from causal_profiler import CausalProfiler
-import math
-from itertools import chain
 
 
 class TestCausalProfiler(unittest.TestCase):

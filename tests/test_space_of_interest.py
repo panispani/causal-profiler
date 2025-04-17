@@ -1,15 +1,15 @@
-import unittest
-import json
 import os
-from space_of_interest import SpaceOfInterest
+import unittest
+
 from constants import (
     MechanismFamily,
-    NoiseMode,
-    NoiseDistribution,
-    VariableDataType,
-    QueryType,
     NeuralNetworkType,
+    NoiseDistribution,
+    NoiseMode,
+    QueryType,
+    VariableDataType,
 )
+from space_of_interest import SpaceOfInterest
 
 
 class TestSpaceOfInterest(unittest.TestCase):

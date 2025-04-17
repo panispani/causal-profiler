@@ -1,9 +1,10 @@
 import unittest
+
 import numpy as np
-from scm import SCM
-from variable import Variable
+
 from constants import NoiseMode
 from mechanism import *
+from variable import Variable
 
 
 class TestAddNoiseToMechanism(unittest.TestCase):
