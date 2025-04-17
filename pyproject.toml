@@ -1,0 +1,30 @@
+[project]
+name = "causal-profiler"
+version = "0.1.0"
+description = "A Scalable, Reproducible Benchmarking Suite for Causal Machine Learning"
+authors = [
+    {name = "panispani",email = "p.panayiotou2@gmail.com"}
+]
+license = {text = "MIT"}
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.9"
+numpy = "*"
+torch = "*"
+
+[tool.poetry]
+packages = [{ include = "causal_profiler" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+tox = "*"
+pandas = "*"
+scipy = "*"
+statsmodels = "*"
+networkx = "*"
+tox-poetry = "^0.5.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
