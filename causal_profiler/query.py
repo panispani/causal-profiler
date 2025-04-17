@@ -39,7 +39,7 @@ class Query:
         Raises:
             AssertionError: If query_type is not a valid QueryType.
         """
-        assert query_type in QueryType, f"Invalid query type {query_type}"
+        assert isinstance(query_type, QueryType), f"Invalid query type {query_type}"
         self.type = query_type
         self.vars = vars
         self.vars_values = vars_values

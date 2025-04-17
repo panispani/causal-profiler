@@ -123,7 +123,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             space = SpaceOfInterest(mechanism_family=mechanism_family)
             self.assertEqual(space.mechanism_family, mechanism_family)
 
-        with self.assertRaises(TypeError):
+        with self.assertRaises(AssertionError):
             SpaceOfInterest(mechanism_family="unsupported")
 
     def test_mechanism_args(self):
@@ -138,7 +138,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             space = SpaceOfInterest(noise_distribution=noise_distribution)
             self.assertEqual(space.noise_distribution, noise_distribution)
 
-        with self.assertRaises(TypeError):
+        with self.assertRaises(AssertionError):
             SpaceOfInterest(noise_distribution="invalid_noise_distribution")
 
     def test_noise_mode(self):
@@ -146,7 +146,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             space = SpaceOfInterest(noise_mode=noise_mode)
             self.assertEqual(space.noise_mode, noise_mode)
 
-        with self.assertRaises(TypeError):
+        with self.assertRaises(AssertionError):
             SpaceOfInterest(noise_mode="invalid_noise_mode")
 
     def test_noise_args(self):
@@ -177,7 +177,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             space = SpaceOfInterest(query_type=query_type)
             self.assertEqual(space.query_type, query_type)
 
-        with self.assertRaises(TypeError):
+        with self.assertRaises(AssertionError):
             SpaceOfInterest(query_type="invalid_query")
 
     def test_specific_query(self):

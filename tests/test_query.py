@@ -37,7 +37,7 @@ class TestQuery(unittest.TestCase):
 
     def test_invalid_query_type(self):
         """Test invalid query type handling (if implemented in the future)"""
-        with self.assertRaises(TypeError):
+        with self.assertRaises(AssertionError):
             Query(query_type="INVALID", vars={}, vars_values={})
 
     def test_conditional_query_factory(self):

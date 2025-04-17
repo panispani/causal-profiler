@@ -167,8 +167,8 @@ class SpaceOfInterest:
             and all(x >= 1 for x in variable_dimensionality)
             and variable_dimensionality[1] >= variable_dimensionality[0]
         ), "variable_dimensionality must be a tuple of two numbers >= 1, with the second not smaller than the first"
-        assert (
-            mechanism_family in MechanismFamily
+        assert isinstance(
+            mechanism_family, MechanismFamily
         ), f"mechanism_family must be in {MechanismFamily}"
         if mechanism_args is not None:
             assert isinstance(mechanism_args, list), "mechanism_args must be a list"
@@ -188,11 +188,11 @@ class SpaceOfInterest:
             assert (
                 number_of_categories[0] <= number_of_categories[1]
             ), "you need 'from <= to' when specifying a range for the number of categories"
-        assert (
-            noise_mode in NoiseMode
+        assert isinstance(
+            noise_mode, NoiseMode
         ), "noise_mode must be in one of ['functional', 'additive', 'multiplicative']"
-        assert (
-            noise_distribution in NoiseDistribution
+        assert isinstance(
+            noise_distribution, NoiseDistribution
         ), f"noise_distribution must be in {NoiseDistribution}"
         assert isinstance(
             number_of_noise_regions, (str, tuple, int)
@@ -207,8 +207,8 @@ class SpaceOfInterest:
         assert (
             isinstance(noise_args, list) and len(noise_args) == 2
         ), "noise_args must be a list of two elements"
-        assert (
-            variable_type in VariableDataType
+        assert isinstance(
+            variable_type, VariableDataType
         ), f"variable_type must be in {VariableDataType}"
         assert isinstance(markovian, bool), "markovian must be a boolean"
         assert isinstance(semi_markovian, bool), "semi_markovian must be a boolean"
@@ -230,7 +230,7 @@ class SpaceOfInterest:
             control_positivity, bool
         ), "control_positivity must be a boolean"
         assert number_of_queries > 0, "number_of_queries must be > 0"
-        assert query_type in QueryType, f"query_type must be in {QueryType}"
+        assert isinstance(query_type, QueryType), f"query_type must be in {QueryType}"
         assert isinstance(
             specific_query, (str, type(None))
         ), "specific_query must be a string or None"
