@@ -4,7 +4,7 @@ from itertools import chain
 
 import numpy as np
 
-from constants import (
+from causal_profiler.constants import (
     ErrorMetric,
     FunctionSampling,
     MechanismFamily,
@@ -12,8 +12,8 @@ from constants import (
     QueryType,
     VariableDataType,
 )
-from query import Query
-from space_of_interest import SpaceOfInterest
+from causal_profiler.query import Query
+from causal_profiler.space_of_interest import SpaceOfInterest
 from causal_profiler import CausalProfiler
 
 

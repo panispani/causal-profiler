@@ -2,11 +2,9 @@ import os
 import json
 import argparse
 from pathlib import Path
-from collections import defaultdict
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-import numpy as np
 
 
 def print_summary_table(summary_df):

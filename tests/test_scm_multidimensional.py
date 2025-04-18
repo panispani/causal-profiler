@@ -4,8 +4,13 @@ import unittest
 import numpy as np
 import torch
 
-from constants import MechanismFamily, NeuralNetworkType, NoiseDistribution, NoiseMode
-from scm import SCM, Variable
+from causal_profiler.constants import (
+    MechanismFamily,
+    NeuralNetworkType,
+    NoiseDistribution,
+    NoiseMode,
+)
+from causal_profiler.scm import SCM, Variable
 
 
 def create_multidimensional_scm():

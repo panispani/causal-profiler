@@ -1,8 +1,8 @@
 import unittest
 
-from constants import QueryType, VariableDataType
-from query import Query
-from variable import Variable
+from causal_profiler.constants import QueryType, VariableDataType
+from causal_profiler.query import Query
+from causal_profiler.variable import Variable
 
 
 class TestQuery(unittest.TestCase):

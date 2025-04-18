@@ -4,7 +4,7 @@ from itertools import chain
 
 import numpy as np
 
-from constants import (
+from causal_profiler.constants import (
     FunctionSampling,
     MechanismFamily,
     NoiseDistribution,
@@ -12,10 +12,10 @@ from constants import (
     VariableDataType,
     VariableRole,
 )
-from query import Query
-from sampler import Sampler
-from space_of_interest import SpaceOfInterest
-from variable import Variable
+from causal_profiler.query import Query
+from causal_profiler.sampler import Sampler
+from causal_profiler.space_of_interest import SpaceOfInterest
+from causal_profiler.variable import Variable
 
 
 class TestSampler(unittest.TestCase):

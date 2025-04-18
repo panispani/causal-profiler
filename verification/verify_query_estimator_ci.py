@@ -4,7 +4,7 @@ from typing import Dict, List, Optional
 import numpy as np
 
 if __name__ != "__main__":
-    from query import Query
+    from causal_profiler.query import Query
 
 
 def verify_query_estimator_conditional_independence(

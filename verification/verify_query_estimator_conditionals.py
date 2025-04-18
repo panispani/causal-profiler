@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 if __name__ != "__main__":
-    from query import Query
+    from causal_profiler.query import Query
 
 
 def verify_query_estimator_conditionals(

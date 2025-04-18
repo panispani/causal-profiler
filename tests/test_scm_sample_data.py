@@ -3,9 +3,14 @@ from unittest.mock import MagicMock
 
 import numpy as np
 
-from constants import MechanismFamily, NoiseDistribution, NoiseMode, VariableDataType
-from scm import SCM
-from variable import Variable
+from causal_profiler.constants import (
+    MechanismFamily,
+    NoiseDistribution,
+    NoiseMode,
+    VariableDataType,
+)
+from causal_profiler.scm import SCM
+from causal_profiler.variable import Variable
 
 
 class TestSCMSampleData(unittest.TestCase):

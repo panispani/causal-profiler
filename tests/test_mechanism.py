@@ -2,9 +2,9 @@ import unittest
 
 import numpy as np
 
-from constants import NoiseMode
-from mechanism import *
-from variable import Variable
+from causal_profiler.constants import NoiseMode
+from causal_profiler.mechanism import *
+from causal_profiler.variable import Variable
 
 
 class TestAddNoiseToMechanism(unittest.TestCase):

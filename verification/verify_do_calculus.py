@@ -7,7 +7,7 @@ from scipy.stats import chi2_contingency
 from statsmodels.stats.multitest import multipletests
 
 if __name__ != "__main__":
-    from query import Query
+    from causal_profiler.query import Query
 
 
 def build_modified_graph(

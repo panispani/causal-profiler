@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from constants import (
+from causal_profiler.constants import (
     MechanismFamily,
     NeuralNetworkType,
     NoiseDistribution,
@@ -9,7 +9,7 @@ from constants import (
     QueryType,
     VariableDataType,
 )
-from space_of_interest import SpaceOfInterest
+from causal_profiler.space_of_interest import SpaceOfInterest
 
 
 class TestSpaceOfInterest(unittest.TestCase):

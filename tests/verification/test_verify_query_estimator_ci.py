@@ -1,7 +1,7 @@
 import numpy as np
 import random
 import torch
-from space_of_interest import (
+from causal_profiler.space_of_interest import (
     SpaceOfInterest,
     MechanismFamily,
     NoiseDistribution,

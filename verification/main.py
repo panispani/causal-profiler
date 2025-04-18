@@ -10,13 +10,16 @@ import numpy as np
 import pandas as pd
 import torch
 
+# Because of where the verification code lives
+# we manually add the root of the directory to the PATH
+# so that we can import the causal profiler
 current_dir = os.path.dirname(os.path.realpath(__file__))
 # Get the root directory of the project
-project_root = os.path.abspath(os.path.join(current_dir, os.pardir, "causal_profiler"))
+project_root = os.path.abspath(os.path.join(current_dir, os.pardir))
 # Add the project root directory to the Python path
 sys.path.insert(0, project_root)
 
-from space_of_interest import (
+from causal_profiler.space_of_interest import (
     MechanismFamily,
     NoiseDistribution,
     QueryType,

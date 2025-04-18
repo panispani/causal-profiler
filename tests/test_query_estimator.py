@@ -5,11 +5,16 @@ from typing import List
 import numpy as np
 import torch
 
-from constants import MechanismFamily, NoiseDistribution, NoiseMode, VariableDataType
-from query import Query
-from query_estimator import QueryEstimator
-from scm import SCM
-from variable import Variable
+from causal_profiler.constants import (
+    MechanismFamily,
+    NoiseDistribution,
+    NoiseMode,
+    VariableDataType,
+)
+from causal_profiler.query import Query
+from causal_profiler.query_estimator import QueryEstimator
+from causal_profiler.scm import SCM
+from causal_profiler.variable import Variable
 
 
 class TestQueryEstimator(unittest.TestCase):

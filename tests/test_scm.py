@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from constants import (
+from causal_profiler.constants import (
     MechanismFamily,
     NeuralNetworkType,
     NoiseDistribution,
@@ -10,8 +10,8 @@ from constants import (
     VariableDataType,
     VariableRole,
 )
-from scm import SCM
-from variable import Variable
+from causal_profiler.scm import SCM
+from causal_profiler.variable import Variable
 
 
 class TestSCM(unittest.TestCase):

@@ -15,7 +15,7 @@ def create_test_scm(expected_edges):
     Returns:
         data_dict, index_to_var, scm, query_estimator
     """
-    from space_of_interest import (
+    from causal_profiler.space_of_interest import (
         SpaceOfInterest,
         MechanismFamily,
         NoiseDistribution,
