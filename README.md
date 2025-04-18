@@ -144,3 +144,24 @@ pytest --ignore=tests/test_scm_sampling_performance.py
 pytest --ignore=tests/test_scm_sampling_performance.py --ignore=anotherOne.py
 pytest $(ls tests | grep -v "test_file_to_exclude.py")
 ```
+
+# Dev setup
+
+We use [poetry](https://python-poetry.org/docs/#installing-with-the-official-installer)
+
+```bash
+# Install locally in poetry virtual env
+# check it works after installation by:
+# poetry run python -c "import causal_profiler; print(causal_profiler.__version__)"
+poetry install
+# Use it
+poetry run python script_that_uses_the_package.py
+# Run tests
+poetry run pytest -s tests/test_mechanism.py
+# Check it works under all the supported python versions 3.9-3.13
+# Run all tests with `poetry run tox -e slow`
+poetry run tox
+# Publish to PyPI
+poetry build
+poetry publish
+```
