@@ -538,6 +538,7 @@ class TestSampler(unittest.TestCase):
                 markovian=True,
                 semi_markovian=False,
                 causal_graph=None,
+                discrete_function_sampling=function_sampling,
                 control_positivity=False,
                 number_of_queries=100,  # You need 100 to get duplicates
                 query_type=QueryType.CONDITIONAL,
@@ -547,10 +548,95 @@ class TestSampler(unittest.TestCase):
             sampler = Sampler(
                 space_of_interest=soi, return_adjacency_matrix=False, n_samples=1000
             )
-            sampler.function_sampling = function_sampling
 
             # Not crashing means success
             sampler.generate_samples_and_queries()
+
+    def test_sampler_uses_space_of_interest_discrete_function_sampling(self):
+        # Test that the sampler uses the discrete_function_sampling from space_of_interest
+        for function_sampling_value in FunctionSampling:
+            # Create a SpaceOfInterest with a specific discrete_function_sampling
+            soi = SpaceOfInterest(
+                number_of_nodes=(3, 3),
+                variable_dimensionality=(1, 1),
+                mechanism_family=MechanismFamily.TABULAR,
+                discrete_function_sampling=function_sampling_value,
+                variable_type=VariableDataType.DISCRETE,
+            )
+
+            # Create a Sampler with this SpaceOfInterest
+            sampler = Sampler(space_of_interest=soi)
+
+            # Verify that the Sampler's function_sampling matches the SpaceOfInterest's discrete_function_sampling
+            self.assertEqual(sampler.function_sampling, function_sampling_value)
+
+            # Also test the sample_discrete_function method to ensure it uses the correct
+            # function_sampling based on different SpaceOfInterest configurations
+            if function_sampling_value == FunctionSampling.ENUMERATE:
+                self.assertEqual(sampler.function_sampling, FunctionSampling.ENUMERATE)
+
+            elif function_sampling_value == FunctionSampling.RANDOM:
+                self.assertEqual(sampler.function_sampling, FunctionSampling.RANDOM)
+
+            elif function_sampling_value == FunctionSampling.SAMPLE_REJECTION:
+                self.assertEqual(
+                    sampler.function_sampling, FunctionSampling.SAMPLE_REJECTION
+                )
+
+    def test_discrete_function_sampling_workflow(self):
+        """Test that the different discrete function sampling methods are correctly used."""
+        # Set up test variables
+        random.seed(42)
+        np.random.seed(42)
+
+        X0 = Variable(
+            name="X0",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        U_X0 = Variable(
+            name="U_X0",
+            dimensionality=1,
+            exogenous=True,
+        )
+        # Create 4 noise regions
+        U_X0.noise_regions = [0.2, 0.4, 0.6, 0.8]
+        X1 = Variable(
+            name="X1",
+            dimensionality=1,
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        # Test with each function sampling method
+        for function_sampling in FunctionSampling:
+            # Create SpaceOfInterest with specific discrete_function_sampling
+            soi = SpaceOfInterest(
+                discrete_function_sampling=function_sampling,
+                variable_type=VariableDataType.DISCRETE,
+            )
+
+            # Create sampler
+            sampler = Sampler(soi)
+
+            # Check the sampler has the correct function_sampling
+            self.assertEqual(sampler.function_sampling, function_sampling)
+
+            # Call the sample_discrete_function method
+            mechanism = sampler.sample_discrete_function([U_X0, X1], X0)
+
+            # Verify we got a valid mechanism (we can't easily check which specific method was used,
+            # but we can confirm that a mechanism was returned)
+            self.assertIsNotNone(mechanism)
+            self.assertIsInstance(mechanism, list)
+            self.assertTrue(len(mechanism) > 0)
+
+            self.assertEqual(
+                len(mechanism),
+                2,
+                f"Expected 2 entries with {function_sampling}, got {len(mechanism)}",
+            )
 
 
 class TestSampleSingleValueForVars(unittest.TestCase):

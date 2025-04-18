@@ -2,6 +2,7 @@ import json
 
 from .constants import (
     EnumEncoder,
+    FunctionSampling,
     MechanismFamily,
     NoiseDistribution,
     NoiseMode,
@@ -29,6 +30,7 @@ class SpaceOfInterest:
         semi_markovian=False,
         proportion_of_hidden_variables=0.0,
         causal_graph=None,
+        discrete_function_sampling=FunctionSampling.SAMPLE_REJECTION,
         control_positivity=False,
         # Query Space
         number_of_queries=1,
@@ -117,6 +119,12 @@ class SpaceOfInterest:
             causal_graph:
                 path to a file containing a causal graph or None
                 To be used as the causal graph in all generated graphs.
+            discrete_function_sampling: (enum)
+                Method used for sampling discrete functions.
+                Options are:
+                - SAMPLE_REJECTION (default): Uses sample rejection algorithm.
+                - ENUMERATE: Systematically enumerates all possibilities.
+                - RANDOM: Uses random sampling.
             control_positivity:
                 Whether to control for positivity
             number_of_queries:
@@ -227,6 +235,9 @@ class SpaceOfInterest:
             causal_graph, (str, type(None))
         ), "causal_graph must be a string (filename) or None"
         assert isinstance(
+            discrete_function_sampling, FunctionSampling
+        ), f"discrete_function_sampling must be in {FunctionSampling}"
+        assert isinstance(
             control_positivity, bool
         ), "control_positivity must be a boolean"
         assert number_of_queries > 0, "number_of_queries must be > 0"
@@ -260,6 +271,7 @@ class SpaceOfInterest:
         self.semi_markovian = semi_markovian
         self.proportion_of_hidden_variables = proportion_of_hidden_variables
         self.causal_graph = causal_graph
+        self.discrete_function_sampling = discrete_function_sampling
         self.control_positivity = control_positivity
         self.number_of_queries = number_of_queries
         self.query_type = query_type
@@ -286,6 +298,7 @@ class SpaceOfInterest:
             "semi_markovian": self.semi_markovian,
             "proportion_of_hidden_variables": self.proportion_of_hidden_variables,
             "causal_graph": self.causal_graph,
+            "discrete_function_sampling": self.discrete_function_sampling,
             "control_positivity": self.control_positivity,
             "number_of_queries": self.number_of_queries,
             "query_type": self.query_type,
@@ -334,6 +347,12 @@ class SpaceOfInterest:
                 data["proportion_of_hidden_variables"]
             ),
             causal_graph=data.get("causal_graph"),
+            discrete_function_sampling=FunctionSampling(
+                data.get(
+                    "discrete_function_sampling",
+                    FunctionSampling.SAMPLE_REJECTION.value,
+                )
+            ),
             control_positivity=data["control_positivity"],
             number_of_queries=data["number_of_queries"],
             query_type=QueryType(data["query_type"]),
@@ -362,6 +381,7 @@ class SpaceOfInterest:
             f"  semi_markovian={self.semi_markovian},\n"
             f"  proportion_of_hidden_variables={self.proportion_of_hidden_variables},\n"
             f"  causal_graph='{self.causal_graph}',\n"
+            f"  discrete_function_sampling='{self.discrete_function_sampling}',\n"
             f"  control_positivity={self.control_positivity},\n"
             f"  number_of_queries={self.number_of_queries},\n"
             f"  query_type='{self.query_type}',\n"
@@ -395,6 +415,7 @@ class SpaceOfInterest:
             and self.proportion_of_hidden_variables
             == other.proportion_of_hidden_variables
             and self.causal_graph == other.causal_graph
+            and self.discrete_function_sampling == other.discrete_function_sampling
             and self.control_positivity == other.control_positivity
             and self.number_of_queries == other.number_of_queries
             and self.query_type == other.query_type

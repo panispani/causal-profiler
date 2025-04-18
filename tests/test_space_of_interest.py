@@ -2,6 +2,7 @@ import os
 import unittest
 
 from causal_profiler.constants import (
+    FunctionSampling,
     MechanismFamily,
     NeuralNetworkType,
     NoiseDistribution,
@@ -250,6 +251,44 @@ class TestSpaceOfInterest(unittest.TestCase):
     def test_invalid_filename(self):
         with self.assertRaises(FileNotFoundError):
             SpaceOfInterest.load_from_file("non_existent_file.json")
+
+    def test_discrete_function_sampling(self):
+        # Test default value
+        space = SpaceOfInterest()
+        self.assertEqual(
+            space.discrete_function_sampling, FunctionSampling.SAMPLE_REJECTION
+        )
+
+        # Test with each possible value
+        for function_sampling in FunctionSampling:
+            space = SpaceOfInterest(discrete_function_sampling=function_sampling)
+            self.assertEqual(space.discrete_function_sampling, function_sampling)
+
+        # Test with invalid value
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(discrete_function_sampling="invalid_function_sampling")
+
+    def test_discrete_function_sampling_save_load(self):
+        # Test that discrete_function_sampling is correctly saved and loaded
+        filename = "test_function_sampling.json"
+
+        for function_sampling in FunctionSampling:
+            # Create a SpaceOfInterest with a specific function_sampling
+            original_space = SpaceOfInterest(
+                discrete_function_sampling=function_sampling
+            )
+
+            # Save to file
+            original_space.save_to_file(filename)
+
+            # Load from file
+            loaded_space = SpaceOfInterest.load_from_file(filename)
+
+            # Check that the function_sampling is preserved
+            self.assertEqual(loaded_space.discrete_function_sampling, function_sampling)
+
+        # Clean up
+        os.remove(filename)
 
 
 if __name__ == "__main__":

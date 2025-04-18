@@ -202,6 +202,7 @@ class TestCausalProfiler(unittest.TestCase):
                 markovian=True,
                 semi_markovian=False,
                 causal_graph=None,
+                discrete_function_sampling=FunctionSampling.RANDOM,
                 control_positivity=False,
                 number_of_queries=500,  # To get duplicates, this is more than the possible ones.
                 query_type=query_type,
@@ -289,6 +290,21 @@ class TestCausalProfiler(unittest.TestCase):
         for query in queries:
             for var in chain.from_iterable(query.vars.values()):
                 assert var.value is None
+
+    def test_discrete_function_sampling_from_space_of_interest(self):
+        # Test that discrete_function_sampling from SpaceOfInterest is correctly passed to Sampler
+        for function_sampling in FunctionSampling:
+            # Create SpaceOfInterest with specific discrete_function_sampling
+            soi = SpaceOfInterest(
+                discrete_function_sampling=function_sampling,
+                variable_type=VariableDataType.DISCRETE,
+            )
+
+            # Create CausalProfiler
+            profiler = CausalProfiler(soi)
+
+            # Verify the function_sampling is passed to the Sampler
+            self.assertEqual(profiler.sampler.function_sampling, function_sampling)
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ class Sampler:
         self.query_estimator = QueryEstimator(self.n_samples)
         self.return_adjacency_matrix = return_adjacency_matrix
         self.max_query_attempts = max_query_attempts
-        self.function_sampling = FunctionSampling.SAMPLE_REJECTION
+        self.function_sampling = self.space_of_interest.discrete_function_sampling
         self.skip_trying_distinct_condition_values = True
 
     def _sample_number_of_nodes(self) -> int:
