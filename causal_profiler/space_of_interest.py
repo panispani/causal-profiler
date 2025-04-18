@@ -202,9 +202,17 @@ class SpaceOfInterest:
         assert isinstance(
             noise_distribution, NoiseDistribution
         ), f"noise_distribution must be in {NoiseDistribution}"
-        assert isinstance(
-            number_of_noise_regions, (str, tuple, int)
-        ), "number_of_noise_regions must be an int, an expression or a range (can include expression)"
+        if not (
+            isinstance(number_of_noise_regions, (str, tuple, int))
+            or (
+                number_of_noise_regions is None
+                and variable_type == VariableDataType.CONTINUOUS
+            )
+        ):
+            raise AssertionError(
+                "number_of_noise_regions must be an int, an expression, a range (can include expression), "
+                "or None if variable_type == CONTINUOUS"
+            )
         if (
             isinstance(number_of_noise_regions, tuple)
             and isinstance(number_of_noise_regions[0], int)
