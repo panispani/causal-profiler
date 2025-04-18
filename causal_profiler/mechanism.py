@@ -6,8 +6,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from constants import MechanismFamily, NeuralNetworkType, NoiseMode, VariableDataType
-from variable import Variable
+from .constants import MechanismFamily, NeuralNetworkType, NoiseMode, VariableDataType
+from .variable import Variable
 
 
 def _discretize_exogenous_variables(

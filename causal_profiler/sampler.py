@@ -6,12 +6,12 @@ from typing import Any, Dict, List, Set, Tuple, Union
 
 import numpy as np
 
-from constants import FunctionSampling, MechanismFamily, QueryType, VariableDataType
-from query import Query
-from query_estimator import QueryEstimator
-from scm import SCM
-from space_of_interest import SpaceOfInterest
-from variable import Variable
+from .constants import FunctionSampling, MechanismFamily, QueryType, VariableDataType
+from .query import Query
+from .query_estimator import QueryEstimator
+from .scm import SCM
+from .space_of_interest import SpaceOfInterest
+from .variable import Variable
 
 
 class Sampler:

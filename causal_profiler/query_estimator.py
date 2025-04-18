@@ -2,10 +2,10 @@ from typing import Any, Dict, List
 
 import numpy as np
 
-from constants import QueryType
-from query import Query
-from scm import SCM
-from variable import Variable
+from .constants import QueryType
+from .query import Query
+from .scm import SCM
+from .variable import Variable
 
 
 class QueryEstimator:

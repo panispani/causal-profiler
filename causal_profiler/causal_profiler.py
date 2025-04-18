@@ -2,10 +2,10 @@ from typing import Callable, Dict, List, Tuple, Union
 
 import numpy as np
 
-from constants import ErrorMetric
-from query import Query
-from sampler import Sampler
-from space_of_interest import SpaceOfInterest
+from .constants import ErrorMetric
+from .query import Query
+from .sampler import Sampler
+from .space_of_interest import SpaceOfInterest
 
 
 class CausalProfiler:

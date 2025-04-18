@@ -3,16 +3,16 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from constants import (
+from .constants import (
     MechanismFamily,
     NoiseDistribution,
     NoiseMode,
     VariableDataType,
     VariableRole,
 )
-from mechanism import create_mechanism
-from utils import broadcast_value_to_batch
-from variable import Variable
+from .mechanism import create_mechanism
+from .utils import broadcast_value_to_batch
+from .variable import Variable
 
 
 class SCM:
