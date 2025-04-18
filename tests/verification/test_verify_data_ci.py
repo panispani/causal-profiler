@@ -1,10 +1,8 @@
-import numpy as np
-import pytest
 from pprint import pprint
 
-from verification.verify_data_ci import (
-    verify_data_conditional_independence,
-)
+import numpy as np
+
+from verification.verify_data_ci import verify_data_conditional_independence
 
 
 # Helper functions for generating datasets

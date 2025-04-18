@@ -1,8 +1,8 @@
-import numpy as np
 import random
-import torch
-import pytest
 
+import numpy as np
+import pytest
+import torch
 
 from verification.verify_structural_counterfactual_axioms import (
     verify_structural_counterfactual_axioms,
@@ -15,14 +15,14 @@ def create_test_scm(expected_edges):
     Returns:
         data_dict, index_to_var, scm, query_estimator
     """
+    from causal_profiler import CausalProfiler, ErrorMetric
     from causal_profiler.space_of_interest import (
-        SpaceOfInterest,
         MechanismFamily,
         NoiseDistribution,
-        VariableDataType,
         QueryType,
+        SpaceOfInterest,
+        VariableDataType,
     )
-    from causal_profiler import CausalProfiler, ErrorMetric
 
     # Fix seeds for reproducibility
     SEED = 42

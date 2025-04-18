@@ -1,14 +1,16 @@
-import numpy as np
 import random
+
+import numpy as np
 import torch
+
+from causal_profiler import CausalProfiler, ErrorMetric
 from causal_profiler.space_of_interest import (
-    SpaceOfInterest,
     MechanismFamily,
     NoiseDistribution,
-    VariableDataType,
     QueryType,
+    SpaceOfInterest,
+    VariableDataType,
 )
-from causal_profiler import CausalProfiler, ErrorMetric
 
 from verification.verify_query_estimator_ci import (
     verify_query_estimator_conditional_independence,

@@ -1,19 +1,19 @@
+import random
+
 import numpy as np
 import pytest
-import numpy as np
-import random
 import torch
+
+from causal_profiler import CausalProfiler, ErrorMetric
+from causal_profiler.constants import FunctionSampling
 from causal_profiler.space_of_interest import (
-    SpaceOfInterest,
     MechanismFamily,
     NoiseDistribution,
-    VariableDataType,
     QueryType,
+    SpaceOfInterest,
+    VariableDataType,
 )
-from causal_profiler.constants import FunctionSampling
-from causal_profiler import CausalProfiler, ErrorMetric
-from causal_profiler.query import Query
-from pprint import pprint
+
 from verification.verify_query_estimator_conditionals import (
     verify_query_estimator_conditionals,
 )

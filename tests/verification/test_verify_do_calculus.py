@@ -1,25 +1,23 @@
-import os
-import sys
 import random
+
 import numpy as np
-import pytest
 import torch
 
+from causal_profiler import CausalProfiler, ErrorMetric
+from causal_profiler.space_of_interest import (
+    MechanismFamily,
+    NoiseDistribution,
+    QueryType,
+    SpaceOfInterest,
+    VariableDataType,
+)
+
 from verification.verify_do_calculus import (
+    verify_do_calculus,
     verify_rule1_insertion_deletion_observation,
     verify_rule2_action_observation_exchange,
     verify_rule3_insertion_deletion_action,
-    verify_do_calculus,
 )
-
-from causal_profiler.space_of_interest import (
-    SpaceOfInterest,
-    MechanismFamily,
-    NoiseDistribution,
-    VariableDataType,
-    QueryType,
-)
-from causal_profiler import CausalProfiler, ErrorMetric
 
 
 def create_test_scm_and_estimator(expected_edges):
