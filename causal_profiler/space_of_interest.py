@@ -40,6 +40,7 @@ class SpaceOfInterest:
         ## Kernel weighting for continuous variables, ignored for DISCRETE variables
         kernel_type=KernelType.GAUSSIAN,
         kernel_bandwidth=0.1,
+        kernel_fn=None,
         # Data space
         number_of_data_points=1000,
     ):
@@ -141,6 +142,9 @@ class SpaceOfInterest:
                 Type of kernel to use for kernel density estimation
             kernel_bandwidth:
                 Bandwidth for the kernel density estimation
+            kernel_fn:
+                Custom kernel function for weighting. If provided, overrides kernel_type.
+                Should be a callable or None.
             number_of_data_points:
                 Number of data points to return.
                 These data points are used to answer causal queries.
@@ -268,6 +272,9 @@ class SpaceOfInterest:
         assert isinstance(
             kernel_bandwidth, (float, int)
         ), "kernel_bandwidth must be a float or int"
+        assert kernel_fn is None or callable(
+            kernel_fn
+        ), "kernel_fn must be callable or None"
 
         self.number_of_nodes = number_of_nodes
         self.variable_dimensionality = variable_dimensionality
@@ -301,6 +308,7 @@ class SpaceOfInterest:
         self.number_of_data_points = number_of_data_points
         self.kernel_type = kernel_type
         self.kernel_bandwidth = kernel_bandwidth
+        self.kernel_fn = kernel_fn
 
     def to_dict(self):
         """
@@ -330,6 +338,7 @@ class SpaceOfInterest:
             "number_of_data_points": self.number_of_data_points,
             "kernel_type": self.kernel_type,
             "kernel_bandwidth": self.kernel_bandwidth,
+            "kernel_fn": self.kernel_fn,
         }
 
     def save_to_file(self, filename):
@@ -386,6 +395,7 @@ class SpaceOfInterest:
             number_of_data_points=data["number_of_data_points"],
             kernel_type=KernelType(data.get("kernel_type", KernelType.GAUSSIAN.value)),
             kernel_bandwidth=float(data.get("kernel_bandwidth", 0.1)),
+            kernel_fn=data.get("kernel_fn"),
         )
 
     def __str__(self):
@@ -416,7 +426,8 @@ class SpaceOfInterest:
             f"  specific_query='{self.specific_query}',\n"
             f"  number_of_data_points={self.number_of_data_points},\n"
             f"  kernel_type='{self.kernel_type}',\n"
-            f"  kernel_bandwidth={self.kernel_bandwidth}\n"
+            f"  kernel_bandwidth={self.kernel_bandwidth},\n"
+            f"  kernel_fn={self.kernel_fn}\n"
             f")"
         )
 
@@ -453,6 +464,7 @@ class SpaceOfInterest:
             and self.number_of_data_points == other.number_of_data_points
             and self.kernel_type == other.kernel_type
             and self.kernel_bandwidth == other.kernel_bandwidth
+            and self.kernel_fn == other.kernel_fn
         )
 
 
