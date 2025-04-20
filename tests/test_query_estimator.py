@@ -6,6 +6,7 @@ import numpy as np
 import torch
 
 from causal_profiler.constants import (
+    KernelType,
     MechanismFamily,
     NoiseDistribution,
     NoiseMode,

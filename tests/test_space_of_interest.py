@@ -3,6 +3,7 @@ import unittest
 
 from causal_profiler.constants import (
     FunctionSampling,
+    KernelType,
     MechanismFamily,
     NeuralNetworkType,
     NoiseDistribution,
@@ -37,6 +38,9 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.query_type, QueryType.CTF_TE)
         self.assertIsNone(space.specific_query)
         self.assertEqual(space.number_of_data_points, 1000)
+        self.assertEqual(space.kernel_type, KernelType.GAUSSIAN)
+        self.assertEqual(space.kernel_bandwidth, 0.1)
+        self.assertIsNone(space.kernel_fn)
 
     def test_number_of_nodes_range(self):
         space = SpaceOfInterest(number_of_nodes=(10, 20))
@@ -195,8 +199,43 @@ class TestSpaceOfInterest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             SpaceOfInterest(number_of_data_points=0)
 
+    def test_kernel_type(self):
+        for kernel_type in KernelType:
+            space = SpaceOfInterest(kernel_type=kernel_type)
+            self.assertEqual(space.kernel_type, kernel_type)
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(kernel_type="invalid_kernel_type")
+
+    def test_kernel_bandwidth(self):
+        space = SpaceOfInterest(kernel_bandwidth=0.5)
+        self.assertEqual(space.kernel_bandwidth, 0.5)
+
+        space = SpaceOfInterest(kernel_bandwidth=2)
+        self.assertEqual(space.kernel_bandwidth, 2)
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(kernel_bandwidth="not_a_number")
+
+    def test_kernel_fn(self):
+        # Test with None (default)
+        space = SpaceOfInterest(kernel_fn=None)
+        self.assertIsNone(space.kernel_fn)
+
+        # Test with a callable
+        def custom_kernel(x, target, bandwidth):
+            return 1.0
+
+        space = SpaceOfInterest(kernel_fn=custom_kernel)
+        self.assertEqual(space.kernel_fn, custom_kernel)
+
+        # Test with non-callable
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(kernel_fn="not_a_callable")
+
     def test_file_save_and_load(self):
         filename = "test_space_config.json"
+
         space = SpaceOfInterest(
             number_of_nodes=(8, 12),
             variable_dimensionality=(2, 2),
@@ -218,6 +257,10 @@ class TestSpaceOfInterest(unittest.TestCase):
             query_type=QueryType.ATE,
             specific_query="query_example",
             number_of_data_points=500,
+            kernel_type=KernelType.UNIFORM,
+            kernel_bandwidth=0.25,
+            # Note: We cannot save/load a custom function directly,
+            # as it's not JSON serializable
         )
 
         space.save_to_file(filename)
@@ -244,6 +287,32 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.query_type, QueryType.ATE)
         self.assertEqual(loaded_space.specific_query, "query_example")
         self.assertEqual(loaded_space.number_of_data_points, 500)
+        self.assertEqual(loaded_space.kernel_type, KernelType.UNIFORM)
+        self.assertEqual(loaded_space.kernel_bandwidth, 0.25)
+        self.assertIsNone(loaded_space.kernel_fn)  # Function won't be preserved in JSON
+
+        # Clean up
+        os.remove(filename)
+
+    def test_kernel_save_load(self):
+        """Test specifically for kernel parameters serialization and deserialization"""
+        filename = "test_kernel_config.json"
+
+        for kernel_type in KernelType:
+            # Create space with specific kernel settings
+            original_space = SpaceOfInterest(
+                kernel_type=kernel_type, kernel_bandwidth=0.42
+            )
+
+            # Save to file
+            original_space.save_to_file(filename)
+
+            # Load from file
+            loaded_space = SpaceOfInterest.load_from_file(filename)
+
+            # Check that kernel settings are preserved
+            self.assertEqual(loaded_space.kernel_type, kernel_type)
+            self.assertEqual(loaded_space.kernel_bandwidth, 0.42)
 
         # Clean up
         os.remove(filename)
