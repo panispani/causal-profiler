@@ -139,12 +139,13 @@ class SpaceOfInterest:
             specific_query:
                 String of a specific query of interest (see query.py)
             kernel_type: (enum)
-                Type of kernel to use for kernel density estimation
+                Type of kernel to use for kernel density estimation.
+                If kernel_fn is provided, this will automatically be set to KernelType.CUSTOM.
             kernel_bandwidth:
                 Bandwidth for the kernel density estimation
             kernel_fn:
-                Custom kernel function for weighting. If provided, overrides kernel_type.
-                Should be a callable or None.
+                Custom kernel function for weighting. If provided, automatically sets
+                kernel_type to KernelType.CUSTOM. Should be a callable or None.
             number_of_data_points:
                 Number of data points to return.
                 These data points are used to answer causal queries.
@@ -275,6 +276,10 @@ class SpaceOfInterest:
         assert kernel_fn is None or callable(
             kernel_fn
         ), "kernel_fn must be callable or None"
+
+        # If a custom kernel function is provided, set kernel_type to CUSTOM
+        if kernel_fn is not None:
+            kernel_type = KernelType.CUSTOM
 
         self.number_of_nodes = number_of_nodes
         self.variable_dimensionality = variable_dimensionality

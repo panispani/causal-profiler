@@ -221,6 +221,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         # Test with None (default)
         space = SpaceOfInterest(kernel_fn=None)
         self.assertIsNone(space.kernel_fn)
+        self.assertEqual(space.kernel_type, KernelType.GAUSSIAN)
 
         # Test with a callable
         def custom_kernel(x, target, bandwidth):
@@ -228,6 +229,11 @@ class TestSpaceOfInterest(unittest.TestCase):
 
         space = SpaceOfInterest(kernel_fn=custom_kernel)
         self.assertEqual(space.kernel_fn, custom_kernel)
+        self.assertEqual(space.kernel_type, KernelType.CUSTOM)
+
+        space = SpaceOfInterest(kernel_fn=custom_kernel, kernel_type=KernelType.UNIFORM)
+        self.assertEqual(space.kernel_fn, custom_kernel)
+        self.assertEqual(space.kernel_type, KernelType.CUSTOM)
 
         # Test with non-callable
         with self.assertRaises(AssertionError):
