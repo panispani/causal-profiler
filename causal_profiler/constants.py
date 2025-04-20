@@ -103,4 +103,5 @@ class KernelType(EnumUtilities):
     UNIFORM = "uniform"
     EPANECHNIKOV = "epanechnikov"
     TRIANGULAR = "triangular"
+    EPSILON = "epsilon"
     CUSTOM = "custom"
