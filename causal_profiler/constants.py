@@ -96,3 +96,11 @@ class ErrorMetric(EnumUtilities):
     COSINE = "cosine"
     MSE = "MSE"
     MAPE = "MAPE"
+
+
+class KernelType(EnumUtilities):
+    GAUSSIAN = "gaussian"
+    UNIFORM = "uniform"
+    EPANECHNIKOV = "epanechnikov"
+    TRIANGULAR = "triangular"
+    CUSTOM = "custom"

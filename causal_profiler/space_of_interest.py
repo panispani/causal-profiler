@@ -3,6 +3,7 @@ import json
 from .constants import (
     EnumEncoder,
     FunctionSampling,
+    KernelType,
     MechanismFamily,
     NoiseDistribution,
     NoiseMode,
@@ -36,6 +37,9 @@ class SpaceOfInterest:
         number_of_queries=1,
         query_type=QueryType.CTF_TE,
         specific_query=None,
+        ## Kernel weighting for continuous variables, ignored for DISCRETE variables
+        kernel_type=KernelType.GAUSSIAN,
+        kernel_bandwidth=0.1,
         # Data space
         number_of_data_points=1000,
     ):
@@ -133,6 +137,10 @@ class SpaceOfInterest:
                 Type of query to be returned e.g. Average Treatment Effect
             specific_query:
                 String of a specific query of interest (see query.py)
+            kernel_type: (enum)
+                Type of kernel to use for kernel density estimation
+            kernel_bandwidth:
+                Bandwidth for the kernel density estimation
             number_of_data_points:
                 Number of data points to return.
                 These data points are used to answer causal queries.
@@ -254,6 +262,12 @@ class SpaceOfInterest:
             specific_query, (str, type(None))
         ), "specific_query must be a string or None"
         assert number_of_data_points > 0, "number_of_data_points must be > 0"
+        assert isinstance(
+            kernel_type, KernelType
+        ), f"kernel_type must be in {KernelType}"
+        assert isinstance(
+            kernel_bandwidth, (float, int)
+        ), "kernel_bandwidth must be a float or int"
 
         self.number_of_nodes = number_of_nodes
         self.variable_dimensionality = variable_dimensionality
@@ -285,6 +299,8 @@ class SpaceOfInterest:
         self.query_type = query_type
         self.specific_query = specific_query
         self.number_of_data_points = number_of_data_points
+        self.kernel_type = kernel_type
+        self.kernel_bandwidth = kernel_bandwidth
 
     def to_dict(self):
         """
@@ -312,6 +328,8 @@ class SpaceOfInterest:
             "query_type": self.query_type,
             "specific_query": self.specific_query,
             "number_of_data_points": self.number_of_data_points,
+            "kernel_type": self.kernel_type,
+            "kernel_bandwidth": self.kernel_bandwidth,
         }
 
     def save_to_file(self, filename):
@@ -366,6 +384,8 @@ class SpaceOfInterest:
             query_type=QueryType(data["query_type"]),
             specific_query=data.get("specific_query"),
             number_of_data_points=data["number_of_data_points"],
+            kernel_type=KernelType(data.get("kernel_type", KernelType.GAUSSIAN.value)),
+            kernel_bandwidth=float(data.get("kernel_bandwidth", 0.1)),
         )
 
     def __str__(self):
@@ -394,7 +414,9 @@ class SpaceOfInterest:
             f"  number_of_queries={self.number_of_queries},\n"
             f"  query_type='{self.query_type}',\n"
             f"  specific_query='{self.specific_query}',\n"
-            f"  number_of_data_points={self.number_of_data_points}\n"
+            f"  number_of_data_points={self.number_of_data_points},\n"
+            f"  kernel_type='{self.kernel_type}',\n"
+            f"  kernel_bandwidth={self.kernel_bandwidth}\n"
             f")"
         )
 
@@ -429,6 +451,8 @@ class SpaceOfInterest:
             and self.query_type == other.query_type
             and self.specific_query == other.specific_query
             and self.number_of_data_points == other.number_of_data_points
+            and self.kernel_type == other.kernel_type
+            and self.kernel_bandwidth == other.kernel_bandwidth
         )
 
 
