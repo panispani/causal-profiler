@@ -143,6 +143,7 @@ class SpaceOfInterest:
                 If kernel_fn is provided, this will automatically be set to KernelType.CUSTOM.
             kernel_bandwidth:
                 Bandwidth for the kernel density estimation
+                Acts as epsilon threshold when using KernelType.EPSILON
             kernel_fn:
                 Custom kernel function for weighting. If provided, automatically sets
                 kernel_type to KernelType.CUSTOM. Should be a callable or None.
