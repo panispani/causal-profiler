@@ -167,12 +167,25 @@ class QueryEstimator:
         """
         Evaluates conditional probability or statistics.
         P(Y=y | X=x) for discrete variables or E[Y | X=x] for continuous variables.
+
+        For continuous Y variables, target_y_value must be None (to compute expectation).
+        Computing probabilities for specific values is not supported for continuous variables.
         """
         self.reset_and_sample(scm)
         data = self.compute_data(scm)
         Y_variable = query.vars["Y"][0]
         y_variable_id = Y_variable.name
         target_y_value = query.vars_values["Y"][0]
+
+        # For continuous variables with a specific target value, probability calculation doesn't make sense
+        if (
+            Y_variable.variable_type == VariableDataType.CONTINUOUS
+            and target_y_value is not None
+        ):
+            raise ValueError(
+                "Computing probabilities (with target_y_value) for continuous variables is not supported. "
+                "For continuous variables, only expectations can be computed (target_y_value should be None)."
+            )
 
         # Get values and weights for conditioning
         mask, weights = self.filter_data(
@@ -200,30 +213,16 @@ class QueryEstimator:
             )
             return np.sum(sample_weights[matches])
         else:
-            # For continuous Y: either compute weighted mean or kernel density at target value
-            if target_y_value is None:
-                # If no target Y value specified, return weighted mean of Y
-                if y_values.ndim > 1:
-                    # For multidimensional y_values, compute weighted mean per dimension
-                    weighted_mean = np.zeros(y_values.shape[1])
-                    for i in range(y_values.shape[1]):
-                        weighted_mean[i] = np.sum(y_values[:, i] * sample_weights)
-                    return weighted_mean[0]  # Return first dimension for now
-                else:
-                    # For 1D y_values
-                    return np.sum(y_values * sample_weights)
+            # For continuous Y: compute weighted mean (target_y_value must be None at this point)
+            if y_values.ndim > 1:
+                # For multidimensional y_values, compute weighted mean per dimension
+                weighted_mean = np.zeros(y_values.shape[1])
+                for i in range(y_values.shape[1]):
+                    weighted_mean[i] = np.sum(y_values[:, i] * sample_weights)
+                return weighted_mean[0]  # Return first dimension for now
             else:
-                # If target Y value is specified, compute kernel density at that point
-                kernel_fn = self.get_kernel_function()
-                y_kernel_weights = kernel_fn(
-                    y_values, target_y_value, self.kernel_bandwidth
-                )
-                # Combine conditioning weights with Y kernel weights
-                joint_weights = sample_weights * y_kernel_weights
-                if np.sum(joint_weights) > 0:
-                    joint_weights = joint_weights / np.sum(joint_weights)
-                # Return the sum of joint weights (density estimate)
-                return np.sum(joint_weights)
+                # For 1D y_values
+                return np.sum(y_values * sample_weights)
 
     def evaluate_CATE(self, scm: SCM, query: Query):
         """
@@ -329,11 +328,27 @@ class QueryEstimator:
         Evaluates the Counterfactual Total Effect (Ctf-TE).
         P(Y=y_{do(T=t1)} | V_F=v_F) - P(Y=y_{do(T=t0)} | V_F=v_F)
 
-        Works for both discrete and continuous variables.
+        For discrete variables: Computes the difference in probabilities.
+        For continuous variables: Computes the difference in expectations (only when target_y_value is None).
         """
         # Temporarily store and restore the n_samples because it might change
         # depending on how many samples the QueryEstimator uses
         scm_samples = scm.n_samples
+
+        # Target Y variable and target Y value
+        Y_variable = query.vars["Y"][0]
+        Y_variable_id = Y_variable.name
+        target_y_value = query.vars_values["Y"][0]
+
+        # For continuous variables with a specific target value, this doesn't make causal sense
+        if (
+            Y_variable.variable_type == VariableDataType.CONTINUOUS
+            and target_y_value is not None
+        ):
+            raise ValueError(
+                "Computing probabilities (with target_y_value) for continuous variables is not supported in CTF_TE. "
+                "For continuous variables, only expectations can be computed (target_y_value should be None)."
+            )
 
         # Step 1: Sample N observations from the original SCM
         self.reset_and_sample(scm)
@@ -366,11 +381,6 @@ class QueryEstimator:
         # Shrink SCM to only consider the masked examples
         scm.n_samples = np.sum(mask)
 
-        # Target Y variable and target Y value
-        Y_variable = query.vars["Y"][0]
-        Y_variable_id = Y_variable.name
-        target_y_value = query.vars_values["Y"][0]
-
         # Step 3: Modify the SCM with the intervention do(T=t)
         scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][0])
         # Step 4: Compute Y under the intervention do(T=t) using exogenous realizations
@@ -389,29 +399,16 @@ class QueryEstimator:
             )
             P_t = np.sum(sample_weights[matches])
         else:
-            # For continuous Y, compute kernel density at target value or weighted mean
-            if target_y_value is not None:
-                kernel_fn = self.get_kernel_function()
-                y_kernel_weights = kernel_fn(
-                    Y_values_t, target_y_value, self.kernel_bandwidth
-                )
-                # Combine conditioning weights with Y kernel weights
-                joint_weights = sample_weights * y_kernel_weights
-                if np.sum(joint_weights) > 0:
-                    joint_weights = joint_weights / np.sum(joint_weights)
-                P_t = np.sum(joint_weights)
+            # For continuous Y, use weighted mean (target_y_value should be None at this point)
+            if Y_values_t.ndim > 1:
+                # For multidimensional Y_values, compute weighted mean per dimension
+                P_t = 0
+                for i in range(Y_values_t.shape[1]):
+                    P_t += (
+                        np.sum(Y_values_t[:, i] * sample_weights) / Y_values_t.shape[1]
+                    )
             else:
-                # If no target Y value, use weighted mean
-                if Y_values_t.ndim > 1:
-                    # For multidimensional Y_values, compute weighted mean per dimension
-                    P_t = 0
-                    for i in range(Y_values_t.shape[1]):
-                        P_t += (
-                            np.sum(Y_values_t[:, i] * sample_weights)
-                            / Y_values_t.shape[1]
-                        )
-                else:
-                    P_t = np.sum(Y_values_t * sample_weights)
+                P_t = np.sum(Y_values_t * sample_weights)
 
         # Step 6: Repeat steps 3 to 5 with do(T=c)
         scm.do_hard_interventions(query.vars["T"], query.vars_values["T"][1])
@@ -428,29 +425,16 @@ class QueryEstimator:
             )
             P_c = np.sum(sample_weights[matches])
         else:
-            # For continuous Y, compute kernel density at target value or weighted mean
-            if target_y_value is not None:
-                kernel_fn = self.get_kernel_function()
-                y_kernel_weights = kernel_fn(
-                    Y_values_c, target_y_value, self.kernel_bandwidth
-                )
-                # Combine conditioning weights with Y kernel weights
-                joint_weights = sample_weights * y_kernel_weights
-                if np.sum(joint_weights) > 0:
-                    joint_weights = joint_weights / np.sum(joint_weights)
-                P_c = np.sum(joint_weights)
+            # For continuous Y, use weighted mean (target_y_value should be None at this point)
+            if Y_values_c.ndim > 1:
+                # For multidimensional Y_values, compute weighted mean per dimension
+                P_c = 0
+                for i in range(Y_values_c.shape[1]):
+                    P_c += (
+                        np.sum(Y_values_c[:, i] * sample_weights) / Y_values_c.shape[1]
+                    )
             else:
-                # If no target Y value, use weighted mean
-                if Y_values_c.ndim > 1:
-                    # For multidimensional Y_values, compute weighted mean per dimension
-                    P_c = 0
-                    for i in range(Y_values_c.shape[1]):
-                        P_c += (
-                            np.sum(Y_values_c[:, i] * sample_weights)
-                            / Y_values_c.shape[1]
-                        )
-                else:
-                    P_c = np.sum(Y_values_c * sample_weights)
+                P_c = np.sum(Y_values_c * sample_weights)
 
         # Restore SCM to original sample size
         scm.n_samples = scm_samples
@@ -464,8 +448,20 @@ class QueryEstimator:
         Evaluates the probability of Y=y under the intervention do(T=t) and conditioned on X=x.
         P(Y=y | do(T=t), X=x)
 
-        Works for both discrete and continuous variables.
+        Works for discrete Y variables only. For continuous Y variables, only expectations
+        (not specific values) can be computed, and that should be done using other query types.
         """
+        # Get Y variable and value
+        Y_variable = query.vars["Y"][0]
+        Y_value = query.vars_values["Y"][0]
+
+        # Check if Y is continuous, which is not supported for probability queries
+        if Y_variable.variable_type == VariableDataType.CONTINUOUS:
+            raise ValueError(
+                "Computing probabilities for continuous variables is not supported. "
+                "For continuous variables, use query types that compute expectations instead."
+            )
+
         self.reset_and_sample(scm)
 
         # Apply intervention do(T=t)
@@ -482,9 +478,7 @@ class QueryEstimator:
             return np.nan
 
         # Get Y values
-        Y_variable = query.vars["Y"][0]
         Y_variable_id = Y_variable.name
-        Y_value = query.vars_values["Y"][0]
         Y_values = data[Y_variable_id][mask]
 
         # Get weights for the filtered samples
@@ -508,32 +502,14 @@ class QueryEstimator:
         # Remove the intervention otherwise the variable will never be able to be reset
         scm.remove_interventions(query.vars["T"])
 
-        # Compute probability/density based on variable type
-        if Y_variable.variable_type == VariableDataType.DISCRETE:
-            # For discrete variables, compute the weighted proportion
-            # Handle multidimensional arrays correctly
-            matches = (
-                np.all(Y_values == Y_value, axis=1)
-                if Y_values.ndim > 1
-                else (Y_values == Y_value)
-            )
-            return np.sum(sample_weights[matches])
-        else:
-            # For continuous variables, estimate the probability density at Y_value
-            kernel_fn = self.get_kernel_function()
-            y_kernel_weights = kernel_fn(Y_values, Y_value, self.kernel_bandwidth)
-
-            # Scale the kernel weights by bandwidth to make density estimates comparable
-            # (smaller bandwidth will have higher peak density)
-            bandwidth_scaling = 1.0 / self.kernel_bandwidth
-
-            # Combine conditioning weights with Y kernel weights
-            joint_weights = sample_weights * y_kernel_weights * bandwidth_scaling
-            if np.sum(joint_weights) > 0:
-                joint_weights = joint_weights / np.sum(joint_weights)
-
-            # Return the density estimate
-            return np.sum(joint_weights) * bandwidth_scaling
+        # For discrete variables, compute the weighted proportion
+        # Handle multidimensional arrays correctly
+        matches = (
+            np.all(Y_values == Y_value, axis=1)
+            if Y_values.ndim > 1
+            else (Y_values == Y_value)
+        )
+        return np.sum(sample_weights[matches])
 
     def evaluate_query(self, scm: SCM, query: Query):
         if query.type == QueryType.ATE:
