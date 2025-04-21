@@ -11,6 +11,7 @@ from causal_profiler.constants import (
     QueryType,
     VariableDataType,
     VariableRole,
+    KernelType,
 )
 from causal_profiler.query import Query
 from causal_profiler.sampler import Sampler
@@ -637,6 +638,34 @@ class TestSampler(unittest.TestCase):
                 2,
                 f"Expected 2 entries with {function_sampling}, got {len(mechanism)}",
             )
+
+    def test_sampler_passes_kernel_params_to_query_estimator(self):
+        """Test that Sampler correctly passes kernel parameters from SpaceOfInterest to QueryEstimator."""
+
+        # Create SpaceOfInterest with custom kernel parameters
+        soi = SpaceOfInterest(
+            kernel_type=KernelType.EPANECHNIKOV,
+            kernel_bandwidth=0.25,
+        )
+
+        # Create a sampler with this SpaceOfInterest
+        sampler = Sampler(soi)
+
+        # Verify kernel parameters were passed correctly to QueryEstimator
+        self.assertEqual(sampler.query_estimator.kernel_type, KernelType.EPANECHNIKOV)
+        self.assertEqual(sampler.query_estimator.kernel_bandwidth, 0.25)
+        self.assertIsNone(sampler.query_estimator.kernel_fn)
+
+        # Create a different SpaceOfInterest with default kernel parameters
+        default_soi = SpaceOfInterest()
+        default_sampler = Sampler(default_soi)
+
+        # Verify default kernel parameters were passed correctly
+        self.assertEqual(
+            default_sampler.query_estimator.kernel_type, KernelType.GAUSSIAN
+        )
+        self.assertEqual(default_sampler.query_estimator.kernel_bandwidth, 0.1)
+        self.assertIsNone(default_sampler.query_estimator.kernel_fn)
 
 
 class TestSampleSingleValueForVars(unittest.TestCase):

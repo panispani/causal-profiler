@@ -26,10 +26,13 @@ class QueryEstimator:
             ONLY supported for interventional probabilities (used in verification)
             TODO: this is easy to extend to all queries
         kernel_type: KernelType
+            Only needed for continuous variables
             Type of kernel to use for continuous variables
         kernel_bandwidth: float
+            Only needed for continuous variables
             Bandwidth for kernel density estimation
         kernel_fn: callable, optional
+            Only needed for continuous variables
             Custom kernel function for weighting. If provided, overrides kernel_type
         """
         self.n_samples = n_samples
