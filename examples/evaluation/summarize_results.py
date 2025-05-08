@@ -362,21 +362,46 @@ def summarize_to_table(results):
     return tries_df, run_summary, summary
 
 
-def load_all_results(result_dirs):
+def load_all_results(result_dirs, spaces_of_interest=None):
     all_results = []
     for result_dir in result_dirs:
         result_dir = Path(result_dir)
         print(f"🔍 Loading from {result_dir}")
-        for file in result_dir.glob("result_*.json"):
-            with open(file, "r") as f:
-                result = json.load(f)
-                result["source_dir"] = str(result_dir)
-                all_results.append(result)
+
+        if spaces_of_interest:
+            # If SoIs are provided, only load files matching those spaces
+            for soi in spaces_of_interest:
+                pattern = f"result_{soi}_*.json"
+                matching_files = list(result_dir.glob(pattern))
+                if matching_files:
+                    for file in matching_files:
+                        with open(file, "r") as f:
+                            result = json.load(f)
+                            result["source_dir"] = str(result_dir)
+                            all_results.append(result)
+                else:
+                    print(f"⚠️ No results found for space '{soi}' in {result_dir}")
+        else:
+            # If no SoIs provided, load all result files
+            for file in result_dir.glob("result_*.json"):
+                with open(file, "r") as f:
+                    result = json.load(f)
+                    result["source_dir"] = str(result_dir)
+                    all_results.append(result)
+
     return all_results
 
 
-def run_analysis(result_dirs, output_dir):
-    results = load_all_results(result_dirs)
+def run_analysis(result_dirs, output_dir, spaces_of_interest=None):
+    if spaces_of_interest:
+        print(f"🔍 Filtering for spaces of interest: {', '.join(spaces_of_interest)}")
+
+    results = load_all_results(result_dirs, spaces_of_interest)
+
+    if not results:
+        print("❌ No results found. Please check your paths and space filters.")
+        return
+
     tries_df, run_summary, summary = summarize_to_table(results)
 
     # Print summary table to terminal
@@ -386,7 +411,7 @@ def run_analysis(result_dirs, output_dir):
     plot_boxplots(summary, tries_df, run_summary, output_dir)
 
 
-# python summarize_results.py results/method1 results/method2 --output_dir analysis/
+# python summarize_results.py results/method1 results/method2 --output_dir analysis/ --SoIs space1 space2
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -398,6 +423,12 @@ if __name__ == "__main__":
         default="analysis",
         help="Where to save summary and plots",
     )
+    parser.add_argument(
+        "--SoIs",
+        nargs="+",
+        type=str,
+        help="Optional list of spaces of interest to filter results",
+    )
     args = parser.parse_args()
 
-    run_analysis(args.result_dirs, args.output_dir)
+    run_analysis(args.result_dirs, args.output_dir, args.SoIs)
