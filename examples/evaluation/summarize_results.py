@@ -57,16 +57,36 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
     sns.boxplot(
         data=plot_df, x="space", y="error", hue="method", palette=method_color_map
     )
-    plt.title("Error Distribution by Method per Space (All Methods)")
+    plt.title("Error Distribution by Method per Space")
     plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
     plt.xticks(rotation=45)
     plt.tight_layout()
     plt.savefig(os.path.join(output_dir, "error_boxplot_combined.png"))
     print(f"📊 Combined boxplot saved to error_boxplot_combined.png")
 
+    # 1.1 Combined error violin plot for all methods
+    plt.figure(figsize=(14, 8))
+    sns.violinplot(
+        data=plot_df,
+        x="space",
+        y="error",
+        hue="method",
+        palette=method_color_map,
+        split=False,
+        inner="quartile",
+    )
+    plt.title("Error Distribution by Method per Space (Violin Plot)")
+    plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "error_violinplot_combined.png"))
+    print(f"📊 Combined violin plot saved to error_violinplot_combined.png")
+
     # 2. Separate plots for each method
     for method in methods:
         method_data = plot_df[plot_df["method"] == method]
+
+        # 2.1 Boxplot
         plt.figure(figsize=(12, 6))
         sns.boxplot(
             data=method_data, x="space", y="error", color=method_color_map[method]
@@ -76,6 +96,21 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
         plt.tight_layout()
         plt.savefig(os.path.join(output_dir, f"error_boxplot_{method}.png"))
         print(f"📊 Method boxplot saved to error_boxplot_{method}.png")
+
+        # 2.2 Violin Plot
+        plt.figure(figsize=(12, 6))
+        sns.violinplot(
+            data=method_data,
+            x="space",
+            y="error",
+            color=method_color_map[method],
+            inner="quartile",
+        )
+        plt.title(f"Error Distribution for Method: {method} (Violin Plot)")
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        plt.savefig(os.path.join(output_dir, f"error_violinplot_{method}.png"))
+        print(f"📊 Method violin plot saved to error_violinplot_{method}.png")
 
     # Runtime plots
     # 1. Combined runtime plot
@@ -91,9 +126,30 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
     plt.savefig(os.path.join(output_dir, "runtime_boxplot_combined.png"))
     print(f"📊 Combined runtime boxplot saved to runtime_boxplot_combined.png")
 
+    # 1.1 Combined runtime violin plot
+    plt.figure(figsize=(14, 8))
+    sns.violinplot(
+        data=plot_df,
+        x="space",
+        y="runtime",
+        hue="method",
+        palette=method_color_map,
+        split=False,
+        inner="quartile",
+    )
+    plt.title("Runtime Distribution by Method per Space (Violin Plot)")
+    plt.ylabel("Runtime (seconds)")
+    plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.savefig(os.path.join(output_dir, "runtime_violinplot_combined.png"))
+    print(f"📊 Combined runtime violin plot saved to runtime_violinplot_combined.png")
+
     # 2. Separate runtime plots for each method
     for method in methods:
         method_data = plot_df[plot_df["method"] == method]
+
+        # 2.1 Boxplot
         plt.figure(figsize=(12, 6))
         sns.boxplot(
             data=method_data, x="space", y="runtime", color=method_color_map[method]
@@ -104,6 +160,22 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
         plt.tight_layout()
         plt.savefig(os.path.join(output_dir, f"runtime_boxplot_{method}.png"))
         print(f"📊 Method runtime boxplot saved to runtime_boxplot_{method}.png")
+
+        # 2.2 Violin Plot
+        plt.figure(figsize=(12, 6))
+        sns.violinplot(
+            data=method_data,
+            x="space",
+            y="runtime",
+            color=method_color_map[method],
+            inner="quartile",
+        )
+        plt.title(f"Runtime Distribution for Method: {method} (Violin Plot)")
+        plt.ylabel("Runtime (seconds)")
+        plt.xticks(rotation=45)
+        plt.tight_layout()
+        plt.savefig(os.path.join(output_dir, f"runtime_violinplot_{method}.png"))
+        print(f"📊 Method runtime violin plot saved to runtime_violinplot_{method}.png")
 
     # If we have try-level data, make variability plots
     if tries_df is not None and run_summary_df is not None:
