@@ -162,7 +162,18 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
 
 
 def summarize_to_table(results):
+    def find_model(source_dir):
+        # Find model name from source_dir, this is because in eval,
+        # we (unfortunately) didn't include this in the result record
+        parts = set(source_dir.split("/"))
+        match = {"CausalNF", "DCM", "DeCaFlow", "NCM", "VACA"} & parts
+        if not match:
+            raise ValueError(f"No known model found in '{source_dir}'")
+        return match.pop()
+
     df = pd.DataFrame(results)
+    df["method"] = df["source_dir"].apply(find_model)
+
     pd.set_option("display.max_columns", None)
     pd.set_option("display.max_rows", None)
 
@@ -172,12 +183,21 @@ def summarize_to_table(results):
         for try_idx, (error, failure, runtime) in enumerate(
             zip(row["errors"], row["failures_all"], row["runtimes"])
         ):
+            # Skip entries with 0 error but failures > 0 (unless failures = 5)
+            if failure == 5:
+                continue
+            if abs(float(error)) < 1e-9 and failure > 0:  # TODO: is this right
+                # print(
+                #     f"\033[1m⚠️ WARNING: Entry with {error} error but {failure} failures (space: {row['space']}, method: {row['method']}, run: {row['run']}, try: {try_idx})\033[0m"
+                # )
+                pass
+
             try_data = {
                 "space": row["space"],
                 "seed": row["seed"],
                 "run": row["run"],
                 "try": try_idx,
-                "method": row["method"],
+                "method": find_model(row["source_dir"]),
                 "error": error,
                 "failures": failure,
                 "runtime": runtime,
@@ -186,28 +206,56 @@ def summarize_to_table(results):
 
     tries_df = pd.DataFrame(tries_data)
 
-    # Run summary is already pre-computed in the original data
-    # Just extract the relevant columns
-    run_summary = df[
-        [
-            "space",
-            "method",
-            "seed",
-            "run",
-            "run_error_mean",
-            "run_error_std",
-            "run_failures_mean",
-            "run_failures_std",
-            "run_runtime_mean",
-            "run_runtime_std",
-            "num_tries",
-            "source_dir",
-        ]
-    ].copy()
+    # Recalculate run statistics based on filtered tries data
+    run_stats = (
+        # uniquely identify each run (tries are aggregated)
+        tries_df.groupby(["space", "method", "seed", "run"])
+        .agg(  # compute statistics for the run
+            {
+                "error": ["mean", "std"],
+                "failures": ["mean", "std"],
+                "runtime": ["mean", "std"],
+            }
+        )
+        .reset_index()
+    )
+
+    # Flatten column names
+    run_stats.columns = [
+        "_".join(col).strip("_") if isinstance(col, tuple) else col
+        for col in run_stats.columns.values
+    ]
+
+    # Rename columns to match expected format
+    run_stats = run_stats.rename(
+        columns={
+            "error_mean": "run_error_mean",
+            "error_std": "run_error_std",
+            "failures_mean": "run_failures_mean",
+            "failures_std": "run_failures_std",
+            "runtime_mean": "run_runtime_mean",
+            "runtime_std": "run_runtime_std",
+        }
+    )
+
+    # Add num_tries column
+    run_tries_count = (
+        tries_df.groupby(["space", "method", "seed", "run"])
+        .size()
+        .reset_index(name="num_tries")
+    )
+    run_stats = pd.merge(
+        run_stats, run_tries_count, on=["space", "method", "seed", "run"]
+    )
+
+    # Add source_dir from original df
+    source_dirs = df[["space", "method", "seed", "run", "source_dir"]].drop_duplicates()
+    run_summary = pd.merge(
+        run_stats, source_dirs, on=["space", "method", "seed", "run"]
+    )
 
     # Group by space and method to get the overall statistics
-    # Use the run-level statistics which are already pre-computed
-    grouped = df.groupby(["space", "method"])
+    grouped = run_summary.groupby(["space", "method"])
     summary = grouped.agg(
         {
             "run_error_mean": [
