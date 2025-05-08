@@ -74,10 +74,13 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
         palette=method_color_map,
         split=False,
         inner="quartile",
+        bw_adjust=1.0,
+        cut=0,  # Don't extend the density past the data points
     )
     plt.title("Error Distribution by Method per Space (Violin Plot)")
     plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
     plt.xticks(rotation=45)
+    plt.ylim(0, None)  # Set y-axis lower limit to 0
     plt.tight_layout()
     plt.savefig(os.path.join(output_dir, "error_violinplot_combined.png"))
     print(f"📊 Combined violin plot saved to error_violinplot_combined.png")
@@ -93,6 +96,7 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
         )
         plt.title(f"Error Distribution for Method: {method}")
         plt.xticks(rotation=45)
+        plt.ylim(0, None)  # Set y-axis lower limit to 0
         plt.tight_layout()
         plt.savefig(os.path.join(output_dir, f"error_boxplot_{method}.png"))
         print(f"📊 Method boxplot saved to error_boxplot_{method}.png")
@@ -105,9 +109,12 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
             y="error",
             color=method_color_map[method],
             inner="quartile",
+            bw_adjust=1.0,
+            cut=0,  # Don't extend the density past the data points
         )
         plt.title(f"Error Distribution for Method: {method} (Violin Plot)")
         plt.xticks(rotation=45)
+        plt.ylim(0, None)  # Set y-axis lower limit to 0
         plt.tight_layout()
         plt.savefig(os.path.join(output_dir, f"error_violinplot_{method}.png"))
         print(f"📊 Method violin plot saved to error_violinplot_{method}.png")
@@ -193,10 +200,13 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
                 y="error",
                 hue="method",
                 palette=method_color_map,
+                bw_adjust=1.0,
+                cut=0,  # Don't extend the density past the data points
             )
             plt.title(f"{space}")
             plt.xlabel("Run")
             plt.ylabel("Error")
+            plt.ylim(0, None)  # Set y-axis lower limit to 0
             if i == num_spaces - 1:  # Only show legend for the last subplot
                 plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
             else:
@@ -221,10 +231,13 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
                             x="run",
                             y="error",
                             color=method_color_map[method],
+                            bw_adjust=1.0,
+                            cut=0,  # Don't extend the density past the data points
                         )
                         plt.title(f"{space} - {method}")
                         plt.xlabel("Run")
                         plt.ylabel("Error")
+                        plt.ylim(0, None)  # Set y-axis lower limit to 0
 
             plt.tight_layout()
             plt.savefig(os.path.join(output_dir, f"run_variability_{method}.png"))
