@@ -5,6 +5,11 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+import numpy as np
+
+# Number of queries per try
+# One can include this information in the json files through the evaluate.py file
+QUERIES_PER_TRY = 5
 
 
 def print_summary_table(summary_df):
@@ -16,7 +21,10 @@ def print_summary_table(summary_df):
     pd.set_option("display.precision", 4)
     pd.set_option("display.width", 120)
     pd.set_option("display.max_columns", None)
-    print(summary_df.to_string(float_format=lambda x: f"{x:.4f}"))
+
+    # Create a copy of the DataFrame without the error_std_within_run_mean column (optional)
+    print_df = summary_df.drop(columns=["error_std_within_run_mean"])
+    print(print_df.to_string(float_format=lambda x: f"{x:.4f}"))
 
 
 def save_summary_csv(summary_df, run_summary_df, tries_df, output_dir):
@@ -268,9 +276,10 @@ def summarize_to_table(results):
         for try_idx, (error, failure, runtime) in enumerate(
             zip(row["errors"], row["failures_all"], row["runtimes"])
         ):
-            # Skip entries with 0 error but failures > 0 (unless failures = 5)
-            if failure == 5:
-                continue
+            # Instead of skipping, set error and runtime to NaN when all queries failed
+            if failure == QUERIES_PER_TRY:
+                error = np.nan
+                runtime = np.nan
             if abs(float(error)) < 1e-9 and failure > 0:  # TODO: is this right
                 # print(
                 #     f"\033[1m⚠️ WARNING: Entry with {error} error but {failure} failures (space: {row['space']}, method: {row['method']}, run: {row['run']}, try: {try_idx})\033[0m"
@@ -351,7 +360,7 @@ def summarize_to_table(results):
             ],
             "run_error_std": ["mean"],  # Average of standard deviations
             "run_failures_mean": ["mean", "sum", "count"],
-            "run_runtime_mean": ["mean", "std"],
+            "run_runtime_mean": ["mean", "std", "sum"],  # Added sum for total runtime
         }
     ).reset_index()
 
@@ -363,15 +372,17 @@ def summarize_to_table(results):
         "error_std",
         "error_min",
         "error_max",
-        "error_std_within_run_mean",  # Average std dev within runs
+        "error_std_within_run_mean",  # Average std dev within runs (aggregated between tries)
         "failures_mean",
         "failures_total",
         "runs",
         "runtime_mean",
         "runtime_std",
+        "runtime_total",  # Total runtime across all runs
     ]
 
-    summary["failure_rate"] = summary["failures_total"] / summary["runs"]
+    summary["total_queries"] = summary["runs"] * QUERIES_PER_TRY
+    summary["failure_rate"] = summary["failures_total"] / summary["total_queries"]
     return tries_df, run_summary, summary
 
 
@@ -417,11 +428,11 @@ def run_analysis(result_dirs, output_dir, spaces_of_interest=None):
 
     tries_df, run_summary, summary = summarize_to_table(results)
 
-    # Print summary table to terminal
-    print_summary_table(summary)
-
     save_summary_csv(summary, run_summary, tries_df, output_dir)
     plot_boxplots(summary, tries_df, run_summary, output_dir)
+
+    # Print summary table to terminal
+    print_summary_table(summary)
 
 
 # python summarize_results.py results/method1 results/method2 --output_dir analysis/ --SoIs space1 space2
