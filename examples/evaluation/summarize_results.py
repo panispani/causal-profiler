@@ -10,6 +10,7 @@ import numpy as np
 # Number of queries per try
 # One can include this information in the json files through the evaluate.py file
 QUERIES_PER_TRY = 5
+SHOW_OUTLIERS = True
 
 
 def print_summary_table(summary_df):
@@ -63,7 +64,12 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
     # 1. Combined error box plot for all methods
     plt.figure(figsize=(14, 8))
     sns.boxplot(
-        data=plot_df, x="space", y="error", hue="method", palette=method_color_map
+        data=plot_df,
+        x="space",
+        y="error",
+        hue="method",
+        palette=method_color_map,
+        showfliers=SHOW_OUTLIERS,  # Hide outliers
     )
     plt.title("Error Distribution by Method per Space")
     plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
@@ -100,7 +106,11 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
         # 2.1 Boxplot
         plt.figure(figsize=(12, 6))
         sns.boxplot(
-            data=method_data, x="space", y="error", color=method_color_map[method]
+            data=method_data,
+            x="space",
+            y="error",
+            color=method_color_map[method],
+            showfliers=SHOW_OUTLIERS,  # Hide outliers
         )
         plt.title(f"Error Distribution for Method: {method}")
         plt.xticks(rotation=45)
@@ -131,7 +141,12 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
     # 1. Combined runtime plot
     plt.figure(figsize=(14, 8))
     sns.boxplot(
-        data=plot_df, x="space", y="runtime", hue="method", palette=method_color_map
+        data=plot_df,
+        x="space",
+        y="runtime",
+        hue="method",
+        palette=method_color_map,
+        showfliers=SHOW_OUTLIERS,  # Hide outliers
     )
     plt.title("Runtime Distribution by Method per Space")
     plt.ylabel("Runtime (seconds)")
@@ -167,7 +182,11 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir):
         # 2.1 Boxplot
         plt.figure(figsize=(12, 6))
         sns.boxplot(
-            data=method_data, x="space", y="runtime", color=method_color_map[method]
+            data=method_data,
+            x="space",
+            y="runtime",
+            color=method_color_map[method],
+            showfliers=SHOW_OUTLIERS,  # Hide outliers
         )
         plt.title(f"Runtime Distribution for Method: {method}")
         plt.ylabel("Runtime (seconds)")
