@@ -12,6 +12,18 @@ import numpy as np
 QUERIES_PER_TRY = 5
 SHOW_OUTLIERS = False
 
+# Set default font sizes for plots
+plt.rcParams.update(
+    {
+        "font.size": 14,  # Default font size
+        "axes.labelsize": 16,  # Axis label font size
+        "axes.titlesize": 18,  # Title font size
+        "xtick.labelsize": 14,  # X-axis tick label font size
+        "ytick.labelsize": 14,  # Y-axis tick label font size
+        "legend.fontsize": 14,  # Legend font size
+    }
+)
+
 
 def print_summary_table(summary_df):
     """Print the summary table to the terminal in a readable format."""
@@ -74,7 +86,7 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir, space_name_map=None)
     method_color_map = dict(zip(methods, colors))
 
     # 1. Combined error box plot for all methods
-    plt.figure(figsize=(14, 8))
+    plt.figure(figsize=(16, 6))
     sns.boxplot(
         data=plot_df,
         x="space",
@@ -83,15 +95,21 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir, space_name_map=None)
         palette=method_color_map,
         showfliers=SHOW_OUTLIERS,  # Hide outliers
     )
-    plt.title("Error Distribution by Method per Space")
+    plt.title("Error Distribution by Method per Space", pad=20)
+    plt.xlabel("Space", labelpad=10)
+    plt.ylabel("Error", labelpad=10)
     plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
-    plt.xticks(rotation=45)
+    plt.xticks(rotation=0)  # Horizontal labels
     plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "error_boxplot_combined.png"))
+    plt.savefig(
+        os.path.join(output_dir, "error_boxplot_combined.png"),
+        dpi=300,
+        bbox_inches="tight",
+    )
     print(f"📊 Combined boxplot saved to error_boxplot_combined.png")
 
     # 1.1 Combined error violin plot for all methods
-    plt.figure(figsize=(14, 8))
+    plt.figure(figsize=(16, 6))
     sns.violinplot(
         data=plot_df,
         x="space",
@@ -103,12 +121,18 @@ def plot_boxplots(df, tries_df, run_summary_df, output_dir, space_name_map=None)
         bw_adjust=1.0,
         cut=0,  # Don't extend the density past the data points
     )
-    plt.title("Error Distribution by Method per Space (Violin Plot)")
+    plt.title("Error Distribution by Method per Space (Violin Plot)", pad=20)
+    plt.xlabel("Space", labelpad=10)
+    plt.ylabel("Error", labelpad=10)
     plt.legend(title="Method", bbox_to_anchor=(1.05, 1), loc="upper left")
-    plt.xticks(rotation=45)
+    plt.xticks(rotation=0)  # Horizontal labels
     plt.ylim(0, None)  # Set y-axis lower limit to 0
     plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "error_violinplot_combined.png"))
+    plt.savefig(
+        os.path.join(output_dir, "error_violinplot_combined.png"),
+        dpi=300,
+        bbox_inches="tight",
+    )
     print(f"📊 Combined violin plot saved to error_violinplot_combined.png")
 
     # 2. Separate plots for each method
