@@ -10,7 +10,7 @@ import numpy as np
 # Number of queries per try
 # One can include this information in the json files through the evaluate.py file
 QUERIES_PER_TRY = 5
-SHOW_OUTLIERS = True
+SHOW_OUTLIERS = False
 
 
 def print_summary_table(summary_df):
@@ -49,11 +49,23 @@ def save_summary_csv(summary_df, run_summary_df, tries_df, output_dir):
         print(f"✅ Try-level data saved to {tries_path}")
 
 
-def plot_boxplots(df, tries_df, run_summary_df, output_dir):
+def plot_boxplots(df, tries_df, run_summary_df, output_dir, space_name_map=None):
     os.makedirs(output_dir, exist_ok=True)
 
     # Plot with the most detailed data available
     plot_df = tries_df if tries_df is not None else df
+
+    # Apply space name mappings if provided
+    if space_name_map:
+        # Filter out spaces marked as DROP
+        plot_df = plot_df[
+            ~plot_df["space"].isin(
+                [k for k, v in space_name_map.items() if v == "DROP"]
+            )
+        ]
+        # Rename spaces according to mapping
+        plot_df = plot_df.copy()
+        plot_df["space"] = plot_df["space"].map(lambda x: space_name_map.get(x, x))
 
     # Get unique methods for coloring
     methods = plot_df["method"].unique()
@@ -435,7 +447,7 @@ def load_all_results(result_dirs, spaces_of_interest=None):
     return all_results
 
 
-def run_analysis(result_dirs, output_dir, spaces_of_interest=None):
+def run_analysis(result_dirs, output_dir, spaces_of_interest=None, space_name_map=None):
     if spaces_of_interest:
         print(f"🔍 Filtering for spaces of interest: {', '.join(spaces_of_interest)}")
 
@@ -448,7 +460,7 @@ def run_analysis(result_dirs, output_dir, spaces_of_interest=None):
     tries_df, run_summary, summary = summarize_to_table(results)
 
     save_summary_csv(summary, run_summary, tries_df, output_dir)
-    plot_boxplots(summary, tries_df, run_summary, output_dir)
+    plot_boxplots(summary, tries_df, run_summary, output_dir, space_name_map)
 
     # Print summary table to terminal
     print_summary_table(summary)
@@ -472,6 +484,26 @@ if __name__ == "__main__":
         type=str,
         help="Optional list of spaces of interest to filter results",
     )
+    parser.add_argument(
+        "--space_names",
+        nargs="+",
+        type=str,
+        help="Space name mappings in format 'old_name:new_name'. Use 'DROP' as new_name to exclude a space.",
+    )
     args = parser.parse_args()
 
-    run_analysis(args.result_dirs, args.output_dir, args.SoIs)
+    # Parse space name mappings
+    space_name_map = None
+    if args.space_names:
+        space_name_map = {}
+        for mapping in args.space_names:
+            try:
+                old_name, new_name = mapping.split(":")
+                space_name_map[old_name] = new_name
+            except ValueError:
+                print(
+                    f"⚠️ Invalid space name mapping format: {mapping}. Expected 'old_name:new_name'"
+                )
+                continue
+
+    run_analysis(args.result_dirs, args.output_dir, args.SoIs, space_name_map)
