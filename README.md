@@ -1,15 +1,14 @@
 # CausalProfiler
 
-## A Scalable, Reproducible Benchmarking Suite for Causal Machine Learning
+## A Benchmark Generator for Causal Machine Learning
 
-This repository provides a flexible framework for evaluating causal machine learning methods.
-Designed to be plug-and-play, reproducible, and scalable, it's ideal for comparing multiple causal inference algorithms across a variety of Structural Causal Models (SCMs) and query types.
-
-Let us know if you'd like to add your method to our leaderboard (TODO: make a leaderboard?)
+CausalProfiler is a synthetic benchmark generator for evaluating causal machine learning methods under diverse conditions and assumptions. It allows rigorous, reproducible comparisons by sampling Structural Causal Models, data, and causal queries from user-defined Spaces of Interest, with built-in guarantees over coverage.
 
 ## Installation
 
-TODO: `causal_profiler` Python package.
+```
+pip install -e .
+```
 
 ## Usage Example:
 
@@ -19,7 +18,7 @@ To help you get started, we provide a full example in [`examples/evaluation/`](.
 2. `evaluate.py` - Script to run evaluations for a specific method
 3. `summarize_results.py` - Script to analyze and visualize results from multiple methods
 
-In this example we demonstrate how to:
+In this `evaluate.py` example we demonstrate how to:
 
 - Load benchmark settings from a config file
 - Set random seeds for reproducibility
