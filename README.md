@@ -164,3 +164,42 @@ poetry run tox
 poetry build
 poetry publish
 ```
+
+# Verification experiments
+
+Validates that our implementation correctly adheres to Pearl's Causal Hierarchy.
+Each verification experiment runs across a `--parameter-grid` and reports detailed results (the tables Appendix J of the paper).
+Note: Use `poetry install` before running verification experiments to ensure all dev-dependencies are installed.
+
+## Level 1: Associations (Statistics)
+
+Verifies that d-separations in the graph imply conditional independence.
+
+```bash
+poetry run python verification/main.py \
+    --parameter-grid test8 \
+    --verifications-to-run l1_data_ci \
+    --output-dir verification/L1
+```
+
+## Level 2: Interventions (Do-calculus)
+
+Verifies compliance with Pearl's three rules of do-calculus.
+
+```bash
+poetry run python verification/main.py \
+    --parameter-grid test7 \
+    --verifications-to-run l2_do_calculus \
+    --output-dir verification/L2
+```
+
+## Level 3: Counterfactuals (Structural)
+
+Verifies compliance with the three structural counterfactual axioms.
+
+```bash
+poetry run python verification/main.py \
+    --parameter-grid test5 \
+    --verifications-to-run l3_structural_counterfactual_axioms \
+    --output-dir verification/L3
+```
