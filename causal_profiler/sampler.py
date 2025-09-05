@@ -72,7 +72,7 @@ class Sampler:
 
     def _sample_dag(self, N: int, edge_probability: float) -> Dict[str, List[str]]:
         """
-        Sample a DAG using the provided algorithm:
+        Sample a DAG using the following algorithm:
         - Nodes: [X1, X2, ..., XN] with a causal order (1,...,N)
         - For i in [1..N]:
             number_parents_i ~ Binomial(i-1, edge_probability)
