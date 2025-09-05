@@ -586,7 +586,7 @@ class Sampler:
         self,
     ) -> Tuple[
         Dict[str, np.ndarray],
-        List[Tuple[Query, float]],
+        Tuple[List[Query], List[float]],
         Union[Dict[str, List[str]], np.ndarray],
     ]:
         """

@@ -49,7 +49,7 @@ class CausalProfiler:
         self,
     ) -> Tuple[
         Dict[str, np.ndarray],
-        List[Tuple[Query, float]],
+        Tuple[List[Query], List[float]],
         Union[Dict[str, List[str]], np.ndarray],
     ]:
         return self.sampler.generate_samples_and_queries()
