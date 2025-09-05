@@ -74,6 +74,8 @@ class QueryType(EnumUtilities):
     CATE = "CATE"
     ATE = "ATE"
     ITE = "ITE"
+    DTE = "DTE"
+    CDTE = "CDTE"
     INTERVENTIONAL_PROB = "interventional_prob"
     # Level 3
     CTF_DE = "Ctf-DE"
