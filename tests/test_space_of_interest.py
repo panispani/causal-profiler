@@ -76,6 +76,9 @@ class TestSpaceOfInterest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             SpaceOfInterest(expected_edges=(4, 3))
 
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(expected_edges="")
+
     def test_number_of_noise_regions(self):
         space = SpaceOfInterest(
             variable_type=VariableDataType.DISCRETE,

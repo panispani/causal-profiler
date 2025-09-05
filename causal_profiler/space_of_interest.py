@@ -195,7 +195,7 @@ class SpaceOfInterest:
         if mechanism_args is not None:
             assert isinstance(mechanism_args, list), "mechanism_args must be a list"
         expected_edges = normalize_tuple_and_int_from_str(expected_edges)
-        assert isinstance(
+        assert expected_edges and isinstance(
             expected_edges, (str, tuple, int)
         ), "expected_edges must be a number, a range or a formula e.g. 2 or (5, 10) or log(N)"
         if isinstance(expected_edges, tuple):
