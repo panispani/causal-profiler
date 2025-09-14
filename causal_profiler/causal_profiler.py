@@ -12,7 +12,9 @@ class CausalProfiler:
     def __init__(
         self,
         space_of_interest: SpaceOfInterest,
-        metric=Union[str, ErrorMetric, Callable[[np.ndarray, np.ndarray], float]],
+        metric: Union[
+            str, ErrorMetric, Callable[[np.ndarray, np.ndarray], float]
+        ] = ErrorMetric.L2,
         return_adjacency_matrix: bool = False,
         n_samples=10000,
     ):
