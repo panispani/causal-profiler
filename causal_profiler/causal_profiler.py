@@ -60,7 +60,7 @@ class CausalProfiler:
         self,
         estimated: List[float],
         target: List[float],
-    ) -> float:
+    ) -> Tuple[float, int]:
         """
         Evaluate error/distance between predicted and actual query estimates.
 
