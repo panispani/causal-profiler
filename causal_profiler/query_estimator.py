@@ -443,7 +443,7 @@ class QueryEstimator:
         # Step 7: Return the difference
         return P_t - P_c
 
-    def evaluate_interventional_prob(self, scm: SCM, query: Query):
+    def evaluate_outcome_interventional_prob(self, scm: SCM, query: Query):
         """
         Evaluates the probability of Y=y under the intervention do(T=t) and conditioned on X=x.
         P(Y=y | do(T=t), X=x)
@@ -520,7 +520,7 @@ class QueryEstimator:
             return self.evaluate_CATE(scm, query)
         elif query.type == QueryType.CTF_TE:
             return self.evaluate_CTF_TE(scm, query)
-        elif query.type == QueryType.INTERVENTIONAL_PROB:
-            return self.evaluate_interventional_prob(scm, query)
+        elif query.type == QueryType.OIP:
+            return self.evaluate_outcome_interventional_prob(scm, query)
         else:
             raise ValueError(f"Unsupported query type {query.type}")

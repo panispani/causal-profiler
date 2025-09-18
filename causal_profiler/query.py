@@ -62,7 +62,7 @@ class Query:
             return "X", self.vars.get("X", [])
         elif self.type == QueryType.CTF_TE:
             return "V_F", self.vars.get("V_F", [])
-        elif self.type == QueryType.INTERVENTIONAL_PROB:
+        elif self.type == QueryType.OIP:
             return "X", self.vars.get("X", [])
         else:
             return None, []
@@ -85,7 +85,7 @@ class Query:
             QueryType.CATE,
             QueryType.ITE,
             QueryType.CTF_TE,
-            QueryType.INTERVENTIONAL_PROB,
+            QueryType.OIP,
         }:
             return "T", self.vars.get("T", [])
         return None, []
@@ -147,7 +147,7 @@ class Query:
                 f"P({Y_vars}={Y_value}_{{do({T_vars}={T_values[0]})}} | {V_F_vars}={V_F_value}) - "
                 f"P({Y_vars}={Y_value}_{{do({T_vars}={T_values[1]})}} | {V_F_vars}={V_F_value})"
             )
-        elif self.type == QueryType.INTERVENTIONAL_PROB:
+        elif self.type == QueryType.OIP:
             Y_vars = ", ".join(str(v) for v in self.vars.get("Y", []))
             T_vars = ", ".join(str(v) for v in self.vars.get("T", []))
             X_vars = ", ".join(str(v) for v in self.vars.get("X", []))
@@ -262,7 +262,7 @@ class Query:
         return cls(QueryType.CTF_TE, vars, vars_values)
 
     @classmethod
-    def createInterventionalProb(
+    def createL2OIP(
         cls,
         Y: List[Variable],
         T: List[Variable],
@@ -272,7 +272,7 @@ class Query:
         X_value: Any,
     ) -> "Query":
         """
-        Creates a query to evaluate the interventional probability P(Y=y | do(T=t), X=x).
+        Creates a query to evaluate the outcome interventional probability P(Y=y | do(T=t), X=x).
 
         Args:
             Y: Target variables for which to compute probability.
@@ -290,7 +290,7 @@ class Query:
         )
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "X": X}
         vars_values: Dict[str, Any] = {"Y": Y_value, "T": T_value, "X": X_value}
-        return cls(QueryType.INTERVENTIONAL_PROB, vars, vars_values)
+        return cls(QueryType.OIP, vars, vars_values)
 
     def standard_form(self):
         """

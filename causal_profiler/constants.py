@@ -76,7 +76,7 @@ class QueryType(EnumUtilities):
     ITE = "ITE"
     DTE = "DTE"
     CDTE = "CDTE"
-    INTERVENTIONAL_PROB = "interventional_prob"
+    OIP = "outcome_interventional_probability"
     # Level 3
     CTF_DE = "Ctf-DE"
     CTF_IE = "Ctf-IE"

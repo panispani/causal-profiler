@@ -324,7 +324,7 @@ def verify_rule1_insertion_deletion_observation(
                 # Build and evaluate P(Y | do(X=x), W=w, Z=z)
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), W=w, Z=z)
-                    left_query = Query.createInterventionalProb(
+                    left_query = Query.createL2OIP(
                         Y=[scm.variables[Y]],
                         T=[scm.variables[x] for x in X],
                         X=[scm.variables[w] for w in W] + [scm.variables[z] for z in Z],
@@ -339,7 +339,7 @@ def verify_rule1_insertion_deletion_observation(
                 # Build and evaluate P(Y | do(X=x), W=w)
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), W=w)
-                    right_query = Query.createInterventionalProb(
+                    right_query = Query.createL2OIP(
                         Y=[scm.variables[Y]],
                         T=[scm.variables[x] for x in X],
                         X=[scm.variables[w] for w in W],
@@ -556,7 +556,7 @@ def verify_rule2_action_observation_exchange(
                     combined_intervention_vals = list(x_vals) + list(z_vals)
 
                     # Create query for P(Y=y | do(X=x), do(Z=z), W=w)
-                    left_query = Query.createInterventionalProb(
+                    left_query = Query.createL2OIP(
                         Y=[scm.variables[Y]],
                         T=combined_intervention_vars,
                         X=[scm.variables[w] for w in W],
@@ -571,7 +571,7 @@ def verify_rule2_action_observation_exchange(
                 # Build and evaluate P(Y | do(X=x), Z=z, W=w)
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), Z=z, W=w)
-                    right_query = Query.createInterventionalProb(
+                    right_query = Query.createL2OIP(
                         Y=[scm.variables[Y]],
                         T=[scm.variables[x] for x in X],
                         X=[scm.variables[z] for z in Z] + [scm.variables[w] for w in W],
@@ -812,7 +812,7 @@ def verify_rule3_insertion_deletion_action(
                     combined_intervention_vals = list(x_vals) + list(z_vals)
 
                     # Create query for P(Y=y | do(X=x), do(Z=z), W=w)
-                    left_query = Query.createInterventionalProb(
+                    left_query = Query.createL2OIP(
                         Y=[scm.variables[Y]],
                         T=combined_intervention_vars,
                         X=[scm.variables[w] for w in W],
@@ -827,7 +827,7 @@ def verify_rule3_insertion_deletion_action(
                 # Build and evaluate P(Y | do(X=x), W=w)
                 for y_val in Y_domain:
                     # Create query for P(Y=y | do(X=x), W=w)
-                    right_query = Query.createInterventionalProb(
+                    right_query = Query.createL2OIP(
                         Y=[scm.variables[Y]],
                         T=[scm.variables[x] for x in X],
                         X=[scm.variables[w] for w in W],

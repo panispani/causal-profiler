@@ -281,9 +281,9 @@ class TestQueryEstimator(unittest.TestCase):
         self.assertIsNotNone(estimate, "CTF-TE estimate should not be None")
         print(f"CTF-TE Estimate: {estimate}")
 
-    def test_evaluate_INTERVENTIONAL_PROB_discrete_SCM(self):
+    def test_evaluate_OIP_discrete_SCM(self):
         """
-        Test interventional probability evaluation on a simple discrete SCM.
+        Test outcome interventional probability evaluation on a simple discrete SCM.
         """
         # Create SCM
         X = Variable(
@@ -341,20 +341,18 @@ class TestQueryEstimator(unittest.TestCase):
         ]
         scm.set_function(Z, MechanismFamily.TABULAR, mechanism_args=mechanism_args_z)
 
-        # Create Interventional Probability Query:
+        # Create Outcome Interventional Probability Query:
         # Format: P(Y=y | do(X=x), Z=z)
-        query = Query.createInterventionalProb(
-            Y=Y, T=X, X=Z, Y_value=1, T_value=1, X_value=0
-        )
+        query = Query.createL2OIP(Y=Y, T=X, X=Z, Y_value=1, T_value=1, X_value=0)
 
         # Evaluate query
-        estimate = self.query_estimator.evaluate_interventional_prob(scm, query)
+        estimate = self.query_estimator.evaluate_outcome_interventional_prob(scm, query)
         self.assertIsNotNone(
-            estimate, "Interventional probability estimate should not be None"
+            estimate, "Outcome interventional probability estimate should not be None"
         )
         self.assertGreaterEqual(estimate, 0.0, "Probability should be non-negative")
         self.assertLessEqual(estimate, 1.0, "Probability should not exceed 1.0")
-        print(f"Interventional Probability Estimate: {estimate}")
+        print(f"Outcome interventional Probability Estimate: {estimate}")
 
         # Also test through the general evaluate_query method
         general_estimate = self.query_estimator.evaluate_query(scm, query)
@@ -363,9 +361,9 @@ class TestQueryEstimator(unittest.TestCase):
             round(general_estimate, 1), 0.6, "General estimate should round to 0.6"
         )
 
-    def test_evaluate_INTERVENTIONAL_PROB_without_conditioning(self):
+    def test_evaluate_OIP_without_conditioning(self):
         """
-        Test interventional probability evaluation without conditioning variables.
+        Test outcome interventional probability evaluation without conditioning variables.
         This tests the computation of P(Y=y | do(X=x)) without any additional conditioning.
         """
         # Create variables
@@ -422,17 +420,15 @@ class TestQueryEstimator(unittest.TestCase):
 
         scm.set_function(Y, MechanismFamily.CUSTOM, custom_function=y_mechanism)
 
-        # Create Interventional Probability Query without conditioning: P(Y=1 | do(X=1))
-        query = Query.createInterventionalProb(
-            Y=Y, T=X, X=[], Y_value=1, T_value=1, X_value=[]
-        )
+        # Create Outcome Interventional Probability Query without conditioning: P(Y=1 | do(X=1))
+        query = Query.createL2OIP(Y=Y, T=X, X=[], Y_value=1, T_value=1, X_value=[])
 
         # Evaluate query
-        estimate = self.query_estimator.evaluate_interventional_prob(scm, query)
+        estimate = self.query_estimator.evaluate_outcome_interventional_prob(scm, query)
 
         # Assertions
         self.assertIsNotNone(
-            estimate, "Interventional probability estimate should not be None"
+            estimate, "Outcome Interventional probability estimate should not be None"
         )
         self.assertGreaterEqual(estimate, 0.0, "Probability should be non-negative")
         self.assertLessEqual(estimate, 1.0, "Probability should not exceed 1.0")
@@ -445,7 +441,7 @@ class TestQueryEstimator(unittest.TestCase):
             msg="Estimate should be close to 0.5 based on our mechanism",
         )
 
-        print(f"Interventional Probability without conditioning: {estimate}")
+        print(f"Outcome Interventional Probability without conditioning: {estimate}")
 
         # Also test through the general evaluate_query method
         general_estimate = self.query_estimator.evaluate_query(scm, query)
@@ -865,9 +861,9 @@ class TestQueryEstimator(unittest.TestCase):
             "Test passed: Correctly raised ValueError for continuous probability query in CTF-TE"
         )
 
-    def test_evaluate_INTERVENTIONAL_PROB_continuous_SCM(self):
+    def test_evaluate_OIP_continuous_SCM(self):
         """
-        Test that attempting to evaluate interventional probability with continuous variables
+        Test that attempting to evaluate outcome interventional probability with continuous variables
         raises an appropriate error, since computing probabilities for continuous variables
         is not supported.
         """
@@ -919,11 +915,9 @@ class TestQueryEstimator(unittest.TestCase):
         scm.set_function(X, MechanismFamily.CUSTOM, custom_function=x_mechanism)
         scm.set_function(Y, MechanismFamily.CUSTOM, custom_function=y_mechanism)
 
-        # Create Interventional Probability Query for continuous variables
+        # Create Outcome Interventional Probability Query for continuous variables
         # P(Y=1.5 | do(X=1.0), Z=0.5)
-        query = Query.createInterventionalProb(
-            Y=Y, T=X, X=Z, Y_value=1.5, T_value=1.0, X_value=0.5
-        )
+        query = Query.createL2OIP(Y=Y, T=X, X=Z, Y_value=1.5, T_value=1.0, X_value=0.5)
 
         # Initialize query estimator with kernel settings
         query_estimator = QueryEstimator(
@@ -933,9 +927,9 @@ class TestQueryEstimator(unittest.TestCase):
         )
 
         # Evaluate query - this should now raise a ValueError
-        print("\nEvaluating INTERVENTIONAL_PROB with continuous variables")
+        print("\nEvaluating OIP with continuous variables")
         with self.assertRaises(ValueError) as context:
-            query_estimator.evaluate_interventional_prob(scm, query)
+            query_estimator.evaluate_outcome_interventional_prob(scm, query)
 
         # Check the error message
         self.assertIn(
