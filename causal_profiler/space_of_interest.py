@@ -20,7 +20,7 @@ class SpaceOfInterest:
         variable_dimensionality=(1, 1),
         mechanism_family=MechanismFamily.TABULAR,
         mechanism_args=None,
-        expected_edges="",
+        expected_edges="N",
         number_of_categories=2,
         noise_mode=NoiseMode.ADDITIVE,  # has no effect in TABULAR mechanisms
         noise_distribution=NoiseDistribution.UNIFORM,
@@ -198,8 +198,10 @@ class SpaceOfInterest:
         # Accept lists of 2 elements
         if isinstance(expected_edges, list) and len(expected_edges) == 2:
             expected_edges = tuple(expected_edges)
-        assert expected_edges and isinstance(
-            expected_edges, (str, tuple, int)
+        assert (
+            expected_edges is not None
+            and expected_edges != ""
+            and isinstance(expected_edges, (str, tuple, int))
         ), "expected_edges must be a number, a range or a formula e.g. 2 or (5, 10) or log(N)"
         if isinstance(expected_edges, tuple):
             assert (
