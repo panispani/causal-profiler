@@ -22,7 +22,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.variable_dimensionality, (1, 1))
         self.assertEqual(space.mechanism_family, MechanismFamily.TABULAR)
         self.assertEqual(space.mechanism_args, None)
-        self.assertEqual(space.expected_edges, "")
+        self.assertEqual(space.expected_edges, "N")
         self.assertEqual(space.number_of_noise_regions, None)
         self.assertEqual(space.number_of_categories, (2, 2))
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
