@@ -514,6 +514,26 @@ class TestQuery(unittest.TestCase):
         self.assertEqual(query.get_conditioned_info(), ("X", self.X))
         self.assertEqual(query.get_intervened_info(), ("T", self.T))
 
+    def test_outcome_interventional_prob_query_empty_conditioning(self):
+        """Test OIP query with empty conditioning variables X=[]"""
+        query = Query.createL2OIP(
+            Y=self.Y, T=self.T, X=[], Y_value=5, T_value=1, X_value=[]
+        )
+        expected_str = "P(Y=[5] | do(T=[1]), =[])"
+        self.assertEqual(str(query), expected_str)
+        self.assertEqual(query.type, QueryType.OIP)
+        self.assertIn("Y", query.vars)
+        self.assertIn("T", query.vars)
+        self.assertIn("X", query.vars)
+        self.assertEqual(query.vars["X"], [])
+        self.assertEqual(query.vars_values["Y"], [5])
+        self.assertEqual(query.vars_values["T"], [1])
+        self.assertEqual(query.vars_values["X"], [])
+
+        # Test conditioning info with empty X
+        self.assertEqual(query.get_conditioned_info(), ("X", []))
+        self.assertEqual(query.get_intervened_info(), ("T", self.T))
+
 
 if __name__ == "__main__":
     unittest.main()
