@@ -123,3 +123,31 @@ class IdentifiabilityRequirement(EnumUtilities):
     FORCE_IDENTIFIABLE = "force_identifiable"
     FORCE_NON_IDENTIFIABLE = "force_non_identifiable"
     NO_REQUIREMENT = "no_requirement"
+
+
+class EstimabilityRequirement(EnumUtilities):
+    """
+    Estimability requirements in causal query sampling.
+    Note that estimability is ONLY checked after identification,
+    and it's currently only meaningful to check estimability if we also check identification
+    (uses identified estimands and the observational dataset to check estimability)
+
+    - For counterfactual estimability, check:
+        - Identifiability (can we express the counterfactual in terms of observational data?)
+        - Factual support: P(factual event) > 0
+        - Conditional support: For all conditioning sets C in the identified estimand, P(C) > 0
+    - For interventional estimability, check: Identifiability + Conditional support
+    - For associational (e.g., conditional) estimability, check: Conditional support
+
+    IMPORTANT LIMITATIONS:
+    - Only provides meaningful estimability checking for DISCRETE variables
+        - Continuous variables receive minimal checking (presence of data only, needs kernel density estimation to be realistic)
+    - Only checked after identification, so if this is enabled, IdentifiabilityRequirement should not be equal to FORCE_NON_IDENTIFIABLE.
+    - Basic estimability checking only:
+        - verifies data support for conditioning events (context positivity)
+        - for level 3 (e.g., CTF_TE): whether factual events have positive probability
+        - does not check treatment overlap, covariate balance, sample size adequacy, or finite-sample statistical properties
+    """
+
+    FORCE_ESTIMABLE = "force_estimable"
+    NO_REQUIREMENT = "no_requirement"
