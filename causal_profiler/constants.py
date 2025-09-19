@@ -107,3 +107,19 @@ class KernelType(EnumUtilities):
     TRIANGULAR = "triangular"
     EPSILON = "epsilon"
     CUSTOM = "custom"
+
+
+class IdentifiabilityRequirement(EnumUtilities):
+    """
+    Identifiability requirements in causal query sampling.
+
+    - Level 1 queries are always considered identifiable
+    - Level 2 & 3 queries use the y0 package (ID, IDC, ID*, IDC* algorithms)
+
+    IMPORTANT LIMITATIONS:
+    - Only works with Markovian graphs (no hidden confounders)
+    """
+
+    FORCE_IDENTIFIABLE = "force_identifiable"
+    FORCE_NON_IDENTIFIABLE = "force_non_identifiable"
+    NO_REQUIREMENT = "no_requirement"
