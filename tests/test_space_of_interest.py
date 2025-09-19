@@ -2,7 +2,9 @@ import os
 import unittest
 
 from causal_profiler.constants import (
+    EstimabilityRequirement,
     FunctionSampling,
+    IdentifiabilityRequirement,
     KernelType,
     MechanismFamily,
     NeuralNetworkType,
@@ -41,6 +43,12 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.kernel_type, KernelType.GAUSSIAN)
         self.assertEqual(space.kernel_bandwidth, 0.1)
         self.assertIsNone(space.kernel_fn)
+        self.assertEqual(
+            space.identifiability_requirement, IdentifiabilityRequirement.NO_REQUIREMENT
+        )
+        self.assertEqual(
+            space.estimability_requirement, EstimabilityRequirement.NO_REQUIREMENT
+        )
 
     def test_number_of_nodes_range(self):
         space = SpaceOfInterest(number_of_nodes=(10, 20))
@@ -367,6 +375,140 @@ class TestSpaceOfInterest(unittest.TestCase):
 
         # Clean up
         os.remove(filename)
+
+    def test_identifiability_requirement_validation(self):
+        """Test that identifiability_requirement parameter validation works correctly."""
+        # Valid values should work
+        for req in IdentifiabilityRequirement:
+            space = SpaceOfInterest(identifiability_requirement=req)
+            self.assertEqual(space.identifiability_requirement, req)
+
+        # Invalid values should raise AssertionError
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(identifiability_requirement="invalid")
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(identifiability_requirement=123)
+
+    def test_estimability_requirement_validation(self):
+        """Test that estimability_requirement parameter validation works correctly."""
+        # Valid values should work
+        for req in EstimabilityRequirement:
+            space = SpaceOfInterest(estimability_requirement=req)
+            self.assertEqual(space.estimability_requirement, req)
+
+        # Invalid values should raise AssertionError
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(estimability_requirement="invalid")
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(estimability_requirement=123)
+
+    def test_estimability_requires_identification_validation(self):
+        """Test that estimability can't be forced when queries are non-identifiable."""
+        # This should work - forcing estimability with identifiable queries
+        space = SpaceOfInterest(
+            identifiability_requirement=IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+            estimability_requirement=EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+        self.assertEqual(
+            space.identifiability_requirement,
+            IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+        )
+        self.assertEqual(
+            space.estimability_requirement, EstimabilityRequirement.FORCE_ESTIMABLE
+        )
+
+        # This should work - forcing estimability with no identifiability requirement
+        space = SpaceOfInterest(
+            identifiability_requirement=IdentifiabilityRequirement.NO_REQUIREMENT,
+            estimability_requirement=EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+        self.assertEqual(
+            space.identifiability_requirement, IdentifiabilityRequirement.NO_REQUIREMENT
+        )
+        self.assertEqual(
+            space.estimability_requirement, EstimabilityRequirement.FORCE_ESTIMABLE
+        )
+
+        # This should fail - forcing estimability with non-identifiable queries
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(
+                identifiability_requirement=IdentifiabilityRequirement.FORCE_NON_IDENTIFIABLE,
+                estimability_requirement=EstimabilityRequirement.FORCE_ESTIMABLE,
+            )
+
+    def test_identification_requirements_in_to_dict(self):
+        """Test that identification requirements are included in to_dict serialization."""
+        space = SpaceOfInterest(
+            identifiability_requirement=IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+            estimability_requirement=EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+
+        space_dict = space.to_dict()
+
+        self.assertIn("identifiability_requirement", space_dict)
+        self.assertIn("estimability_requirement", space_dict)
+        self.assertEqual(
+            space_dict["identifiability_requirement"],
+            IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+        )
+        self.assertEqual(
+            space_dict["estimability_requirement"],
+            EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+
+    def test_identification_requirements_load_from_file(self):
+        """Test that identification requirements are properly loaded from file."""
+        filename = "test_identification_space.json"
+
+        # Create space with specific identification requirements
+        original_space = SpaceOfInterest(
+            identifiability_requirement=IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+            estimability_requirement=EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+
+        # Save to file
+        original_space.save_to_file(filename)
+
+        # Load from file
+        loaded_space = SpaceOfInterest.load_from_file(filename)
+
+        # Check that identification requirements are preserved
+        self.assertEqual(
+            loaded_space.identifiability_requirement,
+            IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+        )
+        self.assertEqual(
+            loaded_space.estimability_requirement,
+            EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+
+        # Clean up
+        os.remove(filename)
+
+    def test_identification_requirements_equality(self):
+        """Test that identification requirements are included in equality comparison."""
+        space1 = SpaceOfInterest(
+            identifiability_requirement=IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+            estimability_requirement=EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+
+        space2 = SpaceOfInterest(
+            identifiability_requirement=IdentifiabilityRequirement.FORCE_IDENTIFIABLE,
+            estimability_requirement=EstimabilityRequirement.FORCE_ESTIMABLE,
+        )
+
+        space3 = SpaceOfInterest(
+            identifiability_requirement=IdentifiabilityRequirement.NO_REQUIREMENT,
+            estimability_requirement=EstimabilityRequirement.NO_REQUIREMENT,
+        )
+
+        # Same requirements should be equal
+        self.assertEqual(space1, space2)
+
+        # Different requirements should not be equal
+        self.assertNotEqual(space1, space3)
 
 
 if __name__ == "__main__":
