@@ -2,7 +2,9 @@ import json
 
 from .constants import (
     EnumEncoder,
+    EstimabilityRequirement,
     FunctionSampling,
+    IdentifiabilityRequirement,
     KernelType,
     MechanismFamily,
     NoiseDistribution,
@@ -37,6 +39,9 @@ class SpaceOfInterest:
         number_of_queries=1,
         query_type=QueryType.CTF_TE,
         specific_query=None,
+        ## Identification requirements
+        identifiability_requirement=IdentifiabilityRequirement.NO_REQUIREMENT,
+        estimability_requirement=EstimabilityRequirement.NO_REQUIREMENT,
         ## Kernel weighting for continuous variables, ignored for DISCRETE variables
         kernel_type=KernelType.GAUSSIAN,
         kernel_bandwidth=0.1,
@@ -151,6 +156,41 @@ class SpaceOfInterest:
                 Number of data points to return.
                 These data points are used to answer causal queries.
                 The value should be greater than 0.
+            identifiability_requirement: (enum)
+                Whether to enforce identifiability requirements for sampled queries.
+                Options:
+                - FORCE_IDENTIFIABLE: Only generate identifiable queries
+                - FORCE_NON_IDENTIFIABLE: Only generate non-identifiable queries
+                - NO_REQUIREMENT: Allow both identifiable and non-identifiable queries
+
+
+                - Level 1 queries are always considered identifiable
+                - Level 2 & 3 queries use the y0 package (ID, IDC, ID*, IDC* algorithms)
+
+                IMPORTANT LIMITATIONS:
+                - Only works with Markovian graphs (no hidden confounders), TODO: extend with TianID
+
+            estimability_requirement: (enum)
+                Whether to enforce estimability requirements for sampled queries.
+                Options:
+                - FORCE_ESTIMABLE: Only generate estimable queries (requires data to have sufficient support)
+                - NO_REQUIREMENT: Allow both estimable and non-estimable queries
+
+                - For counterfactual estimability, check:
+                    - Identifiability (can we express the counterfactual in terms of observational data?)
+                    - Factual support: P(factual event) > 0
+                    - Conditional support: For all conditioning sets C in the identified estimand, P(C) > 0
+                - For interventional estimability, check: Identifiability + Conditional support
+                - For associational (e.g., conditional) estimability, check: Conditional support
+
+                IMPORTANT LIMITATIONS:
+                - Only provides meaningful estimability checking for DISCRETE variables
+                    - Continuous variables receive minimal checking (presence of data only, needs kernel density estimation to be realistic)
+                - Only checked after identification, so if this is enabled, IdentifiabilityRequirement should not be equal to NO_REQUIREMENT.
+                - Basic estimability checking only:
+                    - verifies data support for conditioning events (context positivity)
+                    - for level 3 (e.g., CTF_TE): whether factual events have positive probability
+                    - does not check treatment overlap, covariate balance, sample size adequacy, or finite-sample statistical properties
         """
 
         # Validate
@@ -272,7 +312,17 @@ class SpaceOfInterest:
         assert isinstance(
             specific_query, (str, type(None))
         ), "specific_query must be a string or None"
-        assert number_of_data_points > 0, "number_of_data_points must be > 0"
+        assert isinstance(
+            identifiability_requirement, IdentifiabilityRequirement
+        ), f"identifiability_requirement must be in {IdentifiabilityRequirement}"
+        assert isinstance(
+            estimability_requirement, EstimabilityRequirement
+        ), f"estimability_requirement must be in {EstimabilityRequirement}"
+        assert not (
+            estimability_requirement == EstimabilityRequirement.FORCE_ESTIMABLE
+            and identifiability_requirement
+            == IdentifiabilityRequirement.FORCE_NON_IDENTIFIABLE
+        ), f"Estimability can't be forced when queries are non-identifiable. Estimability is checked upon identified estimands."
         assert isinstance(
             kernel_type, KernelType
         ), f"kernel_type must be in {KernelType}"
@@ -282,6 +332,7 @@ class SpaceOfInterest:
         assert kernel_fn is None or callable(
             kernel_fn
         ), "kernel_fn must be callable or None"
+        assert number_of_data_points > 0, "number_of_data_points must be > 0"
 
         # If a custom kernel function is provided, set kernel_type to CUSTOM
         if kernel_fn is not None:
@@ -320,6 +371,8 @@ class SpaceOfInterest:
         self.kernel_type = kernel_type
         self.kernel_bandwidth = kernel_bandwidth
         self.kernel_fn = kernel_fn
+        self.identifiability_requirement = identifiability_requirement
+        self.estimability_requirement = estimability_requirement
 
     def to_dict(self):
         """
@@ -350,6 +403,8 @@ class SpaceOfInterest:
             "kernel_type": self.kernel_type,
             "kernel_bandwidth": self.kernel_bandwidth,
             "kernel_fn": self.kernel_fn,
+            "identifiability_requirement": self.identifiability_requirement,
+            "estimability_requirement": self.estimability_requirement,
         }
 
     def save_to_file(self, filename):
@@ -403,10 +458,22 @@ class SpaceOfInterest:
             number_of_queries=data["number_of_queries"],
             query_type=QueryType(data["query_type"]),
             specific_query=data.get("specific_query"),
-            number_of_data_points=data["number_of_data_points"],
+            identifiability_requirement=IdentifiabilityRequirement(
+                data.get(
+                    "identifiability_requirement",
+                    IdentifiabilityRequirement.NO_REQUIREMENT.value,
+                )
+            ),
+            estimability_requirement=EstimabilityRequirement(
+                data.get(
+                    "estimability_requirement",
+                    EstimabilityRequirement.NO_REQUIREMENT.value,
+                )
+            ),
             kernel_type=KernelType(data.get("kernel_type", KernelType.GAUSSIAN.value)),
             kernel_bandwidth=float(data.get("kernel_bandwidth", 0.1)),
             kernel_fn=data.get("kernel_fn"),
+            number_of_data_points=data["number_of_data_points"],
         )
 
     def __str__(self):
@@ -435,10 +502,12 @@ class SpaceOfInterest:
             f"  number_of_queries={self.number_of_queries},\n"
             f"  query_type='{self.query_type}',\n"
             f"  specific_query='{self.specific_query}',\n"
-            f"  number_of_data_points={self.number_of_data_points},\n"
+            f"  identifiability_requirement='{self.identifiability_requirement}',\n"
+            f"  estimability_requirement='{self.estimability_requirement}'\n"
             f"  kernel_type='{self.kernel_type}',\n"
             f"  kernel_bandwidth={self.kernel_bandwidth},\n"
-            f"  kernel_fn={self.kernel_fn}\n"
+            f"  kernel_fn={self.kernel_fn},\n"
+            f"  number_of_data_points={self.number_of_data_points},\n"
             f")"
         )
 
@@ -472,10 +541,12 @@ class SpaceOfInterest:
             and self.number_of_queries == other.number_of_queries
             and self.query_type == other.query_type
             and self.specific_query == other.specific_query
-            and self.number_of_data_points == other.number_of_data_points
+            and self.identifiability_requirement == other.identifiability_requirement
+            and self.estimability_requirement == other.estimability_requirement
             and self.kernel_type == other.kernel_type
             and self.kernel_bandwidth == other.kernel_bandwidth
             and self.kernel_fn == other.kernel_fn
+            and self.number_of_data_points == other.number_of_data_points
         )
 
 
