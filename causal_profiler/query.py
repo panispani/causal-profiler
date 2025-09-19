@@ -209,6 +209,37 @@ class Query:
         return cls(QueryType.CATE, vars, vars_values)
 
     @classmethod
+    def createL2OIP(
+        cls,
+        Y: List[Variable],
+        T: List[Variable],
+        X: List[Variable],
+        Y_value: Any,
+        T_value: Any,
+        X_value: Any,
+    ) -> "Query":
+        """
+        Creates a query to evaluate the outcome interventional probability P(Y=y | do(T=t), X=x).
+
+        Args:
+            Y: Target variables for which to compute probability.
+            T: Variables to be intervened on.
+            X: Conditioning variables.
+            Y_value: The value for Y variables.
+            T_value: The intervention value for T variables.
+            X_value: The conditioning value for X variables.
+
+        Returns:
+            A Query object representing P(Y=y | do(T=t), X=x).
+        """
+        Y, T, X, Y_value, T_value, X_value = ensure_list(
+            Y, T, X, Y_value, T_value, X_value
+        )
+        vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "X": X}
+        vars_values: Dict[str, Any] = {"Y": Y_value, "T": T_value, "X": X_value}
+        return cls(QueryType.OIP, vars, vars_values)
+
+    @classmethod
     def createL2ITE(cls, Y: List[Variable], T: List[Variable]) -> "Query":
         Y, T = ensure_list(Y, T)
         vars: Dict[str, List[Variable]] = {"Y": Y, "T": T}
@@ -260,37 +291,6 @@ class Query:
             "Y": Y_value,  # Target value of Y
         }
         return cls(QueryType.CTF_TE, vars, vars_values)
-
-    @classmethod
-    def createL2OIP(
-        cls,
-        Y: List[Variable],
-        T: List[Variable],
-        X: List[Variable],
-        Y_value: Any,
-        T_value: Any,
-        X_value: Any,
-    ) -> "Query":
-        """
-        Creates a query to evaluate the outcome interventional probability P(Y=y | do(T=t), X=x).
-
-        Args:
-            Y: Target variables for which to compute probability.
-            T: Variables to be intervened on.
-            X: Conditioning variables.
-            Y_value: The value for Y variables.
-            T_value: The intervention value for T variables.
-            X_value: The conditioning value for X variables.
-
-        Returns:
-            A Query object representing P(Y=y | do(T=t), X=x).
-        """
-        Y, T, X, Y_value, T_value, X_value = ensure_list(
-            Y, T, X, Y_value, T_value, X_value
-        )
-        vars: Dict[str, List[Variable]] = {"Y": Y, "T": T, "X": X}
-        vars_values: Dict[str, Any] = {"Y": Y_value, "T": T_value, "X": X_value}
-        return cls(QueryType.OIP, vars, vars_values)
 
     def standard_form(self):
         """
