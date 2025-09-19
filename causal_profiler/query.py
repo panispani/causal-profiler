@@ -301,12 +301,15 @@ class Query:
         standard_vars = self.vars.copy()
         standard_vars_values = self.vars_values.copy()
         if "T" in standard_vars:
-            standard_vars["T0"] = standard_vars["T"]
-            standard_vars["T1"] = standard_vars["T"]
-            standard_vars.pop("T")
-            standard_vars_values["T0"] = standard_vars_values["T"][0]
-            standard_vars_values["T1"] = standard_vars_values["T"][1]
-            standard_vars_values.pop("T")
+            # For queries with treatment effects (ATE, CATE, CTF_TE), T values are tuples
+            # For OIP queries, T values are single values
+            if self.type in {QueryType.ATE, QueryType.CATE, QueryType.CTF_TE}:
+                standard_vars["T0"] = standard_vars["T"]
+                standard_vars["T1"] = standard_vars["T"]
+                standard_vars.pop("T")
+                standard_vars_values["T0"] = standard_vars_values["T"][0]
+                standard_vars_values["T1"] = standard_vars_values["T"][1]
+                standard_vars_values.pop("T")
 
         # TODO: write this more clearly
         sorted_items = sorted(
