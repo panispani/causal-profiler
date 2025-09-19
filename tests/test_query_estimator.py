@@ -940,6 +940,131 @@ class TestQueryEstimator(unittest.TestCase):
             "Test passed: Correctly raised ValueError for continuous probability query"
         )
 
+    def test_evaluate_OIP_discrete_SCM_with_conditioning(self):
+        """
+        Test OIP evaluation on a discrete SCM with conditioning variables.
+        """
+        # Create discrete variables
+        X = Variable(
+            name="X",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        Y = Variable(
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        Z = Variable(
+            name="Z",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        # Create SCM with manual mechanism assignment
+        scm = SCM(
+            variables=[X, Y, Z],
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_args=[-1, 1],
+            n_samples=1000,
+        )
+
+        # Add edges: Z -> X -> Y, Z -> Y
+        scm.add_edge(Z, X)
+        scm.add_edge(X, Y)
+        scm.add_edge(Z, Y)
+
+        # Set noise regions for exogenous variables
+        [U_Z_name] = scm.parents[Z.name]
+        scm.variables[U_Z_name].noise_regions = [0.5]
+        U_X_name = [p for p in scm.parents[X.name] if scm.variables[p].exogenous][0]
+        scm.variables[U_X_name].noise_regions = [0.5]
+        U_Y_name = [p for p in scm.parents[Y.name] if scm.variables[p].exogenous][0]
+        scm.variables[U_Y_name].noise_regions = [0.5]
+
+        # Set simple mechanisms for testing
+        mechanism_z = [([(0,)], 0), ([(1,)], 1)]  # noise -> Z
+        mechanism_x = [([(0, 0), (1, 1)], 0), ([(1, 0), (0, 1)], 1)]  # (noise, Z) -> X
+        mechanism_y = [
+            ([(0, 0, 0), (1, 1, 1), (1, 1, 0)], 0),
+            ([(1, 0, 0), (0, 1, 1), (1, 0, 1), (0, 1, 0), (0, 0, 1)], 1),
+        ]  # (noise, X, Z) -> Y - covers all combinations
+
+        scm.set_function(Z, MechanismFamily.TABULAR, mechanism_args=mechanism_z)
+        scm.set_function(X, MechanismFamily.TABULAR, mechanism_args=mechanism_x)
+        scm.set_function(Y, MechanismFamily.TABULAR, mechanism_args=mechanism_y)
+
+        # Create OIP query: P(Y=1 | do(X=1), Z=0)
+        query = Query.createL2OIP(Y=Y, T=X, X=[Z], Y_value=1, T_value=1, X_value=[0])
+
+        # Evaluate the query
+        result = self.query_estimator.evaluate_outcome_interventional_prob(scm, query)
+
+        # Result should be a valid probability
+        self.assertGreaterEqual(result, 0.0, "Result should be non-negative")
+        self.assertLessEqual(result, 1.0, "Result should be at most 1")
+
+    def test_evaluate_OIP_discrete_SCM_empty_conditioning(self):
+        """
+        Test OIP evaluation on a discrete SCM with empty conditioning variables (X=[]).
+        """
+        # Create discrete variables
+        X = Variable(
+            name="X",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+        Y = Variable(
+            name="Y",
+            variable_type=VariableDataType.DISCRETE,
+            num_discrete_values=2,
+        )
+
+        # Create SCM
+        scm = SCM(
+            variables=[X, Y],
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_mode=NoiseMode.ADDITIVE,
+            noise_args=[-1, 1],
+            n_samples=1000,
+        )
+
+        # Add edge: X -> Y
+        scm.add_edge(X, Y)
+
+        # Set noise regions for exogenous variables
+        [U_X_name] = scm.parents[X.name]
+        scm.variables[U_X_name].noise_regions = [0.5]
+        U_Y_name = [p for p in scm.parents[Y.name] if scm.variables[p].exogenous][0]
+        scm.variables[U_Y_name].noise_regions = [0.5]
+
+        # Set simple mechanisms where X determines Y
+        # X can be 0 or 1 based on noise
+        # Y = X (copy mechanism for simplicity)
+        mechanism_x = [
+            ([(0,)], 0),  # noise region 0 -> X=0
+            ([(1,)], 1),  # noise region 1 -> X=1
+        ]
+        mechanism_y = [
+            ([(0, 0), (1, 1)], 0),  # (noise=0,X=0) or (noise=1,X=1) -> Y=0
+            ([(1, 0), (0, 1)], 1),  # (noise=1,X=0) or (noise=0,X=1) -> Y=1
+        ]
+
+        scm.set_function(X, MechanismFamily.TABULAR, mechanism_args=mechanism_x)
+        scm.set_function(Y, MechanismFamily.TABULAR, mechanism_args=mechanism_y)
+
+        # Create OIP query with empty conditioning: P(Y=1 | do(X=1))
+        query = Query.createL2OIP(Y=Y, T=X, X=[], Y_value=1, T_value=1, X_value=[])
+
+        # Evaluate the query
+        result = self.query_estimator.evaluate_outcome_interventional_prob(scm, query)
+
+        # With do(X=1), mechanism should map Y=1 for at least some noise values
+        # We expect some probability > 0
+        self.assertGreater(result, 0.0, "Result should be greater than 0")
+        self.assertLessEqual(result, 1.0, "Result should be at most 1")
+
 
 if __name__ == "__main__":
     unittest.main()

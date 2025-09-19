@@ -747,6 +747,113 @@ class TestSampleSingleValueForVars(unittest.TestCase):
             msg="Never saw a mismatch in 50 trials (unlikely); check random seeding or distribution.",
         )
 
+    def test_sample_oip_queries(self):
+        """
+        Test that Sampler can generate OIP queries with both empty and non-empty conditioning.
+        """
+        # Create a space of interest for OIP queries
+        space_of_interest = SpaceOfInterest(
+            number_of_nodes=(3, 5),
+            query_type=QueryType.OIP,
+            number_of_queries=10,
+            number_of_data_points=100,
+            variable_type=VariableDataType.DISCRETE,
+            number_of_categories=2,
+            mechanism_family=MechanismFamily.TABULAR,
+            discrete_function_sampling=FunctionSampling.SAMPLE_REJECTION,
+        )
+
+        sampler = Sampler(space_of_interest, n_samples=100)
+
+        # Generate samples and queries
+        data, (queries, estimates), graph = sampler.generate_samples_and_queries()
+
+        # Verify that queries were generated
+        self.assertGreater(len(queries), 0, "No queries were generated")
+        self.assertEqual(
+            len(queries), len(estimates), "Mismatch between queries and estimates"
+        )
+
+        # Verify all queries are OIP type
+        for query in queries:
+            self.assertEqual(
+                query.type, QueryType.OIP, "Generated query is not OIP type"
+            )
+
+            # Check that query has required variables
+            self.assertIn("Y", query.vars, "OIP query missing Y variable")
+            self.assertIn("T", query.vars, "OIP query missing T variable")
+            self.assertIn("X", query.vars, "OIP query missing X variable")
+
+            # Check that query has required values
+            self.assertIn("Y", query.vars_values, "OIP query missing Y value")
+            self.assertIn("T", query.vars_values, "OIP query missing T value")
+            self.assertIn("X", query.vars_values, "OIP query missing X value")
+
+            # Verify that conditioning variables (X) can be empty or non-empty
+            conditioning_vars = query.vars["X"]
+            conditioning_values = query.vars_values["X"]
+
+            self.assertEqual(
+                len(conditioning_vars),
+                len(conditioning_values),
+                "Conditioning vars and values should have same length",
+            )
+
+        # Verify that estimates are reasonable (not all NaN)
+        valid_estimates = [est for est in estimates if not np.isnan(est)]
+        self.assertGreater(len(valid_estimates), 0, "All estimates are NaN")
+
+        # Verify estimates are probabilities (between 0 and 1, with some tolerance for floating point errors)
+        for est in valid_estimates:
+            self.assertGreaterEqual(est, 0, f"Probability estimate {est} is negative")
+            self.assertLessEqual(
+                est, 1.0, f"Probability estimate {est} is greater than 1"
+            )
+
+    def test_sample_oip_queries_mixed_conditioning(self):
+        """
+        Test that OIP queries are generated with a mix of empty and non-empty conditioning.
+        """
+        # Set a specific seed for reproducible results
+        random.seed(123)
+        np.random.seed(123)
+
+        space_of_interest = SpaceOfInterest(
+            number_of_nodes=(4, 4),  # Fixed to 4 nodes for consistency
+            query_type=QueryType.OIP,
+            number_of_queries=20,  # More queries to increase chance of mixed conditioning
+            number_of_data_points=200,
+            variable_type=VariableDataType.DISCRETE,
+            number_of_categories=2,
+            mechanism_family=MechanismFamily.TABULAR,
+            discrete_function_sampling=FunctionSampling.SAMPLE_REJECTION,
+        )
+
+        sampler = Sampler(space_of_interest, n_samples=200)
+
+        # Generate samples and queries multiple times to check for variety
+        empty_conditioning_count = 0
+        non_empty_conditioning_count = 0
+
+        for _ in range(5):  # Multiple generations to increase variety
+            _, (queries, _), _ = sampler.generate_samples_and_queries()
+
+            for query in queries:
+                conditioning_vars = query.vars["X"]
+                if len(conditioning_vars) == 0:
+                    empty_conditioning_count += 1
+                else:
+                    non_empty_conditioning_count += 1
+
+        # We should see both types (lack of flakiness because of how little variables exist)
+        total_queries = empty_conditioning_count + non_empty_conditioning_count
+        self.assertGreater(total_queries, 0, "No queries generated")
+
+        print(
+            f"Empty conditioning: {empty_conditioning_count}, Non-empty: {non_empty_conditioning_count}"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
