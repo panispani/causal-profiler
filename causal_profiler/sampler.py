@@ -446,6 +446,37 @@ class Sampler:
                         Y=Y, X=X, Y_value=Y_value, X_value=X_value
                     )
 
+                elif query_type == QueryType.OIP:
+                    # OIP: P(Y=y | do(T=t), X=x)
+                    Y = random.choice(variables)
+                    T = random.choice([v for v in variables if v != Y])
+                    # X can be empty (no conditioning) or a subset of remaining variables
+                    remaining_vars = [v for v in variables if v not in [Y, T]]
+                    if len(remaining_vars) > 0:
+                        # Randomly decide whether to include conditioning variables
+                        # Sample 0 to all remaining variables for conditioning
+                        X = random.sample(
+                            remaining_vars,
+                            random.randint(0, len(remaining_vars)),
+                        )
+                    else:
+                        X = []
+
+                    Y_value = self._sample_single_value_for_vars(
+                        data, Y, same_datapoint=False
+                    )[0]
+                    T_value = self._sample_single_value_for_vars(
+                        data, T, same_datapoint=False
+                    )[0]
+                    X_value = (
+                        self._sample_single_value_for_vars(data, *X)
+                        if len(X) > 0
+                        else []
+                    )
+
+                    new_query = Query.createL2OIP(
+                        Y=Y, T=T, X=X, Y_value=Y_value, T_value=T_value, X_value=X_value
+                    )
                 elif query_type == QueryType.ATE:
                     # ATE: E[Y|do(T=1)] - E[Y|do(T=0)]
                     Y = random.choice(variables)
@@ -537,6 +568,11 @@ class Sampler:
                     fixed_values["Y"] = new_query.vars_values["Y"]
                     fixed_values["T"] = new_query.vars_values["T"]
                     cond_vars = new_query.vars["V_F"]
+                elif query_type == QueryType.OIP:
+                    cond_label = "X"
+                    fixed_values["Y"] = new_query.vars_values["Y"]
+                    fixed_values["T"] = new_query.vars_values["T"]
+                    cond_vars = new_query.vars["X"]
                 if (
                     not self.skip_trying_distinct_condition_values
                     and cond_label is not None
