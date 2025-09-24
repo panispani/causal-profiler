@@ -39,6 +39,7 @@ class SpaceOfInterest:
         number_of_queries=1,
         query_type=QueryType.CTF_TE,
         specific_query=None,
+        allow_nan_queries=False,
         ## Identification requirements
         identifiability_requirement=IdentifiabilityRequirement.NO_REQUIREMENT,
         estimability_requirement=EstimabilityRequirement.NO_REQUIREMENT,
@@ -156,6 +157,10 @@ class SpaceOfInterest:
                 Number of data points to return.
                 These data points are used to answer causal queries.
                 The value should be greater than 0.
+            allow_nan_queries:
+                Whether to allow queries that evaluate to NaN.
+                If False (default), only queries with valid numeric estimates are returned.
+                If True, queries that evaluate to NaN can also be included in the results.
             identifiability_requirement: (enum)
                 Whether to enforce identifiability requirements for sampled queries.
                 Options:
@@ -333,6 +338,9 @@ class SpaceOfInterest:
             kernel_fn
         ), "kernel_fn must be callable or None"
         assert number_of_data_points > 0, "number_of_data_points must be > 0"
+        assert isinstance(
+            allow_nan_queries, bool
+        ), "allow_nan_queries must be a boolean"
 
         # If a custom kernel function is provided, set kernel_type to CUSTOM
         if kernel_fn is not None:
@@ -373,6 +381,7 @@ class SpaceOfInterest:
         self.kernel_fn = kernel_fn
         self.identifiability_requirement = identifiability_requirement
         self.estimability_requirement = estimability_requirement
+        self.allow_nan_queries = allow_nan_queries
 
     def to_dict(self):
         """
@@ -405,6 +414,7 @@ class SpaceOfInterest:
             "kernel_fn": self.kernel_fn,
             "identifiability_requirement": self.identifiability_requirement,
             "estimability_requirement": self.estimability_requirement,
+            "allow_nan_queries": self.allow_nan_queries,
         }
 
     def save_to_file(self, filename):
@@ -474,6 +484,7 @@ class SpaceOfInterest:
             kernel_bandwidth=float(data.get("kernel_bandwidth", 0.1)),
             kernel_fn=data.get("kernel_fn"),
             number_of_data_points=data["number_of_data_points"],
+            allow_nan_queries=data.get("allow_nan_queries", False),
         )
 
     def __str__(self):
@@ -508,6 +519,7 @@ class SpaceOfInterest:
             f"  kernel_bandwidth={self.kernel_bandwidth},\n"
             f"  kernel_fn={self.kernel_fn},\n"
             f"  number_of_data_points={self.number_of_data_points},\n"
+            f"  allow_nan_queries={self.allow_nan_queries},\n"
             f")"
         )
 
@@ -547,6 +559,7 @@ class SpaceOfInterest:
             and self.kernel_bandwidth == other.kernel_bandwidth
             and self.kernel_fn == other.kernel_fn
             and self.number_of_data_points == other.number_of_data_points
+            and self.allow_nan_queries == other.allow_nan_queries
         )
 
 

@@ -510,6 +510,62 @@ class TestSpaceOfInterest(unittest.TestCase):
         # Different requirements should not be equal
         self.assertNotEqual(space1, space3)
 
+    def test_allow_nan_queries_validation(self):
+        """Test that allow_nan_queries parameter validation works correctly."""
+        # Default should be False
+        space = SpaceOfInterest()
+        self.assertFalse(space.allow_nan_queries)
+
+        # Valid boolean values should work
+        space_true = SpaceOfInterest(allow_nan_queries=True)
+        self.assertTrue(space_true.allow_nan_queries)
+
+        space_false = SpaceOfInterest(allow_nan_queries=False)
+        self.assertFalse(space_false.allow_nan_queries)
+
+        # Invalid values should raise AssertionError
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(allow_nan_queries="invalid")
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(allow_nan_queries=123)
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(allow_nan_queries=None)
+
+    def test_allow_nan_queries_in_to_dict(self):
+        """Test that allow_nan_queries is included in to_dict serialization."""
+        space_true = SpaceOfInterest(allow_nan_queries=True)
+        space_false = SpaceOfInterest(allow_nan_queries=False)
+
+        dict_true = space_true.to_dict()
+        dict_false = space_false.to_dict()
+
+        self.assertIn("allow_nan_queries", dict_true)
+        self.assertIn("allow_nan_queries", dict_false)
+        self.assertTrue(dict_true["allow_nan_queries"])
+        self.assertFalse(dict_false["allow_nan_queries"])
+
+    def test_allow_nan_queries_save_load(self):
+        """Test that allow_nan_queries is properly saved and loaded from file."""
+        filename = "test_allow_nan_queries.json"
+
+        for allow_nan_value in [True, False]:
+            # Create space with specific allow_nan_queries setting
+            original_space = SpaceOfInterest(allow_nan_queries=allow_nan_value)
+
+            # Save to file
+            original_space.save_to_file(filename)
+
+            # Load from file
+            loaded_space = SpaceOfInterest.load_from_file(filename)
+
+            # Check that allow_nan_queries is preserved
+            self.assertEqual(loaded_space.allow_nan_queries, allow_nan_value)
+
+        # Clean up
+        os.remove(filename)
+
 
 if __name__ == "__main__":
     unittest.main()
