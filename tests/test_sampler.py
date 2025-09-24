@@ -930,6 +930,92 @@ class TestSampleSingleValueForVars(unittest.TestCase):
             len(queries), len(estimates), "Mismatch between queries and estimates"
         )
 
+    def test_disable_query_sampling_false(self):
+        """Test that when disable_query_sampling=False, queries are sampled and evaluated."""
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+
+        # Create a space of interest with disable_query_sampling=False (default)
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            expected_edges=2,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_categories=2,
+            markovian=True,
+            semi_markovian=False,
+            causal_graph=None,
+            control_positivity=False,
+            number_of_queries=5,
+            query_type=QueryType.CONDITIONAL,
+            number_of_data_points=100,
+            disable_query_sampling=False,  # Set to False
+        )
+
+        sampler = Sampler(soi, return_adjacency_matrix=False)
+        data, (queries, estimates), graph = sampler.generate_samples_and_queries()
+
+        # Check that queries were generated
+        self.assertGreater(
+            len(queries),
+            0,
+            "No queries were generated when disable_query_sampling=False",
+        )
+        self.assertEqual(
+            len(queries), len(estimates), "Mismatch between queries and estimates"
+        )
+
+        # Check that we have valid data and graph regardless
+        self.assertGreater(len(data), 0, "No data was generated")
+        self.assertIsNotNone(graph, "No graph was generated")
+
+    def test_disable_query_sampling_true(self):
+        """Test that when disable_query_sampling=True, no queries are sampled but data and graph are still generated."""
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+
+        # Create a space of interest with disable_query_sampling=True
+        soi = SpaceOfInterest(
+            number_of_nodes=(3, 3),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            expected_edges=2,
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_categories=2,
+            markovian=True,
+            semi_markovian=False,
+            causal_graph=None,
+            control_positivity=False,
+            number_of_queries=5,  # This should be ignored
+            query_type=QueryType.CONDITIONAL,
+            number_of_data_points=100,
+            disable_query_sampling=True,  # Disable query sampling
+        )
+
+        sampler = Sampler(soi, return_adjacency_matrix=False)
+        data, (queries, estimates), graph = sampler.generate_samples_and_queries()
+
+        # Check that NO queries were generated
+        self.assertEqual(
+            len(queries), 0, "Queries were generated when disable_query_sampling=True"
+        )
+        self.assertEqual(
+            len(estimates),
+            0,
+            "Estimates were generated when disable_query_sampling=True",
+        )
+
+        # Check that we still have valid data and graph
+        self.assertGreater(len(data), 0, "No data was generated")
+        self.assertIsNotNone(graph, "No graph was generated")
+
 
 if __name__ == "__main__":
     unittest.main()

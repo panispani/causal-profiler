@@ -662,8 +662,11 @@ class Sampler:
             if not var.exogenous and var.visible
         }
 
-        # 6. Sample and evaluate queries
-        (queries, estimates) = self._sample_and_evaluate_queries(scm)
+        # 6. Sample and evaluate queries (only if not disabled)
+        if not self.space_of_interest.disable_query_sampling:
+            (queries, estimates) = self._sample_and_evaluate_queries(scm)
+        else:
+            (queries, estimates) = ([], [])
 
         # 7. Return graph representation
         if self.return_adjacency_matrix:
