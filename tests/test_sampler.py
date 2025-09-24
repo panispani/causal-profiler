@@ -854,6 +854,82 @@ class TestSampleSingleValueForVars(unittest.TestCase):
             f"Empty conditioning: {empty_conditioning_count}, Non-empty: {non_empty_conditioning_count}"
         )
 
+    def test_allow_nan_queries_false(self):
+        """Test that when allow_nan_queries=False, no NaN queries are returned."""
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+
+        # Create a space of interest with allow_nan_queries=False (default)
+        soi = SpaceOfInterest(
+            number_of_nodes=(5, 20),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            expected_edges="N",
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_categories=5,
+            markovian=True,
+            semi_markovian=False,
+            causal_graph=None,
+            control_positivity=False,
+            number_of_queries=100,
+            query_type=QueryType.CONDITIONAL,
+            number_of_data_points=1000,
+            allow_nan_queries=False,  # Explicitly set to False
+        )
+
+        sampler = Sampler(soi, return_adjacency_matrix=False)
+        data, (queries, estimates), graph = sampler.generate_samples_and_queries()
+
+        # Check that no estimates are NaN
+        for estimate in estimates:
+            self.assertFalse(
+                np.isnan(estimate), "Found NaN estimate when allow_nan_queries=False"
+            )
+
+        # Check that we got some valid queries
+        self.assertGreater(len(queries), 0, "No queries were generated")
+        self.assertEqual(
+            len(queries), len(estimates), "Mismatch between queries and estimates"
+        )
+
+    def test_allow_nan_queries_true(self):
+        """Test that when allow_nan_queries=True, NaN queries can be included."""
+        # Fixed seed for reproducibility
+        random.seed(42)
+        np.random.seed(42)
+
+        # Create a space of interest with allow_nan_queries=True
+        soi = SpaceOfInterest(
+            number_of_nodes=(5, 20),
+            variable_dimensionality=(1, 1),
+            mechanism_family=MechanismFamily.TABULAR,
+            expected_edges="N",
+            noise_distribution=NoiseDistribution.UNIFORM,
+            noise_args=[-1, 1],
+            variable_type=VariableDataType.DISCRETE,
+            number_of_categories=5,
+            markovian=True,
+            semi_markovian=False,
+            causal_graph=None,
+            control_positivity=False,
+            number_of_queries=100,
+            query_type=QueryType.CONDITIONAL,
+            number_of_data_points=50,
+            allow_nan_queries=True,
+        )
+
+        sampler = Sampler(soi, return_adjacency_matrix=False)
+        data, (queries, estimates), graph = sampler.generate_samples_and_queries()
+
+        # Check that queries were generated
+        self.assertGreater(len(queries), 0, "No queries were generated")
+        self.assertEqual(
+            len(queries), len(estimates), "Mismatch between queries and estimates"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

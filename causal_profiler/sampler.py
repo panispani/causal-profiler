@@ -394,7 +394,11 @@ class Sampler:
                 continue
 
             estimate = self.query_estimator.evaluate_query(scm, new_query)
-            if not math.isnan(estimate):
+            # Check if estimate is valid based on allow_nan_queries setting
+            estimate_is_valid = (
+                not math.isnan(estimate) or self.space_of_interest.allow_nan_queries
+            )
+            if estimate_is_valid:
                 return new_query, estimate
         return new_query, np.nan
 
@@ -539,13 +543,18 @@ class Sampler:
                 query_standard_form = new_query.standard_form()
                 if query_standard_form not in seen_queries:
                     estimate = self.query_estimator.evaluate_query(scm, new_query)
-                    if not (math.isnan(estimate)):
+                    # Check if estimate is valid based on allow_nan_queries setting
+                    estimate_is_valid = (
+                        not math.isnan(estimate)
+                        or self.space_of_interest.allow_nan_queries
+                    )
+                    if estimate_is_valid:
                         seen_queries.add(query_standard_form)
                         queries.append(copy.deepcopy(new_query))
                         estimates.append(estimate)
                         break
             else:
-                # Getting here means we didn't manage to sample a unique and non-nan query
+                # Getting here means we didn't manage to sample a unique and valid query
                 # We'll try the fallback with the last "new_query" we tried to create (if it exists)
                 if "new_query" not in locals():
                     # no query was attempted, just break
@@ -588,15 +597,17 @@ class Sampler:
                         seen_queries,
                     )
                     query_standard_form = new_query.standard_form()
-                    if (
+                    # Check if estimate is valid based on allow_nan_queries setting
+                    estimate_is_valid = (
                         not math.isnan(estimate)
-                        and not query_standard_form in seen_queries
-                    ):
+                        or self.space_of_interest.allow_nan_queries
+                    )
+                    if estimate_is_valid and not query_standard_form in seen_queries:
                         seen_queries.add(query_standard_form)
                         # TODO: this is deepcopied twice (also in _try_distinct_condition_values)
                         queries.append(copy.deepcopy(new_query))
                         estimates.append(estimate)
-                # If still NaN or duplicate, we skip this query and move on
+                # If estimate is invalid or duplicate, we skip this query and move on
 
         return (queries, estimates)
 
