@@ -40,6 +40,7 @@ class SpaceOfInterest:
         query_type=QueryType.CTF_TE,
         specific_query=None,
         allow_nan_queries=False,
+        disable_query_sampling=False,
         ## Identification requirements
         identifiability_requirement=IdentifiabilityRequirement.NO_REQUIREMENT,
         estimability_requirement=EstimabilityRequirement.NO_REQUIREMENT,
@@ -161,6 +162,9 @@ class SpaceOfInterest:
                 Whether to allow queries that evaluate to NaN.
                 If False (default), only queries with valid numeric estimates are returned.
                 If True, queries that evaluate to NaN can also be included in the results.
+            disable_query_sampling:
+                Whether to disable query sampling and evaluation.
+                This is useful for causal discovery tasks, and when enabled the queries are an empty list.
             identifiability_requirement: (enum)
                 Whether to enforce identifiability requirements for sampled queries.
                 Options:
@@ -341,6 +345,9 @@ class SpaceOfInterest:
         assert isinstance(
             allow_nan_queries, bool
         ), "allow_nan_queries must be a boolean"
+        assert isinstance(
+            disable_query_sampling, bool
+        ), "disable_query_sampling must be a boolean"
 
         # If a custom kernel function is provided, set kernel_type to CUSTOM
         if kernel_fn is not None:
@@ -375,13 +382,14 @@ class SpaceOfInterest:
         self.number_of_queries = number_of_queries
         self.query_type = query_type
         self.specific_query = specific_query
+        self.allow_nan_queries = allow_nan_queries
+        self.disable_query_sampling = disable_query_sampling
         self.number_of_data_points = number_of_data_points
         self.kernel_type = kernel_type
         self.kernel_bandwidth = kernel_bandwidth
         self.kernel_fn = kernel_fn
         self.identifiability_requirement = identifiability_requirement
         self.estimability_requirement = estimability_requirement
-        self.allow_nan_queries = allow_nan_queries
 
     def to_dict(self):
         """
@@ -408,13 +416,14 @@ class SpaceOfInterest:
             "number_of_queries": self.number_of_queries,
             "query_type": self.query_type,
             "specific_query": self.specific_query,
+            "allow_nan_queries": self.allow_nan_queries,
+            "disable_query_sampling": self.disable_query_sampling,
             "number_of_data_points": self.number_of_data_points,
             "kernel_type": self.kernel_type,
             "kernel_bandwidth": self.kernel_bandwidth,
             "kernel_fn": self.kernel_fn,
             "identifiability_requirement": self.identifiability_requirement,
             "estimability_requirement": self.estimability_requirement,
-            "allow_nan_queries": self.allow_nan_queries,
         }
 
     def save_to_file(self, filename):
@@ -468,6 +477,8 @@ class SpaceOfInterest:
             number_of_queries=data["number_of_queries"],
             query_type=QueryType(data["query_type"]),
             specific_query=data.get("specific_query"),
+            allow_nan_queries=data.get("allow_nan_queries", False),
+            disable_query_sampling=data.get("disable_query_sampling", False),
             identifiability_requirement=IdentifiabilityRequirement(
                 data.get(
                     "identifiability_requirement",
@@ -484,7 +495,6 @@ class SpaceOfInterest:
             kernel_bandwidth=float(data.get("kernel_bandwidth", 0.1)),
             kernel_fn=data.get("kernel_fn"),
             number_of_data_points=data["number_of_data_points"],
-            allow_nan_queries=data.get("allow_nan_queries", False),
         )
 
     def __str__(self):
@@ -513,13 +523,14 @@ class SpaceOfInterest:
             f"  number_of_queries={self.number_of_queries},\n"
             f"  query_type='{self.query_type}',\n"
             f"  specific_query='{self.specific_query}',\n"
+            f"  allow_nan_queries={self.allow_nan_queries},\n"
+            f"  disable_query_sampling={self.disable_query_sampling},\n"
             f"  identifiability_requirement='{self.identifiability_requirement}',\n"
             f"  estimability_requirement='{self.estimability_requirement}'\n"
             f"  kernel_type='{self.kernel_type}',\n"
             f"  kernel_bandwidth={self.kernel_bandwidth},\n"
             f"  kernel_fn={self.kernel_fn},\n"
             f"  number_of_data_points={self.number_of_data_points},\n"
-            f"  allow_nan_queries={self.allow_nan_queries},\n"
             f")"
         )
 
@@ -553,13 +564,14 @@ class SpaceOfInterest:
             and self.number_of_queries == other.number_of_queries
             and self.query_type == other.query_type
             and self.specific_query == other.specific_query
+            and self.allow_nan_queries == other.allow_nan_queries
+            and self.disable_query_sampling == other.disable_query_sampling
             and self.identifiability_requirement == other.identifiability_requirement
             and self.estimability_requirement == other.estimability_requirement
             and self.kernel_type == other.kernel_type
             and self.kernel_bandwidth == other.kernel_bandwidth
             and self.kernel_fn == other.kernel_fn
             and self.number_of_data_points == other.number_of_data_points
-            and self.allow_nan_queries == other.allow_nan_queries
         )
 
 

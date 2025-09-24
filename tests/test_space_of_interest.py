@@ -566,6 +566,66 @@ class TestSpaceOfInterest(unittest.TestCase):
         # Clean up
         os.remove(filename)
 
+    def test_disable_query_sampling_validation(self):
+        """Test that disable_query_sampling parameter validation works correctly."""
+        # Default should be False
+        space = SpaceOfInterest()
+        self.assertFalse(space.disable_query_sampling)
+
+        # Valid boolean values should work
+        space_true = SpaceOfInterest(disable_query_sampling=True)
+        self.assertTrue(space_true.disable_query_sampling)
+
+        space_false = SpaceOfInterest(disable_query_sampling=False)
+        self.assertFalse(space_false.disable_query_sampling)
+
+        # Invalid values should raise AssertionError
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(disable_query_sampling="invalid")
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(disable_query_sampling=123)
+
+        with self.assertRaises(AssertionError):
+            SpaceOfInterest(disable_query_sampling=None)
+
+    def test_disable_query_sampling_in_to_dict(self):
+        """Test that disable_query_sampling is included in to_dict serialization."""
+        space_true = SpaceOfInterest(disable_query_sampling=True)
+        space_false = SpaceOfInterest(disable_query_sampling=False)
+
+        dict_true = space_true.to_dict()
+        dict_false = space_false.to_dict()
+
+        self.assertIn("disable_query_sampling", dict_true)
+        self.assertIn("disable_query_sampling", dict_false)
+        self.assertTrue(dict_true["disable_query_sampling"])
+        self.assertFalse(dict_false["disable_query_sampling"])
+
+    def test_disable_query_sampling_save_load(self):
+        """Test that disable_query_sampling is properly saved and loaded from file."""
+        filename = "test_disable_query_sampling.json"
+
+        for disable_query_sampling_value in [True, False]:
+            # Create space with specific disable_query_sampling setting
+            original_space = SpaceOfInterest(
+                disable_query_sampling=disable_query_sampling_value
+            )
+
+            # Save to file
+            original_space.save_to_file(filename)
+
+            # Load from file
+            loaded_space = SpaceOfInterest.load_from_file(filename)
+
+            # Check that disable_query_sampling is preserved
+            self.assertEqual(
+                loaded_space.disable_query_sampling, disable_query_sampling_value
+            )
+
+        # Clean up
+        os.remove(filename)
+
 
 if __name__ == "__main__":
     unittest.main()
