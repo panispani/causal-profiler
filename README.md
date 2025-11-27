@@ -10,6 +10,12 @@ CausalProfiler is a synthetic benchmark generator for evaluating causal machine 
 pip install -e .
 ```
 
+If you plan to use the provided example `evaluate.py` file
+
+```
+pip instal pyyaml pandas matplotlib seaborn
+```
+
 ## Usage Example:
 
 To help you get started, we provide a full example in [`examples/evaluation/`](./examples/evaluation):
