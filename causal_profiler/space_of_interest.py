@@ -1,10 +1,9 @@
 import json
+import warnings
 
 from .constants import (
     EnumEncoder,
-    EstimabilityRequirement,
     FunctionSampling,
-    IdentifiabilityRequirement,
     KernelType,
     MechanismFamily,
     NoiseDistribution,
@@ -29,27 +28,21 @@ class SpaceOfInterest:
         number_of_noise_regions="V",
         noise_args=[-1, 1],
         variable_type=VariableDataType.CONTINUOUS,
-        markovian=True,
-        semi_markovian=False,
         proportion_of_hidden_variables=0.0,
-        causal_graph=None,
         discrete_function_sampling=FunctionSampling.SAMPLE_REJECTION,
-        control_positivity=False,
         # Query Space
         number_of_queries=1,
         query_type=QueryType.CTF_TE,
         specific_query=None,
         allow_nan_queries=False,
         disable_query_sampling=False,
-        ## Identification requirements
-        identifiability_requirement=IdentifiabilityRequirement.NO_REQUIREMENT,
-        estimability_requirement=EstimabilityRequirement.NO_REQUIREMENT,
         ## Kernel weighting for continuous variables, ignored for DISCRETE variables
         kernel_type=KernelType.GAUSSIAN,
         kernel_bandwidth=0.1,
         kernel_fn=None,
         # Data space
         number_of_data_points=1000,
+        **kwargs,
     ):
         """
         Create a space of interest.
@@ -115,12 +108,6 @@ class SpaceOfInterest:
                 e.g. [-1, 1] and Uniform give U(-1, 1)
             variable_type: (enum)
                 Type of variables in the graph.
-            markovian:
-                Whether the graph is Markovian.
-                Can't be True when semi_markovian is True.
-            semi_markovian:
-                Whether the graph is semi-Markovian.
-                Can't be True when markovian is True.
             proportion_of_hidden_variables:
                 The proportion of the endogenous variables that will be hidden
                 from the returned graph/queries/data.
@@ -128,17 +115,12 @@ class SpaceOfInterest:
                 - `0.0` means no variables are hidden.
                 - `1.0` means all endogenous variables are hidden.
                 Defaults to 0.0.
-            causal_graph:
-                path to a file containing a causal graph or None
-                To be used as the causal graph in all generated graphs.
             discrete_function_sampling: (enum)
                 Method used for sampling discrete functions.
                 Options are:
                 - SAMPLE_REJECTION (default): Uses sample rejection algorithm.
                 - ENUMERATE: Systematically enumerates all possibilities.
                 - RANDOM: Uses random sampling.
-            control_positivity:
-                Whether to control for positivity
             number_of_queries:
                 Number of queries to be returned per sample, should be > 0
             query_type: (enum)
@@ -165,42 +147,22 @@ class SpaceOfInterest:
             disable_query_sampling:
                 Whether to disable query sampling and evaluation.
                 This is useful for causal discovery tasks, and when enabled the queries are an empty list.
-            identifiability_requirement: (enum)
-                Whether to enforce identifiability requirements for sampled queries.
-                Options:
-                - FORCE_IDENTIFIABLE: Only generate identifiable queries
-                - FORCE_NON_IDENTIFIABLE: Only generate non-identifiable queries
-                - NO_REQUIREMENT: Allow both identifiable and non-identifiable queries
-
-
-                - Level 1 queries are always considered identifiable
-                - Level 2 & 3 queries use the y0 package (ID, IDC, ID*, IDC* algorithms)
-
-                IMPORTANT LIMITATIONS:
-                - Only works with Markovian graphs (no hidden confounders), TODO: extend with TianID
-
-            estimability_requirement: (enum)
-                Whether to enforce estimability requirements for sampled queries.
-                Options:
-                - FORCE_ESTIMABLE: Only generate estimable queries (requires data to have sufficient support)
-                - NO_REQUIREMENT: Allow both estimable and non-estimable queries
-
-                - For counterfactual estimability, check:
-                    - Identifiability (can we express the counterfactual in terms of observational data?)
-                    - Factual support: P(factual event) > 0
-                    - Conditional support: For all conditioning sets C in the identified estimand, P(C) > 0
-                - For interventional estimability, check: Identifiability + Conditional support
-                - For associational (e.g., conditional) estimability, check: Conditional support
-
-                IMPORTANT LIMITATIONS:
-                - Only provides meaningful estimability checking for DISCRETE variables
-                    - Continuous variables receive minimal checking (presence of data only, needs kernel density estimation to be realistic)
-                - Only checked after identification, so if this is enabled, IdentifiabilityRequirement should not be equal to NO_REQUIREMENT.
-                - Basic estimability checking only:
-                    - verifies data support for conditioning events (context positivity)
-                    - for level 3 (e.g., CTF_TE): whether factual events have positive probability
-                    - does not check treatment overlap, covariate balance, sample size adequacy, or finite-sample statistical properties
+            **kwargs:
+                Additional keyword arguments. If any unsupported fields are provided
+                (e.g., removed fields like 'markovian', 'semi_markovian', etc.),
+                a warning will be issued and the fields will be ignored.
+                See FUTURE_FEATURES.md for planned features and their target versions.
         """
+
+        # Check for any unsupported fields and warn users
+        if kwargs:
+            unsupported_fields = list(kwargs.keys())
+            field_list = ", ".join(f"'{field}'" for field in unsupported_fields)
+            warning_msg = (
+                f"The following fields are not supported in this version and will be ignored: "
+                f"{field_list}. "
+            )
+            warnings.warn(warning_msg, UserWarning, stacklevel=2)
 
         # Validate
         def normalize_tuple_and_int_from_str(value):
@@ -294,11 +256,6 @@ class SpaceOfInterest:
         assert isinstance(
             variable_type, VariableDataType
         ), f"variable_type must be in {VariableDataType}"
-        assert isinstance(markovian, bool), "markovian must be a boolean"
-        assert isinstance(semi_markovian, bool), "semi_markovian must be a boolean"
-        assert not (
-            markovian and semi_markovian
-        ), "markovian and semi_markovian cannot both be True"
         assert isinstance(
             proportion_of_hidden_variables, float
         ), "proportion_of_hidden_variables must be a float"
@@ -306,32 +263,14 @@ class SpaceOfInterest:
         assert (
             0.0 <= proportion_of_hidden_variables <= 1
         ), "proportion_of_hidden_variables must be a float in the range [0.0, 1.0]"
-
-        assert isinstance(
-            causal_graph, (str, type(None))
-        ), "causal_graph must be a string (filename) or None"
         assert isinstance(
             discrete_function_sampling, FunctionSampling
         ), f"discrete_function_sampling must be in {FunctionSampling}"
-        assert isinstance(
-            control_positivity, bool
-        ), "control_positivity must be a boolean"
         assert number_of_queries > 0, "number_of_queries must be > 0"
         assert isinstance(query_type, QueryType), f"query_type must be in {QueryType}"
         assert isinstance(
             specific_query, (str, type(None))
         ), "specific_query must be a string or None"
-        assert isinstance(
-            identifiability_requirement, IdentifiabilityRequirement
-        ), f"identifiability_requirement must be in {IdentifiabilityRequirement}"
-        assert isinstance(
-            estimability_requirement, EstimabilityRequirement
-        ), f"estimability_requirement must be in {EstimabilityRequirement}"
-        assert not (
-            estimability_requirement == EstimabilityRequirement.FORCE_ESTIMABLE
-            and identifiability_requirement
-            == IdentifiabilityRequirement.FORCE_NON_IDENTIFIABLE
-        ), f"Estimability can't be forced when queries are non-identifiable. Estimability is checked upon identified estimands."
         assert isinstance(
             kernel_type, KernelType
         ), f"kernel_type must be in {KernelType}"
@@ -373,12 +312,8 @@ class SpaceOfInterest:
         self.noise_mode = noise_mode
         self.noise_args = noise_args
         self.variable_type = variable_type
-        self.markovian = markovian
-        self.semi_markovian = semi_markovian
         self.proportion_of_hidden_variables = proportion_of_hidden_variables
-        self.causal_graph = causal_graph
         self.discrete_function_sampling = discrete_function_sampling
-        self.control_positivity = control_positivity
         self.number_of_queries = number_of_queries
         self.query_type = query_type
         self.specific_query = specific_query
@@ -388,8 +323,6 @@ class SpaceOfInterest:
         self.kernel_type = kernel_type
         self.kernel_bandwidth = kernel_bandwidth
         self.kernel_fn = kernel_fn
-        self.identifiability_requirement = identifiability_requirement
-        self.estimability_requirement = estimability_requirement
 
     def to_dict(self):
         """
@@ -407,12 +340,8 @@ class SpaceOfInterest:
             "noise_mode": self.noise_mode,
             "noise_args": self.noise_args,
             "variable_type": self.variable_type,
-            "markovian": self.markovian,
-            "semi_markovian": self.semi_markovian,
             "proportion_of_hidden_variables": self.proportion_of_hidden_variables,
-            "causal_graph": self.causal_graph,
             "discrete_function_sampling": self.discrete_function_sampling,
-            "control_positivity": self.control_positivity,
             "number_of_queries": self.number_of_queries,
             "query_type": self.query_type,
             "specific_query": self.specific_query,
@@ -422,8 +351,6 @@ class SpaceOfInterest:
             "kernel_type": self.kernel_type,
             "kernel_bandwidth": self.kernel_bandwidth,
             "kernel_fn": self.kernel_fn,
-            "identifiability_requirement": self.identifiability_requirement,
-            "estimability_requirement": self.estimability_requirement,
         }
 
     def save_to_file(self, filename):
@@ -461,36 +388,20 @@ class SpaceOfInterest:
             noise_mode=NoiseMode(data["noise_mode"]),
             noise_args=data["noise_args"],
             variable_type=VariableDataType(data["variable_type"]),
-            markovian=data["markovian"],
-            semi_markovian=data["semi_markovian"],
             proportion_of_hidden_variables=float(
                 data["proportion_of_hidden_variables"]
             ),
-            causal_graph=data.get("causal_graph"),
             discrete_function_sampling=FunctionSampling(
                 data.get(
                     "discrete_function_sampling",
                     FunctionSampling.SAMPLE_REJECTION.value,
                 )
             ),
-            control_positivity=data["control_positivity"],
             number_of_queries=data["number_of_queries"],
             query_type=QueryType(data["query_type"]),
             specific_query=data.get("specific_query"),
             allow_nan_queries=data.get("allow_nan_queries", False),
             disable_query_sampling=data.get("disable_query_sampling", False),
-            identifiability_requirement=IdentifiabilityRequirement(
-                data.get(
-                    "identifiability_requirement",
-                    IdentifiabilityRequirement.NO_REQUIREMENT.value,
-                )
-            ),
-            estimability_requirement=EstimabilityRequirement(
-                data.get(
-                    "estimability_requirement",
-                    EstimabilityRequirement.NO_REQUIREMENT.value,
-                )
-            ),
             kernel_type=KernelType(data.get("kernel_type", KernelType.GAUSSIAN.value)),
             kernel_bandwidth=float(data.get("kernel_bandwidth", 0.1)),
             kernel_fn=data.get("kernel_fn"),
@@ -514,19 +425,13 @@ class SpaceOfInterest:
             f"  number_of_noise_regions='{self.number_of_noise_regions}',\n"
             f"  noise_args={self.noise_args},\n"
             f"  variable_type='{self.variable_type}',\n"
-            f"  markovian={self.markovian},\n"
-            f"  semi_markovian={self.semi_markovian},\n"
             f"  proportion_of_hidden_variables={self.proportion_of_hidden_variables},\n"
-            f"  causal_graph='{self.causal_graph}',\n"
             f"  discrete_function_sampling='{self.discrete_function_sampling}',\n"
-            f"  control_positivity={self.control_positivity},\n"
             f"  number_of_queries={self.number_of_queries},\n"
             f"  query_type='{self.query_type}',\n"
             f"  specific_query='{self.specific_query}',\n"
             f"  allow_nan_queries={self.allow_nan_queries},\n"
             f"  disable_query_sampling={self.disable_query_sampling},\n"
-            f"  identifiability_requirement='{self.identifiability_requirement}',\n"
-            f"  estimability_requirement='{self.estimability_requirement}'\n"
             f"  kernel_type='{self.kernel_type}',\n"
             f"  kernel_bandwidth={self.kernel_bandwidth},\n"
             f"  kernel_fn={self.kernel_fn},\n"
@@ -554,20 +459,14 @@ class SpaceOfInterest:
             and self.number_of_noise_regions == other.number_of_noise_regions
             and self.noise_args == other.noise_args
             and self.variable_type == other.variable_type
-            and self.markovian == other.markovian
-            and self.semi_markovian == other.semi_markovian
             and self.proportion_of_hidden_variables
             == other.proportion_of_hidden_variables
-            and self.causal_graph == other.causal_graph
             and self.discrete_function_sampling == other.discrete_function_sampling
-            and self.control_positivity == other.control_positivity
             and self.number_of_queries == other.number_of_queries
             and self.query_type == other.query_type
             and self.specific_query == other.specific_query
             and self.allow_nan_queries == other.allow_nan_queries
             and self.disable_query_sampling == other.disable_query_sampling
-            and self.identifiability_requirement == other.identifiability_requirement
-            and self.estimability_requirement == other.estimability_requirement
             and self.kernel_type == other.kernel_type
             and self.kernel_bandwidth == other.kernel_bandwidth
             and self.kernel_fn == other.kernel_fn
