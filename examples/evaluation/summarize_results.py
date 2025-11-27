@@ -316,7 +316,9 @@ def summarize_to_table(results):
         parts = set(source_dir.split("/"))
         match = {"CausalNF", "DCM", "DeCaFlow", "NCM", "VACA"} & parts
         if not match:
-            raise ValueError(f"No known model found in '{source_dir}'")
+            # If no known model found, return the last directory name in the path
+            last_part = source_dir.rstrip("/").split("/")[-1]
+            return last_part
         return match.pop()
 
     df = pd.DataFrame(results)
