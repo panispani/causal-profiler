@@ -21,21 +21,41 @@ We recommend using [`uv`](https://docs.astral.sh/uv/guides/install-python/) for 
 ```bash
 uv venv --python 3.12
 source .venv/bin/activate
-uv pip install -e .
+uv pip install -e ".[dev]"
 ```
+
+This installs the package in editable mode along with all development dependencies (pytest, tox, pandas, scipy, statsmodels, networkx).
 
 Alternatively, you can use pip:
 
 ```bash
-pip install -e .
+pip install -e ".[dev]"
 ```
 
 ### Additional Dependencies for Examples
 
-If you plan to use the provided example `evaluate.py` file:
+If you plan to use the provided example `evaluate.py` file, install the `examples` dependencies:
 
 ```bash
-pip install pyyaml pandas matplotlib seaborn
+uv pip install -e ".[examples]"
+# or with pip:
+pip install -e ".[examples]"
+```
+
+This includes: pyyaml, pandas, matplotlib, seaborn.
+
+## Project Configuration
+
+The `pyproject.toml` file defines the project dependencies and optional dependency groups:
+
+- **Main dependencies**: `numpy`, `torch` (required for core functionality)
+- **Dev dependencies** (`[dev]`): `pytest`, `tox`, `pandas`, `scipy`, `statsmodels`, `networkx` (for testing and development)
+- **Examples dependencies** (`[examples]`): `pyyaml`, `pandas`, `matplotlib`, `seaborn` (for running evaluation examples)
+
+You can install specific dependency groups using:
+
+```bash
+uv pip install -e ".[dev,examples]"  # Install both dev and examples dependencies
 ```
 
 ## Usage Example:
@@ -166,17 +186,32 @@ pytest tests/test_space_of_interest.py # Runs all tests in test_space_of_interes
 pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points # Runs a specific test function
 ```
 
+## Running Tests Across Multiple Python Versions
+
+We use `tox` (included in dev dependencies) to test across multiple Python versions (3.9-3.13). To run tox:
+
+```bash
+# Run tests on all supported Python versions
+tox
+
+# Run all functionality tests (excluding the performance test)
+tox -e py312  # or any specific Python version: py39, py310, py311, py312, py313, py314
+
+# Run all tests including benchmarking
+tox -e slow
+```
+
+Note: You'll need the respective Python versions installed on your system for tox to work.
+
 # Verification experiments
 
 Validates that our implementation correctly adheres to Pearl's Causal Hierarchy.
 Each verification experiment runs across a `--parameter-grid` and reports detailed results (the tables Appendix J of the paper).
-Note: Use `poetry install` before running verification experiments to ensure all dev-dependencies are installed.
+**Note:** Install dev dependencies (`uv pip install -e ".[dev]"`) before running verification experiments.
 
 ## Level 1: Associations (Statistics)
 
 Verifies that d-separations in the graph imply conditional independence.
-
-You will need to install `scipy` and `statsmodels` (e.g. `pip install scipy statsmodels`).
 
 ```bash
 python verification/main.py \
