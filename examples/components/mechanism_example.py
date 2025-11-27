@@ -13,24 +13,9 @@ torch.cuda.manual_seed_all(SEED)
 torch.backends.cudnn.deterministic = True
 torch.backends.cudnn.benchmark = False
 
-current_dir = os.path.dirname(os.path.realpath(__file__))
-# Get the root directory of the project
-project_root = os.path.abspath(
-    os.path.join(current_dir, os.pardir, os.pardir, "causal_profiler")
-)
-# Add the project root directory to the Python path
-sys.path.insert(0, project_root)
-
-from scm import SCM
-from variable import Variable
-from constants import (
-    VariableDataType,
-    MechanismFamily,
-    NoiseDistribution,
-    NoiseMode,
-    NeuralNetworkType,
-)
-from mechanism import *
+from causal_profiler.variable import Variable
+from causal_profiler.constants import NoiseMode
+from causal_profiler.mechanism import *
 
 
 def additive_multidim_noise_to_mechanism():

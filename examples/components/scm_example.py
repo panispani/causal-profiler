@@ -21,9 +21,9 @@ project_root = os.path.abspath(
 # Add the project root directory to the Python path
 sys.path.insert(0, project_root)
 
-from scm import SCM
-from variable import Variable
-from constants import (
+from causal_profiler.scm import SCM
+from causal_profiler.variable import Variable
+from causal_profiler.constants import (
     VariableDataType,
     MechanismFamily,
     NoiseDistribution,

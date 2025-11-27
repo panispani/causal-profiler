@@ -17,27 +17,19 @@ torch.cuda.manual_seed_all(SEED)
 torch.backends.cudnn.deterministic = True
 torch.backends.cudnn.benchmark = False
 
-current_dir = os.path.dirname(os.path.realpath(__file__))
-# Get the root directory of the project
-project_root = os.path.abspath(
-    os.path.join(current_dir, os.pardir, os.pardir, "causal_profiler")
-)
-# Add the project root directory to the Python path
-sys.path.insert(0, project_root)
-
-from constants import (
+from causal_profiler.constants import (
     NoiseDistribution,
     NoiseMode,
     VariableDataType,
     MechanismFamily,
     NeuralNetworkType,
 )
-from scm import SCM
-from variable import Variable
-from sampler import Sampler
-from query import Query
-from space_of_interest import SpaceOfInterest
-from query_estimator import QueryEstimator
+from causal_profiler.scm import SCM
+from causal_profiler.variable import Variable
+from causal_profiler.sampler import Sampler
+from causal_profiler.query import Query
+from causal_profiler.space_of_interest import SpaceOfInterest
+from causal_profiler.query_estimator import QueryEstimator
 
 
 def evaluate_ATE_simple_SCM():

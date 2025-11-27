@@ -21,7 +21,7 @@ project_root = os.path.abspath(
 # Add the project root directory to the Python path
 sys.path.insert(0, project_root)
 
-from constants import (
+from causal_profiler.constants import (
     MechanismFamily,
     NoiseMode,
     NoiseDistribution,
@@ -29,8 +29,8 @@ from constants import (
     QueryType,
     ErrorMetric,
 )
-from space_of_interest import SpaceOfInterest
-from sampler import Sampler
+from causal_profiler.space_of_interest import SpaceOfInterest
+from causal_profiler.sampler import Sampler
 
 
 def continuous_scm():

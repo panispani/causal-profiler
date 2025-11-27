@@ -17,17 +17,14 @@ torch.cuda.manual_seed_all(SEED)
 torch.backends.cudnn.deterministic = True
 torch.backends.cudnn.benchmark = False
 
-current_dir = os.path.dirname(os.path.realpath(__file__))
-# Get the root directory of the project
-project_root = os.path.abspath(
-    os.path.join(current_dir, os.pardir, os.pardir, "causal_profiler")
+from causal_profiler.constants import (
+    NoiseDistribution,
+    NoiseMode,
+    VariableDataType,
+    MechanismFamily,
 )
-# Add the project root directory to the Python path
-sys.path.insert(0, project_root)
-
-from constants import NoiseDistribution, NoiseMode, VariableDataType, MechanismFamily
-from scm import SCM
-from variable import Variable
+from causal_profiler.scm import SCM
+from causal_profiler.variable import Variable
 
 NUM_SCMS = 100
 NUM_VARIABLES_PER_SCM = 50
