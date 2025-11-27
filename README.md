@@ -188,14 +188,14 @@ pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data
 
 ## Running Tests Across Multiple Python Versions
 
-We use `tox` (included in dev dependencies) to test across multiple Python versions (3.9-3.13). To run tox:
+We use `tox` (included in dev dependencies) to test across multiple Python versions (3.10-3.14). To run tox:
 
 ```bash
 # Run tests on all supported Python versions
 tox
 
 # Run all functionality tests (excluding the performance test)
-tox -e py312  # or any specific Python version: py39, py310, py311, py312, py313, py314
+tox -e py312  # or any specific Python version: py310, py311, py312, py313, py314
 
 # Run all tests including benchmarking
 tox -e slow
