@@ -3,54 +3,63 @@ name = "causal-profiler"
 version = "0.1.0"
 description = "A Scalable, Reproducible Benchmarking Suite for Causal Machine Learning"
 authors = [
-    {name = "panispani",email = "p.panayiotou2@gmail.com"}
+    {name = "panispani", email = "p.panayiotou2@gmail.com"}
 ]
-license = {text = "MIT"}
+license = "MIT"
 readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "torch",
+]
 
-[tool.poetry.dependencies]
-python = "^3.9"
-numpy = "*"
-torch = "*"
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "tox",
+    "pandas",
+    "scipy",
+    "statsmodels",
+    "networkx",
+]
+examples = [
+    "pyyaml",
+    "pandas",
+    "matplotlib",
+    "seaborn",
+]
 
-[tool.poetry]
-packages = [{ include = "causal_profiler" }]
-
-[tool.poetry.group.dev.dependencies]
-pytest = "*"
-tox = "*"
-pandas = "*"
-scipy = "*"
-statsmodels = "*"
-networkx = "*"
+[tool.setuptools.packages.find]
+include = ["causal_profiler*"]
+exclude = ["verification*", "tests*"]
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
 
 [tool.tox]
 legacy_tox_ini = """
 [tox]
-envlist = py39, py310, py311, py312, py313
+envlist = py39, py310, py311, py312, py313, py314
 isolated_build = True
 
 [testenv]
 deps =
-    poetry
-allowlist_externals =
-    poetry
-commands_pre =
-    poetry install --no-root --sync
+    pytest
+    pandas
+    scipy
+    statsmodels
+    networkx
 commands =
     pytest --ignore=tests/test_scm_sampling_performance.py --ignore=tests/test_causal_profiler.py
 
 [testenv:slow]
 deps =
-    poetry
-allowlist_externals =
-    poetry
-commands_pre =
-    poetry install --no-root --sync
+    pytest
+    pandas
+    scipy
+    statsmodels
+    networkx
 commands =
     pytest
 """
