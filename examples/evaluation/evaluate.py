@@ -1,27 +1,13 @@
 import os
 import time
 import json
-import yaml  # you might need to install PyYAML for this script
+import yaml  # Install PyYAML for this script (pip install pyyaml)
 import random
 import argparse
 import numpy as np
 from datetime import datetime
 import torch
 
-
-# =======================
-# Not needed, just install the package
-# =======================
-# 🔧 EDIT: If you install 'causal_profiler' you can delete this section
-import sys
-
-current_dir = os.path.dirname(os.path.realpath(__file__))
-# Get the root directory of the project
-project_root = os.path.abspath(
-    os.path.join(current_dir, os.pardir, os.pardir, "causal_profiler")
-)
-# Add the project root directory to the Python path
-sys.path.insert(0, project_root)
 
 # =======================
 # Import CausalProfiler
