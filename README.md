@@ -6,14 +6,36 @@ CausalProfiler is a synthetic benchmark generator for evaluating causal machine 
 
 ## Installation
 
+### For Users (Recommended)
+
+Install directly from PyPI:
+
+```bash
+pip install causal_profiler
 ```
+
+### For Developers
+
+We recommend using [`uv`](https://docs.astral.sh/uv/guides/install-python/) for development:
+
+```bash
+uv venv --python 3.12
+source .venv/bin/activate
+uv pip install -e .
+```
+
+Alternatively, you can use pip:
+
+```bash
 pip install -e .
 ```
 
-If you plan to use the provided example `evaluate.py` file
+### Additional Dependencies for Examples
 
-```
-pip instal pyyaml pandas matplotlib seaborn
+If you plan to use the provided example `evaluate.py` file:
+
+```bash
+pip install pyyaml pandas matplotlib seaborn
 ```
 
 ## Usage Example:
@@ -139,36 +161,9 @@ analysis/
 The `tests` directory mirrors the structure of `src` and hosts all tests. To run tests:
 
 ```bash
-pytest # Run all tests
+pytest -s --ignore=tests/test_scm_sampling_performance.py # Run all tests
 pytest tests/test_space_of_interest.py # Runs all tests in test_space_of_interest.py
-pytest tests/test_space_of_interest.py::test_number_of_data_points # Runs a specific test function
-pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points
-# To see stdout
-pytest -s tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points
-pytest --ignore=tests/test_scm_sampling_performance.py
-pytest --ignore=tests/test_scm_sampling_performance.py --ignore=anotherOne.py
-pytest $(ls tests | grep -v "test_file_to_exclude.py")
-```
-
-# Dev setup
-
-We use [poetry](https://python-poetry.org/docs/#installing-with-the-official-installer)
-
-```bash
-# Install locally in poetry virtual env
-# check it works after installation by:
-# poetry run python -c "import causal_profiler; print(causal_profiler.__version__)"
-poetry install
-# Use it
-poetry run python script_that_uses_the_package.py
-# Run tests
-poetry run pytest -s tests/test_mechanism.py
-# Check it works under all the supported python versions 3.9-3.13
-# Run all tests with `poetry run tox -e slow`
-poetry run tox
-# Publish to PyPI
-poetry build
-poetry publish
+pytest tests/test_space_of_interest.py::TestSpaceOfInterest::test_number_of_data_points # Runs a specific test function
 ```
 
 # Verification experiments
@@ -181,8 +176,10 @@ Note: Use `poetry install` before running verification experiments to ensure all
 
 Verifies that d-separations in the graph imply conditional independence.
 
+You will need to install `scipy` and `statsmodels` (e.g. `pip install scipy statsmodels`).
+
 ```bash
-poetry run python verification/main.py \
+python verification/main.py \
     --parameter-grid test8 \
     --verifications-to-run l1_data_ci \
     --output-dir verification/L1
@@ -193,7 +190,7 @@ poetry run python verification/main.py \
 Verifies compliance with Pearl's three rules of do-calculus.
 
 ```bash
-poetry run python verification/main.py \
+python verification/main.py \
     --parameter-grid test7 \
     --verifications-to-run l2_do_calculus \
     --output-dir verification/L2
@@ -204,7 +201,7 @@ poetry run python verification/main.py \
 Verifies compliance with the three structural counterfactual axioms.
 
 ```bash
-poetry run python verification/main.py \
+python verification/main.py \
     --parameter-grid test5 \
     --verifications-to-run l3_structural_counterfactual_axioms \
     --output-dir verification/L3
