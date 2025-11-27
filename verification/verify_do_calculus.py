@@ -286,7 +286,7 @@ def verify_rule1_insertion_deletion_observation(
 
     # Check d-separation in G_bar_X
     G_bar_X = build_modified_graph(scm, intervention_variables=X)
-    d_separated = nx.d_separated(G_bar_X, {Y}, set(Z), set(X + W))
+    d_separated = nx.is_d_separator(G_bar_X, {Y}, set(Z), set(X + W))
 
     if not d_separated:
         # Restore original setting
@@ -512,7 +512,7 @@ def verify_rule2_action_observation_exchange(
     G_bar_X_underline_Z = build_modified_graph(
         scm, intervention_variables=X, observation_variables=Z
     )
-    d_separated = nx.d_separated(G_bar_X_underline_Z, {Y}, set(Z), set(X + W))
+    d_separated = nx.is_d_separator(G_bar_X_underline_Z, {Y}, set(Z), set(X + W))
 
     if not d_separated:
         # Restore original setting
@@ -767,7 +767,7 @@ def verify_rule3_insertion_deletion_action(
     G_bar_X_bar_Z_W = build_modified_graph(scm, intervention_variables=X + Z_W)
 
     # Check d-separation
-    d_separated = nx.d_separated(G_bar_X_bar_Z_W, {Y}, set(Z), set(X + W))
+    d_separated = nx.is_d_separator(G_bar_X_bar_Z_W, {Y}, set(Z), set(X + W))
 
     if not d_separated:
         # Restore original setting

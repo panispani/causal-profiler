@@ -388,7 +388,7 @@ def main():
                                                 ]
 
                                                 # Check d-separation
-                                                if not nx.d_separated(
+                                                if not nx.is_d_separator(
                                                     dag,
                                                     {A_idx},
                                                     {B_idx},
