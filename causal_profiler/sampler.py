@@ -619,11 +619,8 @@ class Sampler:
         N = self._sample_number_of_nodes()
         # 2. Compute edge_probability
         edge_probability = self._compute_edge_probability(N)
-        # 3. Sample causal graph
-        if self.space_of_interest.markovian:
-            cg = self._sample_dag(N, edge_probability)
-        else:
-            raise NotImplementedError("Only markovian DAGs are supported for now")
+        # 3. Sample causal graph (Markovian DAG)
+        cg = self._sample_dag(N, edge_probability)
         # 4. Initialize SCM
         scm = self._init_scm(cg)
         scm.reset_values(reset_noise=True)
@@ -644,11 +641,8 @@ class Sampler:
         N = self._sample_number_of_nodes()
         # 2. Compute edge_probability
         edge_probability = self._compute_edge_probability(N)
-        # 3. Sample causal graph
-        if self.space_of_interest.markovian:
-            cg = self._sample_dag(N, edge_probability)
-        else:
-            raise NotImplementedError("Only markovian DAGs are supported for now")
+        # 3. Sample causal graph (Markovian DAG)
+        cg = self._sample_dag(N, edge_probability)
         # 4. Initialize SCM
         scm = self._init_scm(cg)
         self._scm = scm  # for verification purposes
