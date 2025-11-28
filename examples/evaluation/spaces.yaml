@@ -9,8 +9,6 @@ spaces:
     noise_distribution: GAUSSIAN
     noise_args: [0, 0.5]
     variable_type: CONTINUOUS
-    markovian: true
-    semi_markovian: false
     number_of_queries: 5
     query_type: ATE
     number_of_data_points: 1000

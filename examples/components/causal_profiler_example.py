@@ -36,8 +36,6 @@ def continuous_scm():
         noise_distribution=NoiseDistribution.GAUSSIAN,  # Gaussian noise
         noise_args=[0, 1],  # Mean 0, Std 1
         variable_type=VariableDataType.CONTINUOUS,  # Variables are continuous
-        markovian=True,  # Markovian structure
-        semi_markovian=False,  # Not semi-Markovian
         number_of_queries=3,  # Sample 3 queries
         query_type=QueryType.ATE,  # Queries are Average Treatment Effects
         number_of_data_points=100,  # Sample 100 data points from the SCM
@@ -91,8 +89,6 @@ def discrete_scm():
         noise_distribution=NoiseDistribution.UNIFORM,  # Uniform noise
         noise_args=[-1, 1],  # Uniform noise between -1 and 1
         variable_type=VariableDataType.DISCRETE,  # Discrete variables
-        markovian=True,
-        semi_markovian=False,
         number_of_queries=2,  # Two queries
         query_type=QueryType.CONDITIONAL,  # Conditional queries
         number_of_data_points=50,  # 50 data points

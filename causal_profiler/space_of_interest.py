@@ -149,11 +149,8 @@ class SpaceOfInterest:
                 This is useful for causal discovery tasks, and when enabled the queries are an empty list.
             **kwargs:
                 Additional keyword arguments. If any unsupported fields are provided
-                (e.g., removed fields like 'markovian', 'semi_markovian', etc.),
                 a warning will be issued and the fields will be ignored.
-                See FUTURE_FEATURES.md for planned features and their target versions.
         """
-
         # Check for any unsupported fields and warn users
         if kwargs:
             unsupported_fields = list(kwargs.keys())
