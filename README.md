@@ -2,7 +2,7 @@
 
 ## A Benchmark Generator for Causal Machine Learning
 
-CausalProfiler is a synthetic benchmark generator for evaluating causal machine learning methods under diverse conditions and assumptions. It allows rigorous, reproducible comparisons by sampling Structural Causal Models, data, and causal queries from user-defined Spaces of Interest, with built-in guarantees over coverage.
+CausalProfiler is a synthetic benchmark generator for evaluating Causal ML methods under diverse conditions and assumptions. It allows rigorous, reproducible comparisons by sampling Structural Causal Models, data, and causal queries from user-defined Spaces of Interest, with built-in coverage guarantees.
 
 ## Installation
 
