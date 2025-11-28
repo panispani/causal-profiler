@@ -43,10 +43,6 @@ def create_test_scm_and_estimator(expected_edges):
         # discrete variables with 2 categories each
         number_of_categories=2,
         variable_type=VariableDataType.DISCRETE,
-        markovian=True,
-        semi_markovian=False,
-        causal_graph=None,
-        control_positivity=False,
         number_of_queries=1,
         query_type=QueryType.CONDITIONAL,
         number_of_data_points=50,

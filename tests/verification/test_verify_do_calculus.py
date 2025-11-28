@@ -44,10 +44,6 @@ def create_test_scm_and_estimator(expected_edges):
         number_of_noise_regions="N",
         number_of_categories=2,  # Binary variables for simplicity
         variable_type=VariableDataType.DISCRETE,
-        markovian=True,
-        semi_markovian=False,
-        causal_graph=None,
-        control_positivity=False,
         number_of_queries=1,
         query_type=QueryType.CONDITIONAL,
         number_of_data_points=50,  # Just need a small dataset

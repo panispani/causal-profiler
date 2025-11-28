@@ -54,10 +54,6 @@ def create_test_scm_and_estimator(
         # discrete variables with some categories each
         number_of_categories=number_of_categories,
         variable_type=VariableDataType.DISCRETE,
-        markovian=True,
-        semi_markovian=False,
-        causal_graph=None,
-        control_positivity=False,
         number_of_queries=1,
         query_type=QueryType.CONDITIONAL,
         number_of_data_points=number_of_data_points,
