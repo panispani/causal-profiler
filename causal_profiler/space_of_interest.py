@@ -1,6 +1,15 @@
 import json
 import warnings
 
+
+def warn_with_color(message, category, filename, lineno, file=None, line=None):
+    YELLOW = "\033[93m"
+    RESET = "\033[0m"
+    print(f"{YELLOW}{category.__name__}: {message}{RESET}")
+
+
+warnings.showwarning = warn_with_color
+
 from .constants import (
     EnumEncoder,
     FunctionSampling,
