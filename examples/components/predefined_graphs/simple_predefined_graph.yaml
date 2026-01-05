@@ -1,0 +1,5 @@
+# Simple predefined graph: X -> Y
+# This is the simplest possible causal graph
+
+edges:
+  - [X, Y]

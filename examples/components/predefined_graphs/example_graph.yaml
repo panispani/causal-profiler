@@ -1,0 +1,16 @@
+# Example predefined graph
+# This file defines a simple DAG where:
+# - U is a hidden (unobserved) confounder
+# - X and Y are observed variables
+# - U causes both X and Y (confounding)
+# - X directly causes Ys
+
+edges:
+  - [U, X] # U -> X
+  - [U, Y] # U -> Y
+  - [X, Y] # X -> Y
+
+node_attrs:
+  U:
+    hidden: true # U is unobserved/hidden
+

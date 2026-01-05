@@ -1,0 +1,8 @@
+# Mediation graph structure
+# X affects Y both directly and through mediator M
+
+edges:
+  - [X, M] # X causes mediator M
+  - [X, Y] # X has direct effect on Y
+  - [M, Y] # M affects Y (mediation path)
+

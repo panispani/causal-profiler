@@ -1,0 +1,13 @@
+# Confounded causal graph
+# Confounding structure where U affects both X and Y
+# and there's also a direct effect X -> Y
+
+edges:
+  - [U, X] # Confounder affects treatment
+  - [U, Y] # Confounder affects outcome
+  - [X, Y] # Direct causal effect
+
+node_attrs:
+  U:
+    hidden: true # Confounder is unobserved
+
