@@ -1,6 +1,6 @@
 [project]
 name = "causal-profiler"
-version = "0.1.0.post1"
+version = "0.1.1"
 description = "A Synthetic Benchmark Generator for Causal Machine Learning"
 authors = [
     {name = "panispani", email = "p.panayiotou2@gmail.com"}
