@@ -11,6 +11,7 @@ from .query import Query
 from .query_estimator import QueryEstimator
 from .scm import SCM
 from .space_of_interest import SpaceOfInterest
+from .utils import load_graph_from_yaml
 from .variable import Variable
 
 
@@ -97,12 +98,18 @@ class Sampler:
                     graph[p].append(i_node)
         return graph
 
-    def _init_scm(self, graph: Dict[str, List[str]]) -> SCM:
+    def _init_scm(
+        self, graph: Dict[str, List[str]], hidden_nodes: Set[str] = None
+    ) -> SCM:
         """
         Initialize the SCM with given parameters from the space of interest.
+
+        Args:
+            graph: Dictionary mapping parent nodes to children
+            hidden_nodes: Optional set of node names that should be hidden
         """
         # Step 1: Create variables
-        variables = self._create_variables(graph)
+        variables = self._create_variables(graph, hidden_nodes)
 
         # Step 2: Initialize the SCM object
         scm = SCM(
@@ -125,14 +132,25 @@ class Sampler:
 
         return scm
 
-    def _create_variables(self, graph: Dict[str, List[str]]) -> List[Variable]:
-        """Create variables based on the graph structure."""
+    def _create_variables(
+        self, graph: Dict[str, List[str]], hidden_nodes: Set[str] = None
+    ) -> List[Variable]:
+        """Create variables based on the graph structure.
+
+        Args:
+            graph: Dictionary mapping parent nodes to children
+            hidden_nodes: Optional set of node names that should be hidden.
+                         If None, uses proportion_of_hidden_variables to randomly select hidden nodes.
+        """
         var_dim_min, var_dim_max = self.space_of_interest.variable_dimensionality
         # Sample variable dimensionality
         variable_dimensionality = random.randint(var_dim_min, var_dim_max)
 
         variables: List[Variable] = []
         for var_name in graph.keys():
+            # Check if this node is specified as hidden in predefined graph
+            is_hidden = hidden_nodes is not None and var_name in hidden_nodes
+
             var = Variable(
                 name=var_name,
                 dimensionality=variable_dimensionality,
@@ -143,16 +161,20 @@ class Sampler:
                     if self.space_of_interest.variable_type == VariableDataType.DISCRETE
                     else None
                 ),
-                visible=True,
+                visible=not is_hidden,  # Set visibility based on predefined hidden nodes
             )
             variables.append(var)
-        # Sample some variables to be set as unobserved
-        num_hidden_vars = int(
-            self.space_of_interest.proportion_of_hidden_variables * len(variables)
-        )
-        hidden_vars = np.random.choice(variables, size=num_hidden_vars, replace=False)
-        for var in hidden_vars:
-            var.set_visible(False)
+
+        # If no predefined hidden nodes, sample some variables to be set as unobserved
+        if hidden_nodes is None:
+            num_hidden_vars = int(
+                self.space_of_interest.proportion_of_hidden_variables * len(variables)
+            )
+            hidden_vars = np.random.choice(
+                variables, size=num_hidden_vars, replace=False
+            )
+            for var in hidden_vars:
+                var.set_visible(False)
         return variables
 
     def _add_edges_to_scm(
@@ -614,15 +636,27 @@ class Sampler:
     def generate_scm(self) -> SCM:
         """
         Generates an SCM.
+        If a predefined graph file is specified in space_of_interest, loads it.
+        Otherwise, samples a random DAG.
         """
-        # 1. Sample number of nodes
-        N = self._sample_number_of_nodes()
-        # 2. Compute edge_probability
-        edge_probability = self._compute_edge_probability(N)
-        # 3. Sample causal graph (Markovian DAG)
-        cg = self._sample_dag(N, edge_probability)
-        # 4. Initialize SCM
-        scm = self._init_scm(cg)
+        # Check if we should use a predefined graph
+        if self.space_of_interest.predefined_graph_file is not None:
+            # Load predefined graph
+            cg, hidden_nodes = load_graph_from_yaml(
+                self.space_of_interest.predefined_graph_file
+            )
+            # Initialize SCM with predefined graph and hidden nodes
+            scm = self._init_scm(cg, hidden_nodes)
+        else:
+            # 1. Sample number of nodes
+            N = self._sample_number_of_nodes()
+            # 2. Compute edge_probability
+            edge_probability = self._compute_edge_probability(N)
+            # 3. Sample causal graph (Markovian DAG)
+            cg = self._sample_dag(N, edge_probability)
+            # 4. Initialize SCM
+            scm = self._init_scm(cg)
+
         scm.reset_values(reset_noise=True)
         return scm
 
@@ -636,15 +670,27 @@ class Sampler:
         """
         Generates an SCM and queries from the space_of_interest, samples data,
         evaluates queries, and returns (data, [(query, estimate), ...], graph).
+        If a predefined graph file is specified in space_of_interest, loads it.
+        Otherwise, samples a random DAG.
         """
-        # 1. Sample number of nodes
-        N = self._sample_number_of_nodes()
-        # 2. Compute edge_probability
-        edge_probability = self._compute_edge_probability(N)
-        # 3. Sample causal graph (Markovian DAG)
-        cg = self._sample_dag(N, edge_probability)
-        # 4. Initialize SCM
-        scm = self._init_scm(cg)
+        # Check if we should use a predefined graph
+        if self.space_of_interest.predefined_graph_file is not None:
+            # Load predefined graph
+            cg, hidden_nodes = load_graph_from_yaml(
+                self.space_of_interest.predefined_graph_file
+            )
+            # Initialize SCM with predefined graph and hidden nodes
+            scm = self._init_scm(cg, hidden_nodes)
+        else:
+            # 1. Sample number of nodes
+            N = self._sample_number_of_nodes()
+            # 2. Compute edge_probability
+            edge_probability = self._compute_edge_probability(N)
+            # 3. Sample causal graph (Markovian DAG)
+            cg = self._sample_dag(N, edge_probability)
+            # 4. Initialize SCM
+            scm = self._init_scm(cg)
+
         self._scm = scm  # for verification purposes
         # 5. Generate data
         scm.reset_values(reset_noise=True)
