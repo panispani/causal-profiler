@@ -39,6 +39,8 @@ class SpaceOfInterest:
         variable_type=VariableDataType.CONTINUOUS,
         proportion_of_hidden_variables=0.0,
         discrete_function_sampling=FunctionSampling.SAMPLE_REJECTION,
+        # Predefined graph
+        predefined_graph_file=None,
         # Query Space
         number_of_queries=1,
         query_type=QueryType.CTF_TE,
@@ -130,6 +132,19 @@ class SpaceOfInterest:
                 - SAMPLE_REJECTION (default): Uses sample rejection algorithm.
                 - ENUMERATE: Systematically enumerates all possibilities.
                 - RANDOM: Uses random sampling.
+            predefined_graph_file:
+                Optional path to a YAML file containing a predefined graph structure.
+                If provided, the graph will be loaded from this file instead of being sampled.
+                The YAML file should have the following format:
+                  edges:
+                    - [X, Y]    # X -> Y
+                    - [U, X]    # U -> X
+                  node_attrs:   # Optional
+                    U:
+                      hidden: true
+                When using a predefined graph, number_of_nodes and expected_edges are ignored.
+                The full graph must be a valid DAG (no cycles).
+                Defaults to None (graphs are sampled randomly).
             number_of_queries:
                 Number of queries to be returned per sample, should be > 0
             query_type: (enum)
@@ -169,6 +184,11 @@ class SpaceOfInterest:
                 f"{field_list}. "
             )
             warnings.warn(warning_msg, UserWarning, stacklevel=2)
+
+        # Validate predefined_graph_file
+        assert isinstance(
+            predefined_graph_file, (str, type(None))
+        ), "predefined_graph_file must be a string path or None"
 
         # Validate
         def normalize_tuple_and_int_from_str(value):
@@ -303,6 +323,7 @@ class SpaceOfInterest:
         self.mechanism_family = mechanism_family
         self.mechanism_args = mechanism_args
         self.expected_edges = expected_edges
+        self.predefined_graph_file = predefined_graph_file
         self.number_of_categories = (
             tuple(number_of_categories)
             if isinstance(number_of_categories, (tuple, list))
@@ -340,6 +361,7 @@ class SpaceOfInterest:
             "mechanism_family": self.mechanism_family,
             "mechanism_args": self.mechanism_args,
             "expected_edges": self.expected_edges,
+            "predefined_graph_file": self.predefined_graph_file,
             "number_of_categories": self.number_of_categories,
             "noise_distribution": self.noise_distribution,
             "number_of_noise_regions": self.number_of_noise_regions,
@@ -386,6 +408,7 @@ class SpaceOfInterest:
             mechanism_family=MechanismFamily(data["mechanism_family"]),
             mechanism_args=data.get("mechanism_args"),
             expected_edges=ensure_tuple_if_list(data["expected_edges"]),
+            predefined_graph_file=data.get("predefined_graph_file"),
             number_of_categories=ensure_tuple_if_list(data["number_of_categories"]),
             noise_distribution=NoiseDistribution(data["noise_distribution"]),
             number_of_noise_regions=ensure_tuple_if_list(
@@ -425,6 +448,7 @@ class SpaceOfInterest:
             f"  mechanism_family='{self.mechanism_family}',\n"
             f"  mechanism_args={self.mechanism_args},\n"
             f"  expected_edges='{self.expected_edges}',\n"
+            f"  predefined_graph_file='{self.predefined_graph_file}',\n"
             f"  number_of_categories:'{self.number_of_categories}',\n"
             f"  noise_mode='{self.noise_mode}',\n"
             f"  noise_distribution='{self.noise_distribution}',\n"
@@ -459,6 +483,7 @@ class SpaceOfInterest:
             and self.mechanism_family == other.mechanism_family
             and self.mechanism_args == other.mechanism_args
             and self.expected_edges == other.expected_edges
+            and self.predefined_graph_file == other.predefined_graph_file
             and self.number_of_categories == other.number_of_categories
             and self.noise_mode == other.noise_mode
             and self.noise_distribution == other.noise_distribution

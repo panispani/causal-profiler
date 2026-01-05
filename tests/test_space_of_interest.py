@@ -24,6 +24,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(space.mechanism_family, MechanismFamily.TABULAR)
         self.assertEqual(space.mechanism_args, None)
         self.assertEqual(space.expected_edges, "N")
+        self.assertIsNone(space.predefined_graph_file)
         self.assertEqual(space.number_of_noise_regions, None)
         self.assertEqual(space.number_of_categories, (2, 2))
         self.assertEqual(space.noise_distribution, NoiseDistribution.UNIFORM)
@@ -243,6 +244,7 @@ class TestSpaceOfInterest(unittest.TestCase):
             mechanism_family=MechanismFamily.NEURAL_NETWORK,
             mechanism_args=[NeuralNetworkType.RNN, 8],
             expected_edges="log(N)",
+            predefined_graph_file=None,
             number_of_categories=(1, 5),
             noise_distribution=NoiseDistribution.GAUSSIAN,
             noise_mode=NoiseMode.MULTIPLICATIVE,
@@ -269,6 +271,7 @@ class TestSpaceOfInterest(unittest.TestCase):
         self.assertEqual(loaded_space.mechanism_family, MechanismFamily.NEURAL_NETWORK)
         self.assertEqual(loaded_space.mechanism_args, [NeuralNetworkType.RNN.value, 8])
         self.assertEqual(loaded_space.expected_edges, "log(N)")
+        self.assertIsNone(loaded_space.predefined_graph_file)
         self.assertEqual(loaded_space.number_of_categories, (1, 5))
         self.assertEqual(loaded_space.noise_distribution, NoiseDistribution.GAUSSIAN)
         self.assertEqual(loaded_space.noise_mode, NoiseMode.MULTIPLICATIVE)
