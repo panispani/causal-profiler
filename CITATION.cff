@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+  - family-names: "Panayiotou"
+    given-names: "Panayiotis"
+  - family-names: "Poinsot"
+    given-names: "Audrey"
+  - family-names: "Leite"
+    given-names: "Alessandro"
+  - family-names: "Chesneau"
+    given-names: "Nicolas"
+  - family-names: "Schoenauer"
+    given-names: "Marc"
+  - family-names: "Şimşek"
+    given-names: "Özgür"
+title: "CausalProfiler: Generating Synthetic Benchmarks for Rigorous and Transparent Evaluation of Causal Machine Learning"
+date-released: 2025-11-22
+url: "https://arxiv.org/abs/2511.22842"

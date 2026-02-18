@@ -241,3 +241,17 @@ python verification/main.py \
     --verifications-to-run l3_structural_counterfactual_axioms \
     --output-dir verification/L3
 ```
+
+
+## Citation
+
+If you find this work useful, please cite our paper:
+
+```bibtex
+@article{panayiotou2025causalprofiler,
+  title={CausalProfiler: Generating Synthetic Benchmarks for Rigorous and Transparent Evaluation of Causal Machine Learning},
+  author={Panayiotou, Panayiotis and Poinsot, Audrey and Leite, Alessandro and Chesneau, Nicolas and Schoenauer, Marc and {\c{S}}im{\c{s}}ek, {\"O}zg{\"u}r},
+  journal={arXiv preprint arXiv:2511.22842},
+  year={2025}
+}
+```
