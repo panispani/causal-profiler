@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -64,6 +65,35 @@ class TestLinearFunction(unittest.TestCase):
         )
         output = linear_function()
         self.assertEqual(output.shape, (10, 4))  # Check batch_size and output_dim
+
+    def test_linear_function_with_args(self):
+        X = Variable(name="X", value=np.random.randn(10, 3), dimensionality=3)
+        Y = Variable(name="Y", value=np.random.randn(10, 2), dimensionality=2)
+
+        with patch('numpy.random.uniform') as mock_uniform, \
+             patch('numpy.random.choice') as mock_choice:
+            mock_uniform.side_effect = lambda low, high, size: np.full(size, low)
+            mock_choice.side_effect = lambda a, size: np.ones(size)
+
+            linear_function = create_linear_function(
+                variable_dimensionality=4,
+                parents=[X, Y],
+                noise_mode=NoiseMode.ADDITIVE,
+                mechanism_args=["uniform_range", 0.5, 2.0],
+            )
+
+            # Check mock_uniform was called with the correct range
+            self.assertEqual(mock_uniform.call_count, 2)
+            args_weights, kwargs_weights = mock_uniform.call_args_list[0]
+            self.assertEqual(args_weights, (0.5, 2.0))
+            self.assertEqual(kwargs_weights["size"], (5, 4))
+
+            args_bias, kwargs_bias = mock_uniform.call_args_list[1]
+            self.assertEqual(args_bias, (0.5, 2.0))
+            self.assertEqual(kwargs_bias["size"], (4,))
+
+            output = linear_function()
+            self.assertEqual(output.shape, (10, 4))
 
 
 class TestNNFunction(unittest.TestCase):

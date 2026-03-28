@@ -76,7 +76,8 @@ class SpaceOfInterest:
                 List of values e.g. ['FF', 4] for a FF NN with a single hidden layer of 4 neurons
                 Breakdown of how these work:
                     - nn: first value specifies 'FF' or 'RNN', rest is dimensions of intermediate layers
-                    - linear: unsupported
+                    - linear: You can specify sampling configurations. Currently supports:
+                              - ["uniform_range", low, high]: Magnitude sampled uniformly from [low, high] with random signs, e.g., ["uniform_range", 0.5, 2.0].
                     - tabular: Only provide this if you want ALL tabular functions to be exactly the same.
                         Otherwise leaving this empty will cause the sampler to sample random discrete functions.
                         List every single case as a List[Tuple[List[Tuple], Any]]

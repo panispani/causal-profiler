@@ -80,6 +80,7 @@ def create_linear_function(
     variable_dimensionality: int,
     parents: List[Variable],
     noise_mode: str,
+    mechanism_args: List[Any] = None,
     discrete_output=False,
 ):
     """
@@ -101,8 +102,19 @@ def create_linear_function(
     # Random weights and biases
     input_dim = sum(var.dimensionality for var in inputs)
     output_dim = variable_dimensionality
-    weights = np.random.randn(input_dim, output_dim)  # Shape: (input_dim, output_dim)
-    bias = np.random.randn(output_dim)  # Shape: (output_dim,)
+    if mechanism_args is not None and len(mechanism_args) > 0:
+        sampling_type = mechanism_args[0]
+        if sampling_type == "uniform_range":
+            if len(mechanism_args) != 3:
+                raise ValueError("mechanism_args for 'uniform_range' must be ['uniform_range', low, high]")
+            low, high = mechanism_args[1], mechanism_args[2]
+            weights = np.random.uniform(low, high, size=(input_dim, output_dim)) * np.random.choice([-1, 1], size=(input_dim, output_dim))
+            bias = np.random.uniform(low, high, size=(output_dim,)) * np.random.choice([-1, 1], size=(output_dim,))
+        else:
+            raise ValueError(f"Unknown sampling type for linear mechanism: {sampling_type}")
+    else:
+        weights = np.random.randn(input_dim, output_dim)  # Shape: (input_dim, output_dim)
+        bias = np.random.randn(output_dim)  # Shape: (output_dim,)
 
     def linear_function():
         # Discretize exogenous variables if needed
@@ -333,6 +345,7 @@ def create_mechanism(
             variable.dimensionality,
             parents,
             noise_mode,
+            mechanism_args,
             discrete_output=variable.variable_type == VariableDataType.DISCRETE,
         )
     elif mechanism_family == MechanismFamily.NEURAL_NETWORK:
